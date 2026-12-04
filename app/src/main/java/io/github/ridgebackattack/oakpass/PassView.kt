@@ -188,8 +188,8 @@ fun BarcodeFullscreen(card: Card, onDismiss: () -> Unit) {
                     modifier = Modifier.requiredSize(width = maxHeight * 0.82f, height = maxWidth * 0.45f).rotate(90f),
                 )
             } else {
+                val side = if (maxWidth < maxHeight) maxWidth * 0.9f else maxHeight * 0.8f
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val side = if (maxWidth < maxHeight) maxWidth * 0.9f else maxHeight * 0.8f
                     Image(
                         bmp, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
                         modifier = Modifier.widthIn(max = side).fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height),

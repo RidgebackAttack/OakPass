@@ -1,0 +1,1 @@
+New app icon: wallet with cards in OakTrails design (also monochrome for Android themes and in notifications).

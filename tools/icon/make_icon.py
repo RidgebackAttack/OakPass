@@ -54,28 +54,68 @@ def vec(paths, size=108):
 </vector>
 '''
 
-# Karte im sicheren Bereich (66 dp Mitte), Krone als Emblem, Eichel unten rechts
-card = rrect(28, 36, 52, 36, 6)
-s = 30 / w
-cap, nut = acorn(72, 64, 1.25)
+# Motiv „Geldbörse“: zwei Karten schauen oben heraus, vorn die Krone als Prägung, Lasche mit Knopf
+def rotated(paths, deg, px, py):
+    return ('group', deg, px, py, paths)
+
+def vec2(items, size=108, scale=1.0):
+    """Wie vec(), versteht aber zusätzlich gedrehte Gruppen; scale verkleinert alles um die Mitte."""
+    def one(k, c, d):
+        if k == 'fill':
+            return f'<path android:fillColor="{c}" android:pathData="{d}"/>'
+        if k.startswith('alpha'):
+            return f'<path android:fillColor="{c}" android:fillAlpha="{k[5:]}" android:pathData="{d}"/>'
+        return f'<path android:strokeColor="{c}" android:strokeWidth="{k}" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{d}"/>'
+    out = []
+    for it in items:
+        if it[0] == 'group':
+            _, deg, px, py, paths = it
+            inner = '\n'.join('        ' + one(k, c, part) for k, c, d in paths for part in d.split('|'))
+            out.append(f'    <group android:rotation="{deg}" android:pivotX="{px}" android:pivotY="{py}">\n{inner}\n    </group>')
+        else:
+            k, c, d = it
+            out += ['    ' + one(k, c, part) for part in d.split('|')]
+    body = '\n'.join(out)
+    if scale != 1.0:
+        c = size / 2
+        body = (f'    <group android:scaleX="{scale}" android:scaleY="{scale}" android:pivotX="{c}" android:pivotY="{c}">\n'
+                + body + '\n    </group>')
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- Erzeugt von tools/icon/make_icon.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="{size}dp" android:height="{size}dp"
+    android:viewportWidth="{size}" android:viewportHeight="{size}">
+{body}
+</vector>
+'''
+
+def circle(cx, cy, r):
+    return circ(cx, cy, r)
+
+s_crown = 26 / w
 fg = [
-    ('fill', '#E6EEE7', card),
-    ('fill', '#2F5D43', canopy(s, 39, 39.5)),
-    ('0.9', '#CFE3D3', links(s, 39, 39.5)),
-    ('fill', '#E6EEE7', nodes_path(s, 39, 39.5, 1.1)),
-    ('fill', '#B9CDB9', rrect(34, 64, 22, 2.4, 1.2)),
-    ('fill', '#6B4423', cap),
-    ('fill', '#A86A35', nut),
+    rotated([('fill', '#CFE3D3', rrect(33, 30, 40, 26, 4))], -8, 50, 44),
+    rotated([('fill', '#E6EEE7', rrect(37, 32, 40, 26, 4))], 6, 58, 44),
+    ('fill', '#A86A35', rrect(27, 45, 54, 33, 7)),
+    ('fill', '#8F5A2C', 'M27,52h54v4h-54Z'),
+    ('fill', '#6B4423', canopy(s_crown, 41, 57.5)),
+    ('fill', '#6B4423', rrect(66, 49, 18, 11, 5.5)),
+    ('fill', '#F2C46B', circle(76.5, 54.5, 2.6)),
 ]
-open(ROOT + '/ic_launcher_foreground.xml', 'w').write(vec(fg))
+# Leicht verkleinert, damit auch runde Masken nichts abschneiden
+open(ROOT + '/ic_launcher_foreground.xml', 'w').write(vec2(fg, scale=0.9))
 open(ROOT + '/ic_launcher_background.xml', 'w').write(vec([('fill', '#1F3A2E', 'M0,0h108v108h-108Z')]))
-# Monochrom und Benachrichtigung: Kartenumriss plus Krone (keine Überlagerung, damit nichts ausgespart wird)
-open(ROOT + '/ic_launcher_monochrome.xml', 'w').write(vec([
-    ('3', '#FFFFFF', rrect(29.5, 37.5, 49, 33, 5)),
-    ('fill', '#FFFFFF', canopy(s, 39, 41)),
-]))
-open(ROOT + '/ic_notification.xml', 'w').write(vec([
-    ('2', '#FFFFFF', rrect(3, 5, 18, 14, 2.5)),
-    ('fill', '#FFFFFF', canopy(10.5 / w, 6.75, 7.5)),
+# Einfarbig (Android-Designs): Karten halb durchsichtig, Börse voll
+open(ROOT + '/ic_launcher_monochrome.xml', 'w').write(vec2([
+    rotated([('alpha0.55', '#FFFFFF', rrect(33, 30, 40, 26, 4))], -8, 50, 44),
+    rotated([('alpha0.75', '#FFFFFF', rrect(37, 32, 40, 26, 4))], 6, 58, 44),
+    ('fill', '#FFFFFF', rrect(27, 45, 54, 33, 7)),
+    ('fill', '#FFFFFF', rrect(66, 49, 18, 11, 5.5)),
+], scale=0.9))
+# Benachrichtigung (24 dp): Umriss einer Karte hinter gefüllter Börse
+open(ROOT + '/ic_notification.xml', 'w').write(vec2([
+    rotated([('1.6', '#FFFFFF', rrect(6.5, 4.5, 11, 8, 1.5))], 6, 12, 8.5),
+    ('fill', '#FFFFFF', rrect(3, 10, 18, 11, 2.5)),
+    ('fill', '#FFFFFF', rrect(15, 12.5, 7, 5, 2.5)),
 ], 24))
 print('ok')

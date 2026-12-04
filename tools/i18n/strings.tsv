@@ -1,0 +1,250 @@
+# Texte der App: Schlüssel, Englisch (Standard), Deutsch, Dänisch. Danach: python3 tools/i18n/gen.py
+back	Back	Zurück	Tilbage
+cancel	Cancel	Abbrechen	Annuller
+ok	OK	OK	OK
+save	Save	Speichern	Gem
+remove	Remove	Entfernen	Fjern
+delete	Delete	Löschen	Slet
+edit	Edit	Bearbeiten	Rediger
+more	More	Mehr	Mere
+share	Share	Teilen	Del
+copy	Copy	Kopieren	Kopiér
+copied	Copied	Kopiert	Kopieret
+search	Search	Suchen	Søg
+search_hint	Search cards …	Karten durchsuchen …	Søg i kort …
+settings	Settings	Einstellungen	Indstillinger
+error_prefix	Error: %1$s	Fehler: %1$s	Fejl: %1$s
+no_app	No app found to open this.	Keine App zum Öffnen gefunden.	Ingen app fundet til at åbne dette.
+open_settings	Open settings	Einstellungen öffnen	Åbn indstillinger
+cat_loyalty	Loyalty card	Kundenkarte	Kundekort
+cat_membership	Membership	Mitgliedschaft	Medlemskab
+cat_giftcard	Gift card	Geschenkkarte	Gavekort
+cat_coupon	Coupon	Gutschein	Kupon
+cat_travel	Travel	Reise	Rejse
+cat_event	Event	Veranstaltung	Arrangement
+cat_ticket	Ticket	Ticket	Billet
+cat_id	ID card	Ausweis	ID-kort
+cat_other	Other	Sonstiges	Andet
+archive	Archive	Archiv	Arkiv
+archive_empty	The archive is empty	Das Archiv ist leer	Arkivet er tomt
+add	Add	Hinzufügen	Tilføj
+add_first	Add first card	Erste Karte hinzufügen	Tilføj første kort
+empty_title	No cards yet	Noch keine Karten	Ingen kort endnu
+empty_text	Scan loyalty cards, open tickets (.pkpass) from mail or browser, or import PDF tickets.	Kundenkarten scannen, Tickets (.pkpass) aus Mail oder Browser öffnen oder PDF-Tickets übernehmen.	Scan kundekort, åbn billetter (.pkpass) fra mail eller browser, eller importér PDF-billetter.
+filter_all	All	Alle	Alle
+favorites	Favorites	Favoriten	Favoritter
+favorite	Favorite	Favorit	Favorit
+section_upcoming	Upcoming	Demnächst	Snart
+section_all	All cards	Alle Karten	Alle kort
+no_matches	No matching cards	Keine passenden Karten	Ingen matchende kort
+sort	Sort	Sortieren	Sortér
+sort_frequent	Most used	Häufig benutzt	Mest brugt
+sort_recent	Recently used	Zuletzt benutzt	Senest brugt
+sort_name	Name	Name	Navn
+sort_added	Newest	Neueste	Nyeste
+view_compact	Compact view	Kompakte Ansicht	Kompakt visning
+view_large	Large cards	Große Karten	Store kort
+refresh_nothing	Everything is up to date	Alles aktuell	Alt er opdateret
+add_title	Add card	Karte hinzufügen	Tilføj kort
+add_scan	Scan	Scannen	Scan
+add_scan_info	Scan the barcode with the camera	Barcode mit der Kamera erfassen	Scan stregkoden med kameraet
+add_file	Ticket or PDF	Ticket oder PDF	Billet eller PDF
+add_file_info	Wallet ticket (.pkpass), PDF ticket or image	Wallet-Ticket (.pkpass), PDF-Ticket oder Bild	Wallet-billet (.pkpass), PDF-billet eller billede
+add_image	From image	Aus Bild	Fra billede
+add_image_info	Read the barcode from a screenshot or photo	Barcode aus Screenshot oder Foto lesen	Læs stregkoden fra skærmbillede eller foto
+add_manual	Enter manually	Von Hand eingeben	Indtast manuelt
+add_manual_info	Card number without scanning	Kartennummer ohne Scannen	Kortnummer uden scanning
+import_saved	Ticket saved	Ticket gespeichert	Billet gemt
+import_updated	Ticket updated	Ticket aktualisiert	Billet opdateret
+import_failed	Import failed	Übernahme fehlgeschlagen	Import mislykkedes
+import_too_large	File too large	Datei zu groß	Filen er for stor
+import_no_pass	No ticket found in the file	Keine Tickets in der Datei gefunden	Ingen billetter fundet i filen
+import_unknown	Unknown file type	Unbekannter Dateityp	Ukendt filtype
+import_no_code_image	No barcode found – the image was added as the front side.	Kein Barcode gefunden – das Bild wurde als Vorderseite übernommen.	Ingen stregkode fundet – billedet er tilføjet som forside.
+import_no_code_pdf	No barcode found in the PDF – it is kept as the original document.	Kein Barcode im PDF gefunden – es bleibt als Original-Dokument erhalten.	Ingen stregkode fundet i PDF'en – den gemmes som originaldokument.
+draft_more	%1$d more codes found – the first one was used.	%1$d weitere Codes gefunden – der erste wurde übernommen.	%1$d yderligere koder fundet – den første er brugt.
+pin_home	Add to home screen	Auf Startbildschirm	Føj til startskærm
+pin_unsupported	Your launcher does not support this	Dein Startbildschirm unterstützt das nicht	Din startskærm understøtter ikke dette
+update_pass	Update ticket	Ticket aktualisieren	Opdater billet
+update_done	Ticket updated	Ticket aktualisiert	Billet opdateret
+update_unchanged	No changes	Keine Änderungen	Ingen ændringer
+update_failed	Update not possible	Aktualisierung nicht möglich	Opdatering ikke mulig
+do_archive	Archive	Archivieren	Arkivér
+unarchive	Restore from archive	Aus dem Archiv holen	Gendan fra arkiv
+delete_title	Delete card?	Karte löschen?	Slet kort?
+delete_text	„%1$s“ will be deleted on all devices.	„%1$s“ wird auf allen Geräten gelöscht.	„%1$s“ slettes på alle enheder.
+open_original	Open original document	Original-Dokument öffnen	Åbn originaldokument
+card_number	Card number / code	Kartennummer / Code	Kortnummer / kode
+balance	Balance	Guthaben	Saldo
+valid_from	Valid from	Gültig ab	Gyldig fra
+valid_until	Valid until	Gültig bis	Gyldig til
+event_time	Date	Termin	Tidspunkt
+group	Collection	Sammlung	Samling
+group_info	e.g. „Holiday Denmark“ – appears as a filter	z. B. „Urlaub Dänemark“ – erscheint als Filter	f.eks. „Ferie Danmark“ – vises som filter
+pin	PIN	PIN	PIN-kode
+pin_show	Show PIN	PIN anzeigen	Vis PIN
+pin_info	Stored on the device; with sync only use end-to-end encryption	Bleibt auf dem Gerät; beim Sync nur mit Ende-zu-Ende-Verschlüsselung nutzen	Gemmes på enheden; ved synkronisering kun med end-to-end-kryptering
+notes	Notes	Notizen	Noter
+places	Places	Orte	Steder
+issuer	Issuer	Anbieter	Udsteder
+changed_at	changed %1$s	geändert %1$s	ændret %1$s
+pass_voided	No longer valid	Nicht mehr gültig	Ikke længere gyldig
+barcode_desc	Barcode (%1$s)	Barcode (%1$s)	Stregkode (%1$s)
+new_card	New card	Neue Karte	Nyt kort
+edit_card	Edit card	Karte bearbeiten	Rediger kort
+name	Name	Name	Navn
+category	Category	Kategorie	Kategori
+section_code	Barcode	Barcode	Stregkode
+barcode_format	Barcode type	Barcode-Art	Stregkodetype
+no_barcode	No barcode	Kein Barcode	Ingen stregkode
+code_invalid	The content does not fit %1$s	Der Inhalt passt nicht zu %1$s	Indholdet passer ikke til %1$s
+alt_text	Text below the code	Text unter dem Code	Tekst under koden
+alt_text_info	Optional – otherwise the card number is shown	Optional – sonst wird die Kartennummer gezeigt	Valgfri – ellers vises kortnummeret
+color	Color	Farbe	Farve
+color_auto	Automatic	Automatisch	Automatisk
+section_details	Details	Angaben	Oplysninger
+section_photos	Photos	Fotos	Fotos
+photos_info	Photo of the front and back – helpful for cards without a barcode or with important printed details.	Foto von Vorder- und Rückseite – hilfreich bei Karten ohne Barcode oder mit wichtigen Angaben.	Foto af for- og bagside – nyttigt for kort uden stregkode eller med vigtige oplysninger.
+photo_front	Front	Vorderseite	Forside
+photo_back	Back	Rückseite	Bagside
+take_photo	Take photo	Foto aufnehmen	Tag foto
+pick_photo	Choose photo	Foto auswählen	Vælg foto
+places_info	Where you use this card. With „Nearby“ switched on, OakPass reminds you of it there.	Wo du die Karte brauchst. Ist „In der Nähe“ eingeschaltet, erinnert OakPass dort an sie.	Hvor du bruger kortet. Når „I nærheden“ er slået til, minder OakPass dig om det der.
+add_place_here	Add current location	Aktuellen Ort hinzufügen	Tilføj nuværende sted
+locating	Locating …	Ort wird bestimmt …	Finder position …
+location_failed	Location could not be determined	Ort konnte nicht bestimmt werden	Positionen kunne ikke bestemmes
+location_denied	Location access was not allowed	Standortzugriff wurde nicht erlaubt	Adgang til placering blev ikke tilladt
+scan_title	Scan	Scannen	Scan
+scan_hint	Hold the barcode inside the frame	Barcode in den Rahmen halten	Hold stregkoden inden for rammen
+scan_from_image	From image	Aus Bild	Fra billede
+scan_none_in_image	No barcode found in the image	Kein Barcode im Bild gefunden	Ingen stregkode fundet i billedet
+camera_needed	Scanning needs access to the camera.	Zum Scannen wird die Kamera benötigt.	Kameraet skal bruges til at scanne.
+camera_allow	Allow camera	Kamera erlauben	Tillad kamera
+torch	Flashlight	Taschenlampe	Lommelygte
+set_appearance	Appearance	Darstellung	Udseende
+set_appearance_info	Light/dark, colors, language	Hell/dunkel, Farben, Sprache	Lys/mørk, farver, sprog
+set_security	Showing & security	Vorzeigen & Sicherheit	Fremvisning & sikkerhed
+set_security_info	Brightness, payment lock, app lock	Helligkeit, Bezahlsperre, App-Sperre	Lysstyrke, betalingslås, applås
+set_notifications	Reminders & automation	Erinnerungen & Automatik	Påmindelser & automatik
+set_notifications_info	Dates, expiry, ticket updates, nearby	Termine, Ablauf, Ticket-Updates, in der Nähe	Tidspunkter, udløb, billetopdateringer, i nærheden
+set_sync	Sync	Synchronisierung	Synkronisering
+set_sync_info	Nextcloud or other WebDAV server	Nextcloud oder anderer WebDAV-Server	Nextcloud eller anden WebDAV-server
+set_backup	Backup	Sicherung	Sikkerhedskopi
+set_backup_info	Export and import all cards as a file	Alle Karten als Datei sichern und einspielen	Gem og gendan alle kort som fil
+set_about	About OakPass	Über OakPass	Om OakPass
+set_about_info	Version, licenses, error log	Version, Lizenzen, Fehlerprotokoll	Version, licenser, fejllog
+theme_mode	Mode	Modus	Tilstand
+theme_system	System default	Wie System	Som systemet
+theme_light	Light	Hell	Lys
+theme_dark	Dark	Dunkel	Mørk
+color_scheme	Color scheme	Farbschema	Farveskema
+colors_system	System colors	Systemfarben	Systemfarver
+amoled	Pure black in dark mode (AMOLED)	Reines Schwarz im dunklen Modus (AMOLED)	Helt sort i mørk tilstand (AMOLED)
+amoled_info	Saves battery on OLED screens	Spart Akku bei OLED-Displays	Sparer batteri på OLED-skærme
+language_button	Language: %1$s	Sprache: %1$s	Sprog: %1$s
+sec_showing	When showing a card	Beim Vorzeigen	Når et kort vises
+sec_protection	Protection	Schutz	Beskyttelse
+max_brightness	Maximum brightness	Volle Helligkeit	Fuld lysstyrke
+max_brightness_info	Scanners at the checkout read the code more reliably	Scanner an der Kasse lesen den Code zuverlässiger	Scannere ved kassen læser koden mere pålideligt
+nfc_guard	Block contactless payment	Kontaktloses Bezahlen sperren	Bloker kontaktløs betaling
+nfc_guard_info	While a card is shown, the phone does not pay by accident when held close to the terminal	Solange eine Karte angezeigt wird, bezahlt das Handy nicht versehentlich, wenn es ans Terminal kommt	Mens et kort vises, betaler telefonen ikke ved et uheld, når den holdes tæt på terminalen
+app_lock	App lock	App-Sperre	Applås
+app_lock_info	Unlock with fingerprint, face or screen lock	Entsperren mit Fingerabdruck, Gesicht oder Bildschirmsperre	Lås op med fingeraftryk, ansigt eller skærmlås
+block_screenshots	Block screenshots	Bildschirmfotos verhindern	Bloker skærmbilleder
+block_screenshots_info	Also hides the content in the app overview	Verbirgt den Inhalt auch in der App-Übersicht	Skjuler også indholdet i appoversigten
+unlock	Unlock	Entsperren	Lås op
+unlock_title	Unlock OakPass	OakPass entsperren	Lås OakPass op
+notif_tickets	Tickets and cards	Tickets und Karten	Billetter og kort
+event_reminder	Reminder before the date	Erinnerung vor dem Termin	Påmindelse før tidspunktet
+event_reminder_info	Shows the ticket as a notification – one tap opens it	Zeigt das Ticket als Benachrichtigung – ein Tippen öffnet es	Viser billetten som notifikation – ét tryk åbner den
+one_day	1 day	1 Tag	1 dag
+expiry_reminder	Expiry reminder	Hinweis vor Ablauf	Påmindelse før udløb
+expiry_reminder_info	One week before and on the last day (coupons, gift cards, memberships)	Eine Woche vorher und am letzten Tag (Gutscheine, Geschenkkarten, Mitgliedschaften)	En uge før og på sidste dag (kuponer, gavekort, medlemskaber)
+pass_updates	Update tickets automatically	Tickets automatisch aktualisieren	Opdater billetter automatisk
+pass_updates_info	Asks the issuer for changes (e.g. gate, platform, time) – only for tickets that support it	Fragt beim Aussteller nach Änderungen (z. B. Gate, Gleis, Uhrzeit) – nur bei Tickets, die das anbieten	Spørger udstederen om ændringer (f.eks. gate, spor, tidspunkt) – kun for billetter, der understøtter det
+auto_archive	Archive expired cards	Abgelaufenes archivieren	Arkivér udløbne kort
+auto_archive_info	Tickets one day after the date, cards one day after expiry	Tickets einen Tag nach dem Termin, Karten einen Tag nach Ablauf	Billetter en dag efter tidspunktet, kort en dag efter udløb
+nearby_title	Nearby	In der Nähe	I nærheden
+nearby	Show cards nearby	Karten in der Nähe anzeigen	Vis kort i nærheden
+nearby_info	Notification when you get to a place saved for a card (or a place from a ticket). Uses Android location without Google services; location access „Allow all the time“ is required.	Benachrichtigung, wenn du an einen Ort kommst, der bei einer Karte hinterlegt ist (oder im Ticket steht). Nutzt die Ortung von Android ohne Google-Dienste; dafür ist der Standortzugriff „Immer zulassen“ nötig.	Notifikation, når du kommer til et sted, der er gemt for et kort (eller står i en billet). Bruger Androids placering uden Google-tjenester; kræver placeringsadgang „Tillad altid“.
+nearby_need_always	Please allow location access „all the time“	Bitte Standortzugriff „Immer zulassen“ erlauben	Tillad venligst placeringsadgang „altid“
+notif_blocked	Notifications are switched off for OakPass.	Benachrichtigungen sind für OakPass ausgeschaltet.	Notifikationer er slået fra for OakPass.
+ch_tickets	Tickets and dates	Tickets und Termine	Billetter og tidspunkter
+ch_updates	Ticket changes	Ticket-Änderungen	Billetændringer
+ch_nearby	Nearby	In der Nähe	I nærheden
+ch_expiry	Expiry	Ablauf	Udløb
+notif_event_text	%1$s – tap to show	%1$s – antippen zum Vorzeigen	%1$s – tryk for at vise
+notif_expires_soon	Valid until %1$s	Gültig bis %1$s	Gyldig til %1$s
+notif_expires_today	Expires on %1$s	Läuft am %1$s ab	Udløber den %1$s
+notif_nearby_text	This card could be useful here	Diese Karte könnte hier nützlich sein	Dette kort kan være nyttigt her
+sync_help	Enter the address of your Nextcloud, sign in and choose a folder. Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse deiner Nextcloud eingeben, anmelden und Ordner wählen. Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud, log ind og vælg en mappe. Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
+server_hint	Server (e.g. https://cloud.example.com)	Server (z. B. https://cloud.example.de)	Server (f.eks. https://cloud.example.dk)
+login_nextcloud	Sign in with Nextcloud	Mit Nextcloud anmelden	Log ind med Nextcloud
+login_waiting	Waiting for sign-in …	Warte auf Anmeldung …	Venter på login …
+login_browser	Please sign in via the browser and allow access, then return here …	Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …	Log ind i browseren og tillad adgang, og vend så tilbage hertil …
+logged_in_as	Signed in as %1$s. Now choose a folder.	Angemeldet als %1$s. Jetzt Ordner wählen.	Logget ind som %1$s. Vælg nu en mappe.
+login_expired	Sign-in expired – please try again.	Anmeldung abgelaufen – bitte erneut versuchen.	Login udløbet – prøv igen.
+login_failed	Sign-in not possible: %1$s	Anmeldung nicht möglich: %1$s	Login ikke muligt: %1$s
+server_unreachable	Server not reachable	Server nicht erreichbar	Serveren kan ikke nås
+user	User	Benutzer	Bruger
+app_password	App password	App-Passwort	App-adgangskode
+folder	Folder	Ordner	Mappe
+connecting	Connecting …	Verbinde …	Forbinder …
+choose_folder	Choose folder	Ordner wählen	Vælg mappe
+folder_read_error	Folder could not be read	Ordner konnte nicht gelesen werden	Mappen kunne ikke læses
+parent_folder	Parent folder	Übergeordneter Ordner	Overordnet mappe
+no_subfolders	No subfolders	Keine Unterordner	Ingen undermapper
+new_folder	New folder	Neuer Ordner	Ny mappe
+create_folder	Create folder	Ordner anlegen	Opret mappe
+use_this_folder	Use this folder	Diesen Ordner verwenden	Brug denne mappe
+e2e_title	End-to-end encryption	Ende-zu-Ende-Verschlüsselung	End-to-end-kryptering
+e2e_info	Encrypts cards, tickets and photos on the device before they go to the server. There they cannot be read, not even by the operator. Use the same sync password on all devices. The password cannot be recovered, but the data on your devices stays intact.	Verschlüsselt Karten, Tickets und Fotos auf dem Gerät, bevor sie auf den Server gehen. Dort sind sie nicht lesbar, auch nicht für den Betreiber. Auf allen Geräten dasselbe Sync-Passwort eintragen. Das Passwort lässt sich nicht wiederherstellen, die Daten auf deinen Geräten bleiben aber erhalten.	Krypterer kort, billetter og fotos på enheden, før de sendes til serveren. Der kan de ikke læses, heller ikke af udbyderen. Brug den samme synkroniseringsadgangskode på alle enheder. Adgangskoden kan ikke gendannes, men dataene på dine enheder bevares.
+e2e_password	Sync password	Sync-Passwort	Synkroniseringsadgangskode
+e2e_too_short	At least 8 characters	Mindestens 8 Zeichen	Mindst 8 tegn
+save_and_sync	Save and sync now	Speichern und jetzt synchronisieren	Gem og synkronisér nu
+last_sync	Last sync: %1$s	Letzter Abgleich: %1$s	Sidste synkronisering: %1$s
+sync_auto_info	Syncing happens automatically after every change, when opening the app and every 30 minutes in the background.	Abgleich erfolgt automatisch nach jeder Änderung, beim Öffnen der App und alle 30 Minuten im Hintergrund.	Synkronisering sker automatisk efter hver ændring, når appen åbnes, og hvert 30. minut i baggrunden.
+sync_log	Sync log	Sync-Protokoll	Synkroniseringslog
+sync_not_configured	Sync not set up	Synchronisation nicht eingerichtet	Synkronisering ikke konfigureret
+sync_ok	%1$s in sync	%1$s abgeglichen	%1$s synkroniseret
+sync_log_details	↓%1$d ↑%2$d · files ↓%3$d ↑%4$d	↓%1$d ↑%2$d · Dateien ↓%3$d ↑%4$d	↓%1$d ↑%2$d · filer ↓%3$d ↑%4$d
+sync_conflict	Too many simultaneous changes – please try again	Zu viele gleichzeitige Änderungen – bitte erneut versuchen	For mange samtidige ændringer – prøv igen
+e2e_wrong_password	The sync password does not match the data on the server.	Das Sync-Passwort passt nicht zu den Daten auf dem Server.	Synkroniseringsadgangskoden passer ikke til dataene på serveren.
+e2e_key_file_broken	The key file on the server is damaged.	Die Schlüsseldatei auf dem Server ist beschädigt.	Nøglefilen på serveren er beskadiget.
+e2e_need_password	The data on the server is encrypted. Please enter the sync password under Settings → Sync.	Die Daten auf dem Server sind verschlüsselt. Bitte unter Einstellungen → Synchronisierung das Sync-Passwort eintragen.	Dataene på serveren er krypteret. Indtast synkroniseringsadgangskoden under Indstillinger → Synkronisering.
+lan_permission_needed	Your server is in the local network. Please allow access to devices in the local network (Settings → Sync → Save and sync).	Dein Server liegt im lokalen Netzwerk. Bitte den Zugriff auf Geräte im lokalen Netzwerk erlauben (Einstellungen → Synchronisierung → Speichern und synchronisieren).	Din server er på det lokale netværk. Tillad adgang til enheder på det lokale netværk (Indstillinger → Synkronisering → Gem og synkroniser).
+http_401	Sign-in failed (401) – check user/app password	Anmeldung fehlgeschlagen (401) – Benutzer/App-Passwort prüfen	Login mislykkedes (401) – kontrollér bruger/app-adgangskode
+http_403	Access denied (403)	Zugriff verweigert (403)	Adgang nægtet (403)
+http_404	Path not found (404) – check URL	Pfad nicht gefunden (404) – URL prüfen	Sti ikke fundet (404) – kontrollér URL
+http_409	Parent folder missing (409) – check URL	Übergeordneter Ordner fehlt (409) – URL prüfen	Overordnet mappe mangler (409) – kontrollér URL
+http_507	Storage full (507)	Speicherplatz voll (507)	Lagerplads fuld (507)
+http_other	HTTP error %1$d	HTTP-Fehler %1$d	HTTP-fejl %1$d
+backup_info	Saves all cards including tickets, photos and PDFs in one ZIP file. When importing, the backup is merged with the existing cards – nothing is overwritten.	Speichert alle Karten samt Tickets, Fotos und PDFs in einer ZIP-Datei. Beim Einspielen wird mit den vorhandenen Karten zusammengeführt – nichts wird überschrieben.	Gemmer alle kort inklusive billetter, fotos og PDF'er i én ZIP-fil. Ved gendannelse flettes med de eksisterende kort – intet overskrives.
+backup_create	Create backup	Sicherung erstellen	Opret sikkerhedskopi
+backup_restore	Import backup	Sicherung einspielen	Gendan sikkerhedskopi
+backup_done	Backup saved.	Sicherung gespeichert.	Sikkerhedskopi gemt.
+restore_done	Backup imported.	Sicherung eingespielt.	Sikkerhedskopi gendannet.
+backup_summary	%1$s, %2$s	%1$s, %2$s	%1$s, %2$s
+backup_write_failed	File could not be written	Datei konnte nicht geschrieben werden	Filen kunne ikke skrives
+backup_read_failed	File could not be read	Datei konnte nicht gelesen werden	Filen kunne ikke læses
+backup_invalid	This is not an OakPass backup	Das ist keine OakPass-Sicherung	Dette er ikke en OakPass-sikkerhedskopi
+version	Version %1$s	Version %1$s	Version %1$s
+about_text	Wallet for loyalty cards, memberships, coupons and tickets – offline, without Google, with sync via your own Nextcloud. Part of OakTrails.	Wallet für Kundenkarten, Mitgliedschaften, Gutscheine und Tickets – offline, ohne Google, mit Sync über die eigene Nextcloud. Teil von OakTrails.	Wallet til kundekort, medlemskaber, kuponer og billetter – offline, uden Google, med synkronisering via din egen Nextcloud. En del af OakTrails.
+source_code	Source code on GitHub	Quellcode auf GitHub	Kildekode på GitHub
+licenses	Licenses	Lizenzen	Licenser
+licenses_text	OakPass: GNU GPL v3 or later. ZXing (barcodes), AndroidX, OkHttp, Kotlin: Apache License 2.0. Fonts Fraunces and Manrope: SIL Open Font License 1.1. Apple Wallet is a trademark of Apple Inc.; OakPass is not affiliated with Apple or Google.	OakPass: GNU GPL v3 oder neuer. ZXing (Barcodes), AndroidX, OkHttp, Kotlin: Apache License 2.0. Schriften Fraunces und Manrope: SIL Open Font License 1.1. Apple Wallet ist eine Marke von Apple Inc.; OakPass steht in keiner Verbindung zu Apple oder Google.	OakPass: GNU GPL v3 eller nyere. ZXing (stregkoder), AndroidX, OkHttp, Kotlin: Apache License 2.0. Skrifttyper Fraunces og Manrope: SIL Open Font License 1.1. Apple Wallet er et varemærke tilhørende Apple Inc.; OakPass er ikke tilknyttet Apple eller Google.
+debug	Troubleshooting	Fehlersuche	Fejlsøgning
+debug_log	Error log	Fehlerprotokoll	Fejllog
+debug_log_info	Only when switched on: records errors (e.g. during sync) in a file on this device. Card numbers are never recorded. Nothing is sent automatically. Switching off deletes the log.	Nur wenn eingeschaltet: zeichnet Fehler (z. B. beim Synchronisieren) in einer Datei auf diesem Gerät auf. Kartennummern werden nie protokolliert. Es wird nichts automatisch gesendet. Ausschalten löscht das Protokoll.	Kun når den er slået til: registrerer fejl (f.eks. under synkronisering) i en fil på denne enhed. Kortnumre registreres aldrig. Intet sendes automatisk. Når den slås fra, slettes loggen.
+debug_log_share	Share log	Protokoll teilen	Del log
+widget_name	OakPass card	OakPass-Karte	OakPass-kort
+widget_description	A card with its barcode on the home screen	Eine Karte mit Barcode auf dem Startbildschirm	Et kort med stregkode på startskærmen
+widget_pick	Choose card	Karte wählen	Vælg kort
+pl_cards#one	%1$d card	%1$d Karte	%1$d kort
+pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
+pl_files#one	%1$d file	%1$d Datei	%1$d fil
+pl_files#other	%1$d files	%1$d Dateien	%1$d filer
+pl_imported#one	%1$d ticket saved	%1$d Ticket gespeichert	%1$d billet gemt
+pl_imported#other	%1$d tickets saved	%1$d Tickets gespeichert	%1$d billetter gemt
+pl_updated#one	%1$d ticket updated	%1$d Ticket aktualisiert	%1$d billet opdateret
+pl_updated#other	%1$d tickets updated	%1$d Tickets aktualisiert	%1$d billetter opdateret

@@ -1,0 +1,331 @@
+package io.github.ridgebackattack.oakpass
+
+import android.Manifest
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private val CardSaver = Saver<Card, String>(
+    save = { CardStore.json.encodeToString(Card.serializer(), it) },
+    restore = { CardStore.json.decodeFromString(Card.serializer(), it) },
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EditScreen(nav: NavHostController, id: String) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isNew = id == "new"
+    val existing = remember(id) { if (isNew) null else CardStore.get(id) }
+    val draft = remember { if (isNew) Drafts.pending.also { Drafts.pending = null } else null }
+    var c by rememberSaveable(stateSaver = CardSaver) {
+        mutableStateOf(
+            existing ?: draft?.let { d ->
+                Card(
+                    name = d.name, number = d.number, format = d.format, encoding = d.encoding,
+                    category = d.category, doc = d.doc, front = d.front,
+                )
+            } ?: Card()
+        )
+    }
+    val note = remember {
+        draft?.let { d -> listOfNotNull(d.note, if (d.more > 0) str(R.string.draft_more, d.more) else null).joinToString("\n").ifBlank { null } }
+    }
+    val snackbar = remember { SnackbarHostState() }
+    val isPass = c.isPass
+
+    // Ergebnis eines Scans aus dem Formular heraus übernehmen
+    LaunchedEffect(Unit) {
+        Drafts.scanned?.let { s ->
+            Drafts.scanned = null
+            c = c.copy(number = s.text, format = s.format, encoding = s.encoding)
+        }
+    }
+
+    var cameraFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val cameraFile = remember { File(ctx.cacheDir, "camera").apply { mkdirs() }.let { File(it, "photo.jpg") } }
+    fun setPhoto(side: String?, name: String?) {
+        if (name == null) return
+        c = if (side == "back") c.copy(back = name) else c.copy(front = name)
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val side = cameraFor
+        if (ok) scope.launch { setPhoto(side, withContext(Dispatchers.IO) { Importer.savePhoto(ctx, Uri.fromFile(cameraFile)) }) }
+    }
+    var pickFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val side = pickFor
+        if (uri != null) scope.launch { setPhoto(side, withContext(Dispatchers.IO) { Importer.savePhoto(ctx, uri) }) }
+    }
+    var locating by remember { mutableStateOf(false) }
+    fun addHere() {
+        scope.launch {
+            locating = true
+            val loc = Nearby.currentLocation(ctx)
+            locating = false
+            if (loc == null) snackbar.showSnackbar(str(R.string.location_failed))
+            else c = c.copy(places = c.places + Place(loc.latitude, loc.longitude, ""))
+        }
+    }
+    val locPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) addHere() else scope.launch { snackbar.showSnackbar(str(R.string.location_denied)) }
+    }
+
+    val codeError = if (!isPass && c.format != Barcodes.NONE) Barcodes.check(c.number, c.format, c.encoding) else null
+    val canSave = (c.name.isNotBlank() || c.number.isNotBlank() || c.front != null) && codeError == null
+    fun save() {
+        val saved = CardStore.save(c.copy(name = c.name.trim(), issuer = c.issuer.trim(), number = if (Barcodes.printable(c.number)) c.number.trim() else c.number))
+        if (isNew) {
+            nav.popBackStack()
+            nav.navigate("card/${saved.id}")
+        } else nav.popBackStack()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str(if (isNew) R.string.new_card else R.string.edit_card)) },
+                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Default.Close, contentDescription = str(R.string.cancel)) } },
+                actions = {
+                    IconButton(onClick = { save() }, enabled = canSave) { Icon(Icons.Default.Check, contentDescription = str(R.string.save)) }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { pad ->
+        Column(
+            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+
+            // Vorschau
+            if (c.format != Barcodes.NONE && c.number.isNotEmpty() && codeError == null || c.name.isNotBlank()) {
+                CardTile(c, compact = false, onClick = {})
+            }
+
+            OutlinedTextField(c.name, { c = c.copy(name = it) }, label = { Text(str(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(c.issuer, { c = c.copy(issuer = it) }, label = { Text(str(R.string.issuer)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            PickerField(str(R.string.category), Categories.label(c.category), Categories.all.map { it to Categories.label(it) }) { c = c.copy(category = it) }
+
+            if (!isPass) {
+                SectionTitle(str(R.string.section_code))
+                OutlinedTextField(
+                    c.number, { c = c.copy(number = it, encoding = if (it.all { ch -> ch.code < 128 }) "" else c.encoding) },
+                    label = { Text(str(R.string.card_number)) },
+                    singleLine = c.number.length < 40,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+                    isError = codeError != null,
+                    supportingText = if (codeError != null) ({ Text(codeError) }) else null,
+                    trailingIcon = {
+                        IconButton(onClick = { nav.navigate("scan?fill=1") }) { Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.add_scan)) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PickerField(
+                    str(R.string.barcode_format), Barcodes.label(c.format),
+                    listOf(Barcodes.NONE to Barcodes.label(Barcodes.NONE)) + Barcodes.formats.map { it to Barcodes.label(it) },
+                ) { c = c.copy(format = it) }
+                if (c.format != Barcodes.NONE && c.number.isNotEmpty() && codeError == null) BarcodeBox(c, Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    c.altText, { c = c.copy(altText = it) }, label = { Text(str(R.string.alt_text)) },
+                    supportingText = { Text(str(R.string.alt_text_info)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            SectionTitle(str(R.string.color))
+            ColorPicker(c.color) { c = c.copy(color = it) }
+
+            SectionTitle(str(R.string.section_details))
+            if (Categories.isTicket(c.category) || c.eventAt != null) {
+                DateField(str(R.string.event_time), c.eventAt, withTime = true) { c = c.copy(eventAt = it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateField(str(R.string.valid_from), c.validFrom, withTime = false, modifier = Modifier.weight(1f)) { v ->
+                    // „Gültig ab“ zählt ab Tagesbeginn
+                    c = c.copy(validFrom = v?.let { java.util.Calendar.getInstance().apply { timeInMillis = it; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0) }.timeInMillis })
+                }
+                DateField(str(R.string.valid_until), c.expiresAt, withTime = false, modifier = Modifier.weight(1f)) { c = c.copy(expiresAt = it) }
+            }
+            OutlinedTextField(c.balance, { c = c.copy(balance = it) }, label = { Text(str(R.string.balance)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                c.pin, { c = c.copy(pin = it) }, label = { Text(str(R.string.pin)) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                supportingText = { Text(str(R.string.pin_info)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(c.group, { c = c.copy(group = it) }, label = { Text(str(R.string.group)) }, singleLine = true,
+                supportingText = { Text(str(R.string.group_info)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(c.notes, { c = c.copy(notes = it) }, label = { Text(str(R.string.notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            LabeledSwitch(str(R.string.favorite), c.favorite) { c = c.copy(favorite = it) }
+
+            SectionTitle(str(R.string.section_photos))
+            Text(str(R.string.photos_info), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf("front" to c.front, "back" to c.back).forEach { (side, name) ->
+                    PhotoSlot(
+                        label = str(if (side == "front") R.string.photo_front else R.string.photo_back),
+                        name = name,
+                        modifier = Modifier.weight(1f),
+                        onCamera = {
+                            cameraFor = side
+                            camera.launch(FileStore.uri(ctx, cameraFile))
+                        },
+                        onPick = {
+                            pickFor = side
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onRemove = { c = if (side == "back") c.copy(back = null) else c.copy(front = null) },
+                    )
+                }
+            }
+
+            SectionTitle(str(R.string.places))
+            Text(str(R.string.places_info), style = MaterialTheme.typography.bodySmall)
+            c.places.forEachIndexed { i, p ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedTextField(
+                        p.label, { v -> c = c.copy(places = c.places.toMutableList().also { it[i] = p.copy(label = v) }) },
+                        label = { Text("%.4f, %.4f".format(p.lat, p.lon)) }, singleLine = true, modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { c = c.copy(places = c.places.toMutableList().also { it.removeAt(i) }) }) {
+                        Icon(Icons.Default.Delete, contentDescription = str(R.string.remove))
+                    }
+                }
+            }
+            OutlinedButton(
+                enabled = !locating,
+                onClick = { if (Nearby.hasForeground(ctx)) addHere() else locPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Default.MyLocation, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(str(if (locating) R.string.locating else R.string.add_place_here))
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { save() }, enabled = canSave, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.save)) }
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPicker(selected: Int?, onSelect: (Int?) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(if (selected == null) 3.dp else 1.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                .clickable { onSelect(null) },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Default.AutoAwesome, contentDescription = str(R.string.color_auto), modifier = Modifier.size(20.dp)) }
+        CardColors.palette.forEach { argb ->
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(Color(argb))
+                    .border(if (selected == argb) 3.dp else 1.dp, if (selected == argb) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .clickable { onSelect(argb) },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected == argb) Icon(Icons.Default.Check, contentDescription = null, tint = Color(CardColors.onColor(argb)), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoSlot(label: String, name: String?, modifier: Modifier, onCamera: () -> Unit, onPick: () -> Unit, onRemove: () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        val img = rememberFileImage(name, 700)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1.586f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (img != null) {
+                Image(img, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().aspectRatio(1.586f))
+                IconButton(onClick = onRemove, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Icon(Icons.Default.Close, contentDescription = str(R.string.remove), tint = Color.White,
+                        modifier = Modifier.clip(CircleShape).background(Color(0x88000000)).padding(4.dp))
+                }
+            } else Row {
+                IconButton(onClick = onCamera) { Icon(Icons.Default.PhotoCamera, contentDescription = str(R.string.take_photo)) }
+                IconButton(onClick = onPick) { Icon(Icons.Default.PhotoLibrary, contentDescription = str(R.string.pick_photo)) }
+            }
+        }
+    }
+}

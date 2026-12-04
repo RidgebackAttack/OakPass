@@ -1,0 +1,1 @@
+First version: scan cards, Apple Wallet and PDF tickets, ticket updates, reminders, nearby, widget, sync via Nextcloud.

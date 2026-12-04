@@ -1,0 +1,379 @@
+package io.github.ridgebackattack.oakpass
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.CardMembership
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.DirectionsBoat
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.LocalActivity
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Loyalty
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Train
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import java.text.DateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
+
+@Composable
+fun BackButton(nav: NavController) {
+    IconButton(onClick = { nav.popBackStack() }) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back))
+    }
+}
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+fun LabeledSwitch(label: String, checked: Boolean, info: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChoiceChips(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (key, label) ->
+            FilterChip(
+                selected = key == selected,
+                onClick = { onSelect(key) },
+                label = { Text(label) },
+                leadingIcon = if (key == selected) ({ Icon(Icons.Default.Check, contentDescription = null, Modifier.size(18.dp)) }) else null,
+            )
+        }
+    }
+}
+
+/** Auswahlfeld mit Liste (ohne Texteingabe). */
+@Composable
+fun PickerField(label: String, value: String, options: List<Pair<String, String>>, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedCard(Modifier.fillMaxWidth().clickable { open = true }) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyLarge)
+                }
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (key, text) ->
+                DropdownMenuItem(text = { Text(text) }, onClick = { open = false; onSelect(key) })
+            }
+        }
+    }
+}
+
+fun formatDate(t: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM, appLocale()).format(Date(t))
+fun formatDateTime(t: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, appLocale()).format(Date(t))
+fun formatShort(t: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, appLocale()).format(Date(t))
+
+/** Datum (optional mit Uhrzeit) wählen; „Entfernen“ setzt auf null. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: Long?, withTime: Boolean, modifier: Modifier = Modifier, onChange: (Long?) -> Unit) {
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf<Long?>(null) }
+    OutlinedCard(modifier.fillMaxWidth().clickable { pickDate = true }) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    value?.let { if (withTime) formatDateTime(it) else formatDate(it) } ?: "–",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            if (value != null) TextButton(onClick = { onChange(null) }) { Text(str(R.string.remove)) }
+        }
+    }
+    if (pickDate) {
+        // Der Datumswähler rechnet in UTC-Mitternacht
+        val local = value?.let { Calendar.getInstance().apply { timeInMillis = it } }
+        val initialUtc = local?.let {
+            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                clear(); set(it.get(Calendar.YEAR), it.get(Calendar.MONTH), it.get(Calendar.DAY_OF_MONTH))
+            }.timeInMillis
+        }
+        val state = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickDate = false
+                    val sel = state.selectedDateMillis ?: return@TextButton
+                    val u = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = sel }
+                    val c = Calendar.getInstance().apply {
+                        clear()
+                        set(u.get(Calendar.YEAR), u.get(Calendar.MONTH), u.get(Calendar.DAY_OF_MONTH))
+                        if (withTime && local != null) {
+                            set(Calendar.HOUR_OF_DAY, local.get(Calendar.HOUR_OF_DAY)); set(Calendar.MINUTE, local.get(Calendar.MINUTE))
+                        } else if (!withTime) {
+                            // Gültig bis Tagesende
+                            set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59)
+                        }
+                    }
+                    if (withTime) pickTime = c.timeInMillis else onChange(c.timeInMillis)
+                }) { Text(str(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(str(R.string.cancel)) } },
+        ) { DatePicker(state) }
+    }
+    pickTime?.let { base ->
+        val c = Calendar.getInstance().apply { timeInMillis = base }
+        val state = rememberTimePickerState(
+            initialHour = if (value != null) c.get(Calendar.HOUR_OF_DAY) else 9,
+            initialMinute = if (value != null) c.get(Calendar.MINUTE) else 0,
+            is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
+        )
+        AlertDialog(
+            onDismissRequest = { pickTime = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    c.set(Calendar.HOUR_OF_DAY, state.hour); c.set(Calendar.MINUTE, state.minute)
+                    pickTime = null
+                    onChange(c.timeInMillis)
+                }) { Text(str(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { pickTime = null }) { Text(str(R.string.cancel)) } },
+            text = { TimePicker(state) },
+        )
+    }
+}
+
+fun categoryIcon(c: Card): ImageVector = when (c.category) {
+    Categories.LOYALTY -> Icons.Default.Loyalty
+    Categories.MEMBERSHIP -> Icons.Default.CardMembership
+    Categories.GIFTCARD -> Icons.Default.CardGiftcard
+    Categories.COUPON -> Icons.Default.LocalOffer
+    Categories.EVENT -> Icons.Default.LocalActivity
+    Categories.TICKET -> Icons.Default.ConfirmationNumber
+    Categories.IDCARD -> Icons.Default.Badge
+    Categories.TRAVEL -> when {
+        c.name.contains("bahn", true) || c.name.contains("zug", true) || c.issuer.contains("bahn", true) -> Icons.Default.Train
+        else -> Icons.Default.Flight
+    }
+    else -> Icons.Default.Style
+}
+
+fun transitIcon(type: String?): ImageVector? = when (type) {
+    "PKTransitTypeAir" -> Icons.Default.Flight
+    "PKTransitTypeTrain" -> Icons.Default.Train
+    "PKTransitTypeBus" -> Icons.Default.DirectionsBus
+    "PKTransitTypeBoat" -> Icons.Default.DirectionsBoat
+    "PKTransitTypeGeneric" -> Icons.Default.ConfirmationNumber
+    else -> null
+}
+
+/** PNG-Bytes (aus der .pkpass) als Bild; null bei Fehlern. */
+@Composable
+fun rememberPng(bytes: ByteArray?): ImageBitmap? = remember(bytes) {
+    bytes?.let { b -> runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull() }
+}
+
+@Composable
+fun rememberFileImage(name: String?, maxSide: Int = 1600): ImageBitmap? {
+    val ctx = LocalContext.current
+    return remember(name) {
+        name?.let { n ->
+            runCatching {
+                val f = FileStore.file(ctx, n)
+                if (!f.exists()) null else Importer.decodeBitmap(f.readBytes(), maxSide)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+}
+
+/** Kachel in der Liste: Kartenfarbe, Logo bzw. Initialen, Name, Aussteller, Termin. */
+@Composable
+fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
+    val bg = Color(CardColors.of(card))
+    val fg = pass?.foreground?.let { Color(it) } ?: Color(CardColors.onColor(CardColors.of(card)))
+    val sub = pass?.labelColor?.let { Color(it) } ?: fg.copy(alpha = 0.78f)
+    val logo = rememberPng(pass?.images?.get("logo") ?: pass?.images?.get("icon"))
+    val shape = RoundedCornerShape(if (compact) 14.dp else 20.dp)
+    val border = if (CardColors.isLight(CardColors.of(card))) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
+    Box(
+        modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(2.1f))
+            .clip(shape).then(border).background(bg).clickable(onClick = onClick).padding(16.dp),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (logo != null) {
+                    Image(logo, contentDescription = null, modifier = Modifier.height(28.dp).widthIn(max = 120.dp), contentScale = ContentScale.Fit)
+                    Spacer(Modifier.width(10.dp))
+                } else {
+                    Box(
+                        Modifier.size(34.dp).clip(CircleShape).background(fg.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(categoryIcon(card), contentDescription = null, tint = fg, modifier = Modifier.size(20.dp)) }
+                    Spacer(Modifier.width(10.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        card.displayName, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    )
+                    val line = listOfNotNull(
+                        card.issuer.takeIf { it.isNotBlank() && it != card.displayName },
+                        card.eventAt?.let { formatShort(it) },
+                    ).joinToString(" · ")
+                    if (line.isNotEmpty()) Text(line, color = sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (card.favorite) Icon(Icons.Default.Star, contentDescription = str(R.string.favorite), tint = fg.copy(alpha = 0.9f), modifier = Modifier.size(20.dp))
+            }
+            if (!compact) {
+                Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    val primary = pass?.primary?.firstOrNull()
+                    Column(Modifier.weight(1f)) {
+                        if (primary != null) {
+                            if (primary.label.isNotBlank()) Text(primary.label.uppercase(), color = sub, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Text(primary.value, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        } else if (card.balance.isNotBlank()) {
+                            Text(str(R.string.balance).uppercase(), color = sub, style = MaterialTheme.typography.labelSmall)
+                            Text(card.balance, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                        } else if (card.number.isNotBlank() && Barcodes.printable(card.number) && card.number.length <= 28) {
+                            Text(card.number, color = sub, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
+                        }
+                    }
+                    Text(
+                        Categories.label(card.category), color = sub, style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Barcode groß auf Weiß, darunter der Text; Antippen = Vollbild. */
+@Composable
+fun BarcodeBox(card: Card, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val bmp = remember(card.number, card.format, card.encoding) { Barcodes.render(card.number, card.format, card.encoding)?.asImageBitmap() }
+    val caption = card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (bmp != null) {
+            val sizeMod = when {
+                Barcodes.isSquare(card.format) -> Modifier.fillMaxWidth(0.72f).aspectRatio(bmp.width.toFloat() / bmp.height)
+                Barcodes.isLinear(card.format) -> Modifier.fillMaxWidth().height(110.dp)
+                else -> Modifier.fillMaxWidth().aspectRatio((bmp.width.toFloat() / bmp.height).coerceIn(1.2f, 6f))
+            }
+            Image(
+                bmp, contentDescription = str(R.string.barcode_desc, Barcodes.label(card.format)),
+                modifier = sizeMod, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
+            )
+        }
+        if (caption.isNotBlank()) {
+            Text(
+                caption, color = Color(0xFF1B1B1B), textAlign = TextAlign.Center,
+                fontFamily = if (card.altText.isBlank()) FontFamily.Monospace else null,
+                fontWeight = FontWeight.Medium, fontSize = if (caption.length > 24) 14.sp else 17.sp,
+                modifier = Modifier.padding(top = if (bmp != null) 10.dp else 0.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
+}

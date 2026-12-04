@@ -1,0 +1,12 @@
+OakPass keeps loyalty cards, memberships, coupons and tickets in one place – offline, without Google services, with sync via your own Nextcloud.
+
+- Scan cards with the camera or read the barcode from an image
+- Open Apple Wallet tickets (.pkpass) from mail, browser or file manager and show them in their original layout
+- PDF tickets: the barcode is detected, the PDF is kept as the original
+- Ticket updates from the issuer (gate, platform, time)
+- Reminders before the date and before expiry; expired tickets are archived automatically
+- Nearby: notification when you reach a place saved for a card
+- Showing a card: full brightness, screen stays on, contactless payment blocked
+- Widget, app shortcuts, quick settings tile
+- Sync via Nextcloud/WebDAV with optional end-to-end encryption, ZIP backup
+- App lock, screenshot protection

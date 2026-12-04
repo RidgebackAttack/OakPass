@@ -1,0 +1,1 @@
+Første version: scan kort, Apple Wallet- og PDF-billetter, billetopdateringer, påmindelser, i nærheden, widget, synk via Nextcloud.

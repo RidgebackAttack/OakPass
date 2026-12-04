@@ -1,0 +1,400 @@
+package io.github.ridgebackattack.oakpass
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.nfc.NfcAdapter
+import android.view.WindowManager
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddToHomeScreen
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
+import java.io.File
+
+fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CardScreen(nav: NavHostController, id: String) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { Prefs(ctx) }
+    val all by CardStore.all.collectAsStateWithLifecycle()
+    val card = all.firstOrNull { it.id == id && !it.deleted }
+    if (card == null) {
+        LaunchedEffect(Unit) { nav.popBackStack() }
+        return
+    }
+    val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
+    var menu by remember { mutableStateOf(false) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var photo by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var showPin by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(id) { prefs.recordUse(id) }
+    ShowingCard(prefs)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(card.displayName, maxLines = 1) },
+                navigationIcon = { BackButton(nav) },
+                actions = {
+                    IconButton(onClick = { CardStore.save(card.copy(favorite = !card.favorite)) }) {
+                        Icon(
+                            if (card.favorite) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = str(R.string.favorite),
+                        )
+                    }
+                    IconButton(onClick = { nav.navigate("edit/${card.id}") }) { Icon(Icons.Default.Edit, contentDescription = str(R.string.edit)) }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more)) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(str(R.string.share)) }, leadingIcon = { Icon(Icons.Default.Share, null) },
+                            onClick = { menu = false; share(ctx, card) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(str(R.string.pin_home)) }, leadingIcon = { Icon(Icons.Default.AddToHomeScreen, null) },
+                            onClick = {
+                                menu = false
+                                if (!Shortcuts.pin(ctx, card)) scope.launch { snackbar.showSnackbar(str(R.string.pin_unsupported)) }
+                            },
+                        )
+                        if (pass?.canUpdate == true) DropdownMenuItem(
+                            text = { Text(str(R.string.update_pass)) }, leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                            onClick = {
+                                menu = false
+                                scope.launch {
+                                    updating = true
+                                    val r = PassUpdater.update(ctx, card)
+                                    updating = false
+                                    snackbar.showSnackbar(
+                                        str(
+                                            when (r) {
+                                                PassUpdater.Result.UPDATED -> R.string.update_done
+                                                PassUpdater.Result.UNCHANGED -> R.string.update_unchanged
+                                                else -> R.string.update_failed
+                                            }
+                                        )
+                                    )
+                                }
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(str(if (card.archived) R.string.unarchive else R.string.do_archive)) },
+                            leadingIcon = { Icon(if (card.archived) Icons.Default.Unarchive else Icons.Default.Archive, null) },
+                            onClick = { menu = false; CardStore.save(card.copy(archived = !card.archived)); if (!card.archived) nav.popBackStack() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(str(R.string.delete)) }, leadingIcon = { Icon(Icons.Default.Delete, null) },
+                            onClick = { menu = false; confirmDelete = true },
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { pad ->
+        Column(
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            CardFront(card, pass) { fullscreen = true }
+            if (updating) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+
+            // Fotos der Karte
+            val photos = listOfNotNull(card.front, card.back)
+            if (photos.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                photos.forEach { name ->
+                    val img = rememberFileImage(name, 900)
+                    if (img != null) Image(
+                        img, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.weight(1f).aspectRatio(1.586f).clip(RoundedCornerShape(12.dp)).clickable { photo = name },
+                    )
+                }
+                if (photos.size == 1) Spacer(Modifier.weight(1f))
+            }
+
+            if (card.doc != null && FileStore.exists(ctx, card.doc)) {
+                OutlinedButton(onClick = { openFile(ctx, card.doc) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(R.string.open_original))
+                }
+            }
+
+            // Angaben (eigene Karte) bzw. Rückseite (Ticket)
+            val details = buildList {
+                if (card.number.isNotBlank() && Barcodes.printable(card.number)) add(str(R.string.card_number) to card.number)
+                if (card.balance.isNotBlank()) add(str(R.string.balance) to card.balance)
+                card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
+                card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
+                if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
+                if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
+            }
+            val back = pass?.back ?: emptyList()
+            if (details.isNotEmpty() || back.isNotEmpty() || card.notes.isNotBlank() || card.pin.isNotBlank()) {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        details.forEach { (l, v) ->
+                            DetailRow(l, v, mono = l == str(R.string.card_number)) {
+                                copyText(ctx, v)
+                                scope.launch { snackbar.showSnackbar(str(R.string.copied)) }
+                            }
+                        }
+                        if (card.pin.isNotBlank()) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(str(R.string.pin), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (showPin) card.pin else "••••", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                                }
+                                IconButton(onClick = { showPin = !showPin }) {
+                                    Icon(if (showPin) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = str(R.string.pin_show))
+                                }
+                            }
+                        }
+                        if (card.notes.isNotBlank()) {
+                            Text(str(R.string.notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LinkText(card.notes)
+                        }
+                        if (back.isNotEmpty() && (details.isNotEmpty() || card.notes.isNotBlank())) HorizontalDivider()
+                        back.forEach { f ->
+                            if (f.label.isNotBlank()) Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LinkText(f.value)
+                        }
+                    }
+                }
+            }
+
+            if (card.places.isNotEmpty() || (pass?.locations?.isNotEmpty() == true)) {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(str(R.string.places), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        (card.places.map { it.label.ifBlank { "%.5f, %.5f".format(it.lat, it.lon) } to (it.lat to it.lon) } +
+                            (pass?.locations ?: emptyList()).map { (it.text ?: "%.5f, %.5f".format(it.lat, it.lon)) to (it.lat to it.lon) })
+                            .forEach { (label, pos) ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { openMap(ctx, pos.first, pos.second, label) }.padding(vertical = 4.dp),
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                    }
+                }
+            }
+
+            val meta = listOfNotNull(
+                card.issuer.takeIf { it.isNotBlank() }?.let { str(R.string.issuer) + ": " + it },
+                Categories.label(card.category),
+                if (card.format != Barcodes.NONE) Barcodes.label(card.format) else null,
+                str(R.string.changed_at, formatShort(card.updatedAt)),
+            )
+            Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (fullscreen) BarcodeFullscreen(card) { fullscreen = false }
+    photo?.let { PhotoFullscreen(it) { photo = null } }
+    if (confirmDelete) ConfirmDialog(
+        str(R.string.delete_title), str(R.string.delete_text, card.displayName), str(R.string.delete),
+        onConfirm = { CardStore.delete(card.id); nav.popBackStack() },
+        onDismiss = { confirmDelete = false },
+    )
+}
+
+/** Beim Vorzeigen: Bildschirm hell und an, kontaktloses Bezahlen gesperrt (je nach Einstellung). */
+@Composable
+private fun ShowingCard(prefs: Prefs) {
+    val ctx = LocalContext.current
+    val activity = remember { ctx.findActivity() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val before = window?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        if (window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (prefs.maxBrightness) window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
+        }
+        val nfc = if (prefs.nfcGuard && activity != null) runCatching { NfcAdapter.getDefaultAdapter(activity) }.getOrNull() else null
+        fun guardOn() {
+            if (nfc == null || activity == null) return
+            runCatching {
+                nfc.enableReaderMode(
+                    activity, { },
+                    NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or NfcAdapter.FLAG_READER_NFC_F or
+                        NfcAdapter.FLAG_READER_NFC_V or NfcAdapter.FLAG_READER_NFC_BARCODE or
+                        NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK or NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS,
+                    null,
+                )
+            }
+        }
+        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) guardOn() }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) guardOn()
+        onDispose {
+            lifecycle.removeObserver(observer)
+            if (nfc != null && activity != null) runCatching { nfc.disableReaderMode(activity) }
+            if (window != null) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                window.attributes = window.attributes.apply { screenBrightness = before }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String, mono: Boolean, onCopy: () -> Unit) {
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = if (mono) MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyLarge)
+        }
+        IconButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, contentDescription = str(R.string.copy)) }
+    }
+}
+
+/** Text mit anklickbaren Links, Mailadressen und Telefonnummern. */
+@Composable
+fun LinkText(text: String) {
+    val color = MaterialTheme.colorScheme.primary
+    val annotated = remember(text, color) {
+        val pattern = Regex("""(https?://[^\s<>"]+)|([\w.+-]+@[\w-]+\.[\w.-]+)|(\+?\d[\d /-]{6,}\d)""")
+        buildAnnotatedString {
+            var last = 0
+            for (m in pattern.findAll(text)) {
+                append(text.substring(last, m.range.first))
+                val v = m.value
+                val url = when {
+                    m.groups[1] != null -> v
+                    m.groups[2] != null -> "mailto:$v"
+                    else -> "tel:" + v.filter { it.isDigit() || it == '+' }
+                }
+                withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline)))) { append(v) }
+                last = m.range.last + 1
+            }
+            append(text.substring(last))
+        }
+    }
+    Text(annotated, style = MaterialTheme.typography.bodyMedium)
+}
+
+fun openFile(ctx: Context, name: String) {
+    val f = FileStore.file(ctx, name)
+    val i = Intent(Intent.ACTION_VIEW).setDataAndType(FileStore.uri(ctx, f), FileStore.mime(name))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { ctx.startActivity(i) }.onFailure { MainActivity.messages.value = str(R.string.no_app) }
+}
+
+fun openMap(ctx: Context, lat: Double, lon: Double, label: String) {
+    val uri = android.net.Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + android.net.Uri.encode(label) + ")")
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { MainActivity.messages.value = str(R.string.no_app) }
+}
+
+/** Ticket als .pkpass teilen, eigene Karte als Barcode-Bild mit Nummer. */
+fun share(ctx: Context, card: Card) {
+    val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
+    val intent = Intent(Intent.ACTION_SEND).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val safeName = card.displayName.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().ifBlank { "OakPass" }
+    if (card.pass != null && FileStore.exists(ctx, card.pass)) {
+        val copy = File(dir, "$safeName.pkpass")
+        FileStore.file(ctx, card.pass).copyTo(copy, overwrite = true)
+        intent.setType("application/vnd.apple.pkpass").putExtra(Intent.EXTRA_STREAM, FileStore.uri(ctx, copy))
+    } else {
+        val text = listOf(card.displayName, card.number.takeIf { Barcodes.printable(it) } ?: "").filter { it.isNotBlank() }.joinToString("\n")
+        intent.putExtra(Intent.EXTRA_TEXT, text)
+        val bmp = Barcodes.renderScaled(card.number, card.format, card.encoding, 900, 900)
+        if (bmp != null) {
+            val f = File(dir, "$safeName.png")
+            f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            intent.setType("image/png").putExtra(Intent.EXTRA_STREAM, FileStore.uri(ctx, f))
+        } else intent.setType("text/plain")
+    }
+    ctx.startActivity(Intent.createChooser(intent, str(R.string.share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+fun copyText(ctx: Context, text: String) {
+    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    cm.setPrimaryClip(android.content.ClipData.newPlainText("OakPass", text))
+}

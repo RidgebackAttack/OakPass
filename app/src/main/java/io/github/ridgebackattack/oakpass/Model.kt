@@ -1,0 +1,118 @@
+package io.github.ridgebackattack.oakpass
+
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+/**
+ * Eine Karte in der Wallet: eigene Karte (Kundenkarte, Gutschein …) oder ein Apple-Wallet-Ticket (.pkpass).
+ * Alles hier wird synchronisiert; Dateien (Ticket, Fotos, PDF) liegen getrennt und werden per Namen verknüpft.
+ */
+@Serializable
+data class Card(
+    val id: String = UUID.randomUUID().toString(),
+    /** Schlüssel aus [Categories]. */
+    val category: String = Categories.LOYALTY,
+    val name: String = "",
+    val issuer: String = "",
+    /** Inhalt des Barcodes (bzw. Kartennummer, wenn es keinen Barcode gibt). */
+    val number: String = "",
+    /** ZXing-Formatname (QR_CODE, CODE_128 …) oder [Barcodes.NONE]. */
+    val format: String = Barcodes.NONE,
+    /** Zeichensatz des Barcode-Inhalts, z. B. ISO-8859-1 für binäre Bahn-Tickets; leer = UTF-8. */
+    val encoding: String = "",
+    /** Text unter dem Barcode; leer = Kartennummer. */
+    val altText: String = "",
+    /** Kartenfarbe als ARGB; null = aus dem Namen abgeleitet. */
+    val color: Int? = null,
+    val notes: String = "",
+    val balance: String = "",
+    val pin: String = "",
+    val validFrom: Long? = null,
+    val expiresAt: Long? = null,
+    /** Termin (Abfahrt, Einlass …) für Tickets. */
+    val eventAt: Long? = null,
+    val favorite: Boolean = false,
+    val archived: Boolean = false,
+    val deleted: Boolean = false,
+    /** Eigene Gruppe/Sammlung, z. B. „Urlaub Dänemark“. */
+    val group: String = "",
+    val front: String? = null,
+    val back: String? = null,
+    /** Original-Dokument (PDF) eines Tickets. */
+    val doc: String? = null,
+    /** Datei der .pkpass (Apple-Wallet-Ticket). */
+    val pass: String? = null,
+    val passType: String = "",
+    val serial: String = "",
+    /** Last-Modified des Ausstellers für Aktualisierungen. */
+    val passModified: String = "",
+    /** Orte, an denen die Karte angeboten wird (eigene; Orte aus dem Ticket kommen zusätzlich aus der .pkpass). */
+    val places: List<Place> = emptyList(),
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+) {
+    val isPass: Boolean get() = pass != null
+    val active: Boolean get() = !deleted && !archived
+    val displayName: String get() = name.ifBlank { issuer }.ifBlank { number }
+    val files: List<String> get() = listOfNotNull(front, back, doc, pass)
+}
+
+@Serializable
+data class Place(val lat: Double, val lon: Double, val label: String = "")
+
+object Categories {
+    const val LOYALTY = "loyalty"
+    const val MEMBERSHIP = "membership"
+    const val GIFTCARD = "giftcard"
+    const val COUPON = "coupon"
+    const val TRAVEL = "travel"
+    const val EVENT = "event"
+    const val TICKET = "ticket"
+    const val IDCARD = "id"
+    const val OTHER = "other"
+
+    val all = listOf(LOYALTY, MEMBERSHIP, GIFTCARD, COUPON, TRAVEL, EVENT, TICKET, IDCARD, OTHER)
+
+    /** Tickets mit Termin (werden unter „Demnächst“ gezeigt und nach dem Termin archiviert). */
+    fun isTicket(c: String) = c == TRAVEL || c == EVENT || c == TICKET
+
+    fun label(c: String): String = when (c) {
+        LOYALTY -> str(R.string.cat_loyalty)
+        MEMBERSHIP -> str(R.string.cat_membership)
+        GIFTCARD -> str(R.string.cat_giftcard)
+        COUPON -> str(R.string.cat_coupon)
+        TRAVEL -> str(R.string.cat_travel)
+        EVENT -> str(R.string.cat_event)
+        TICKET -> str(R.string.cat_ticket)
+        IDCARD -> str(R.string.cat_id)
+        else -> str(R.string.cat_other)
+    }
+}
+
+/** Farben für eigene Karten (gedeckt, gut lesbar mit weißer Schrift – bis auf die hellen am Ende). */
+object CardColors {
+    val palette = listOf(
+        0xFF2F5D43.toInt(), 0xFF1F3A2E.toInt(), 0xFF46624F.toInt(), 0xFF7A4E2A.toInt(),
+        0xFFA86A35.toInt(), 0xFFB3261E.toInt(), 0xFFC2410C.toInt(), 0xFF1C4E8A.toInt(),
+        0xFF0F5C6E.toInt(), 0xFF5B3A8C.toInt(), 0xFF8A1F5A.toInt(), 0xFF3C4753.toInt(),
+        0xFF111111.toInt(), 0xFFF2C46B.toInt(), 0xFFE6EEE7.toInt(), 0xFFFFFFFF.toInt(),
+    )
+
+    /** Feste Farbe aus dem Namen, damit dieselbe Karte überall gleich aussieht. */
+    fun forName(name: String): Int {
+        val h = name.trim().lowercase().hashCode()
+        val dark = palette.take(12)
+        return dark[Math.floorMod(h, dark.size)]
+    }
+
+    fun of(c: Card): Int = c.color ?: forName(c.displayName)
+
+    fun isLight(argb: Int): Boolean {
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        return (r * 299 + g * 587 + b * 114) / 1000 > 150
+    }
+
+    fun onColor(argb: Int): Int = if (isLight(argb)) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt()
+}

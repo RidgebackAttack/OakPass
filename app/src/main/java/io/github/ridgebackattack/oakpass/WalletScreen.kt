@@ -1,0 +1,339 @@
+package io.github.ridgebackattack.oakpass
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.ViewAgenda
+import androidx.compose.material.icons.filled.ViewStream
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WalletScreen(nav: NavHostController, archive: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { Prefs(ctx) }
+    val all by CardStore.all.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf("all") }
+    var sort by remember { mutableStateOf(prefs.sortMode) }
+    var listStyle by remember { mutableStateOf(prefs.listStyle) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
+    var addSheet by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var usageTick by remember { mutableIntStateOf(0) }
+    val snackbar = remember { SnackbarHostState() }
+    val message by MainActivity.messages.collectAsStateWithLifecycle()
+
+    LaunchedEffect(message) {
+        val m = message ?: return@LaunchedEffect
+        MainActivity.messages.value = null
+        snackbar.showSnackbar(m)
+    }
+    // Beim Öffnen: abgelaufene Tickets archivieren, Tickets mit Webdienst gelegentlich aktualisieren
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { Checks.run(ctx) }
+            if (prefs.passUpdates && now() - prefs.lastPassCheck > 60 * 60 * 1000L) runCatching { PassUpdater.updateAll(ctx) }
+        }
+        usageTick++
+    }
+
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch { handleImport(ctx, nav, uris, null) }
+    }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { handleImport(ctx, nav, listOf(uri), "image/*") }
+    }
+
+    // Nach dem Prüflauf neu lesen (usageTick), sonst bei jedem Neuzeichnen
+    val usage = if (usageTick >= 0) prefs.usage() else emptyMap()
+    val t = now()
+    val base = all.filter { !it.deleted && it.archived == archive }
+    val q = query.trim()
+    val matches = base.filter { c ->
+        (q.isEmpty() || listOf(c.name, c.issuer, c.notes, c.group, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
+            (Barcodes.printable(c.number) && c.number.contains(q, ignoreCase = true))) &&
+            when (filter) {
+                "all" -> true
+                "fav" -> c.favorite
+                else -> if (filter.startsWith("g:")) c.group == filter.removePrefix("g:") else c.category == filter
+            }
+    }
+    val sorted = when (sort) {
+        "name" -> matches.sortedBy { it.displayName.lowercase() }
+        "recent" -> matches.sortedByDescending { usage[it.id]?.last ?: 0 }
+        "added" -> matches.sortedByDescending { it.createdAt }
+        else -> matches.sortedWith(compareByDescending<Card> { usage[it.id]?.count ?: 0 }.thenBy { it.displayName.lowercase() })
+    }
+    val sectioned = !archive && filter == "all" && q.isEmpty()
+    val upcoming = if (sectioned) sorted.filter { c -> c.eventAt?.let { it > t - 6 * 3600_000L && it < t + 30L * 24 * 3600_000L } == true }
+        .sortedBy { it.eventAt } else emptyList()
+    val favorites = if (sectioned) sorted.filter { it.favorite && it !in upcoming } else emptyList()
+    val rest = sorted.filter { it !in upcoming && it !in favorites }
+    val categories = base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) }
+    val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
+    val compact = listStyle == "compact"
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    if (searching) {
+                        TextField(
+                            query, { query = it }, singleLine = true, placeholder = { Text(str(R.string.search_hint)) },
+                            colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else Text(if (archive) str(R.string.archive) else "OakPass")
+                },
+                navigationIcon = {
+                    if (archive) IconButton(onClick = { nav.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = str(R.string.back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
+                        Icon(if (searching) Icons.Default.Close else Icons.Default.Search, contentDescription = str(R.string.search))
+                    }
+                    Box {
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.SwapVert, contentDescription = str(R.string.sort)) }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            listOf(
+                                "frequent" to R.string.sort_frequent, "recent" to R.string.sort_recent,
+                                "name" to R.string.sort_name, "added" to R.string.sort_added,
+                            ).forEach { (k, res) ->
+                                DropdownMenuItem(
+                                    text = { Text(str(res)) },
+                                    leadingIcon = { if (sort == k) Icon(Icons.Default.Check, contentDescription = null) },
+                                    onClick = { sort = k; prefs.sortMode = k; sortMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    Box {
+                        IconButton(onClick = { moreMenu = true }) { Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more)) }
+                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(str(if (compact) R.string.view_large else R.string.view_compact)) },
+                                leadingIcon = { Icon(if (compact) Icons.Default.ViewAgenda else Icons.Default.ViewStream, contentDescription = null) },
+                                onClick = {
+                                    listStyle = if (compact) "cards" else "compact"; prefs.listStyle = listStyle; moreMenu = false
+                                },
+                            )
+                            if (!archive) DropdownMenuItem(
+                                text = { Text(str(R.string.archive)) },
+                                leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                                onClick = { moreMenu = false; nav.navigate("archive") },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(str(R.string.settings)) },
+                                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                onClick = { moreMenu = false; nav.navigate("settings") },
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (!archive) ExtendedFloatingActionButton(
+                onClick = { addSheet = true },
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text(str(R.string.add)) },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { pad ->
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                scope.launch {
+                    refreshing = true
+                    val n = runCatching { PassUpdater.updateAll(ctx) }.getOrDefault(0)
+                    val res = if (prefs.configured) SyncManager.sync(ctx) else null
+                    refreshing = false
+                    snackbar.showSnackbar(
+                        listOfNotNull(
+                            if (n > 0) plural(R.plurals.pl_updated, n) else null,
+                            res?.message,
+                        ).joinToString(" · ").ifEmpty { str(R.string.refresh_nothing) }
+                    )
+                }
+            },
+            modifier = Modifier.padding(pad).fillMaxSize(),
+        ) {
+            if (base.isEmpty()) {
+                EmptyState(archive) { addSheet = true }
+            } else LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (categories.size + groups.size > 1 || base.any { it.favorite }) item(key = "filters") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val chips = listOf("all" to str(R.string.filter_all)) +
+                            (if (base.any { it.favorite }) listOf("fav" to str(R.string.favorites)) else emptyList()) +
+                            categories.map { it to Categories.label(it) } +
+                            groups.map { "g:$it" to it }
+                        items(chips, key = { it.first }) { (k, label) ->
+                            FilterChip(selected = filter == k, onClick = { filter = if (filter == k && k != "all") "all" else k }, label = { Text(label) })
+                        }
+                    }
+                }
+                if (upcoming.isNotEmpty()) {
+                    item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
+                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                }
+                if (favorites.isNotEmpty()) {
+                    item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
+                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                }
+                if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
+                    item(key = "h_all") { SectionTitle(str(R.string.section_all)) }
+                }
+                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                if (matches.isEmpty()) item(key = "none") {
+                    Text(
+                        str(R.string.no_matches), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+
+    if (addSheet) {
+        ModalBottomSheet(onDismissRequest = { addSheet = false }) {
+            Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+                Text(str(R.string.add_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                AddOption(Icons.Default.QrCodeScanner, str(R.string.add_scan), str(R.string.add_scan_info)) {
+                    addSheet = false; nav.navigate("scan")
+                }
+                AddOption(Icons.Default.Description, str(R.string.add_file), str(R.string.add_file_info)) {
+                    addSheet = false
+                    fileLauncher.launch(
+                        arrayOf(
+                            "application/vnd.apple.pkpass", "application/vnd.apple.pkpasses", "application/vnd-com.apple.pkpass",
+                            "application/pdf", "application/zip", "application/octet-stream", "image/*",
+                        )
+                    )
+                }
+                AddOption(Icons.Default.Image, str(R.string.add_image), str(R.string.add_image_info)) {
+                    addSheet = false
+                    imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                AddOption(Icons.Default.Edit, str(R.string.add_manual), str(R.string.add_manual_info)) {
+                    addSheet = false; Drafts.pending = null; nav.navigate("edit/new")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddOption(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, info: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(info) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
+    )
+}
+
+@Composable
+private fun EmptyState(archive: Boolean, onAdd: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        item {
+            Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(160.dp))
+                Text(
+                    str(if (archive) R.string.archive_empty else R.string.empty_title),
+                    style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+                )
+                if (!archive) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(str(R.string.empty_text), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(20.dp))
+                    Row {
+                        androidx.compose.material3.Button(onClick = onAdd) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(str(R.string.add_first))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

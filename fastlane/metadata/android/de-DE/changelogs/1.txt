@@ -1,0 +1,1 @@
+Erste Version: Karten scannen, Apple-Wallet-Tickets und PDF-Tickets, Ticket-Updates, Erinnerungen, In der Nähe, Widget, Sync über Nextcloud.

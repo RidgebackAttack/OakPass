@@ -1,0 +1,115 @@
+package io.github.ridgebackattack.oakpass
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.Executor
+import kotlin.coroutines.resume
+
+/**
+ * „In der Nähe“: Hinweis, wenn man an einen Ort kommt, an dem eine Karte gebraucht wird
+ * (eigene Orte einer Karte und Orte aus Tickets). Nutzt die Geofencing-Funktion von Android selbst,
+ * ohne Google-Dienste. Nur wenn in den Einstellungen eingeschaltet.
+ */
+object Nearby {
+    private const val RADIUS_M = 150f
+    private const val MAX_ALERTS = 60
+    const val EXTRA_CARD = "card"
+    const val EXTRA_TEXT = "text"
+
+    fun hasForeground(ctx: Context) =
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    fun hasBackground(ctx: Context) = Build.VERSION.SDK_INT < 29 ||
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun intent(ctx: Context, i: Int, cardId: String?, text: String?): PendingIntent {
+        val it = Intent(ctx, NearbyReceiver::class.java).setAction("io.github.ridgebackattack.oakpass.NEARBY.$i")
+        if (cardId != null) it.putExtra(EXTRA_CARD, cardId).putExtra(EXTRA_TEXT, text)
+        // Android trägt „betreten/verlassen“ in den Intent ein → muss veränderbar sein
+        val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        return PendingIntent.getBroadcast(ctx, 7000 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+    }
+
+    /** Alle Orte neu anmelden (nach Änderungen, Neustart, Ein-/Ausschalten). */
+    @SuppressLint("MissingPermission")
+    fun register(ctx: Context) {
+        val lm = ctx.getSystemService(LocationManager::class.java) ?: return
+        val prefs = Prefs(ctx)
+        val previous = prefs.nearbyCount
+        for (i in 0 until previous) runCatching { lm.removeProximityAlert(intent(ctx, i, null, null)) }
+        prefs.nearbyCount = 0
+        if (!prefs.nearby || !hasForeground(ctx) || !hasBackground(ctx)) return
+        val targets = CardStore.visible().filter { it.active }.flatMap { c ->
+            c.places.map { Triple(c, it.lat to it.lon, it.label.ifBlank { null }) } +
+                (PassCache.get(ctx, c.pass)?.locations ?: emptyList()).map { Triple(c, it.lat to it.lon, it.text) }
+        }.take(MAX_ALERTS)
+        var n = 0
+        for ((card, pos, text) in targets) {
+            runCatching {
+                lm.addProximityAlert(pos.first, pos.second, RADIUS_M, -1, intent(ctx, n, card.id, text))
+                n++
+            }.onFailure { DebugLog.error("Ort nicht angemeldet", it) }
+        }
+        prefs.nearbyCount = n
+    }
+
+    /** Aktuelle Position einmal bestimmen (für „Ort hinzufügen“). */
+    @SuppressLint("MissingPermission")
+    suspend fun currentLocation(ctx: Context): Location? {
+        if (!hasForeground(ctx)) return null
+        val lm = ctx.getSystemService(LocationManager::class.java) ?: return null
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val recent = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .filter { System.currentTimeMillis() - it.time < 2 * 60_000L }
+            .minByOrNull { it.accuracy }
+        if (recent != null) return recent
+        val provider = providers.firstOrNull() ?: return null
+        val executor = Executor { it.run() }
+        return withTimeoutOrNull(30_000L) {
+            suspendCancellableCoroutine { cont ->
+                val signal = android.os.CancellationSignal()
+                cont.invokeOnCancellation { signal.cancel() }
+                LocationManagerCompat.getCurrentLocation(lm, provider, signal, executor) { loc: Location? ->
+                    if (cont.isActive) cont.resume(loc)
+                }
+            }
+        }
+    }
+}
+
+/** Empfängt „Ort betreten“ und zeigt die passende Karte als Benachrichtigung. */
+class NearbyReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (!intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)) return
+        val id = intent.getStringExtra(Nearby.EXTRA_CARD) ?: return
+        val card = CardStore.get(id)?.takeIf { it.active } ?: return
+        val prefs = Prefs(ctx)
+        // Höchstens alle 6 Stunden je Karte
+        val key = "near:$id:${now() / (6 * 60 * 60 * 1000L)}"
+        val done = prefs.notified
+        if (key in done) return
+        prefs.notified = done + key
+        val text = intent.getStringExtra(Nearby.EXTRA_TEXT) ?: str(R.string.notif_nearby_text)
+        Notifications.show(ctx, Notifications.CH_NEARBY, ("near$id").hashCode(), card.displayName, text, id)
+    }
+}
+
+/** Nach dem Neustart des Geräts: Orte wieder anmelden (Android vergisst sie). */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        runCatching { Nearby.register(ctx) }
+    }
+}

@@ -1,0 +1,106 @@
+package io.github.ridgebackattack.oakpass
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.text.DateFormat
+import java.util.Date
+import java.util.concurrent.TimeUnit
+
+/**
+ * Läuft regelmäßig im Hintergrund (alle 15 Minuten, so oft erlaubt Android):
+ * Termin-Erinnerungen, Ablauf-Hinweise, automatisches Archivieren und Ticket-Aktualisierungen.
+ */
+class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        runCatching { Checks.run(ctx) }.onFailure { DebugLog.error("Hintergrundprüfung", it) }
+        val prefs = Prefs(ctx)
+        if (prefs.passUpdates && now() - prefs.lastPassCheck > 4 * HOUR) {
+            runCatching { PassUpdater.updateAll(ctx) }
+        }
+        return Result.success()
+    }
+
+    companion object {
+        const val HOUR = 60 * 60 * 1000L
+
+        fun schedule(ctx: Context) {
+            val req = PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(false).build())
+                .build()
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("checks", ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+    }
+}
+
+object Checks {
+    private const val HOUR = CheckWorker.HOUR
+    private const val DAY = 24 * HOUR
+
+    fun run(ctx: Context, t: Long = now()) {
+        val prefs = Prefs(ctx)
+        val notified = prefs.notified.toMutableSet()
+        val before = notified.toSet()
+        val cards = CardStore.visible()
+
+        if (prefs.autoArchive) {
+            val toArchive = cards.filter { !it.archived && shouldArchive(ctx, it, t) }
+            toArchive.forEach { CardStore.save(it.copy(archived = true)) }
+        }
+
+        val df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, appLocale())
+        val dOnly = DateFormat.getDateInstance(DateFormat.MEDIUM, appLocale())
+        for (c in CardStore.visible().filter { it.active }) {
+            // Termin: Vorlauf wie eingestellt, bis kurz nach Beginn
+            val ev = c.eventAt
+            if (prefs.eventReminder && ev != null) {
+                val key = "evt:${c.id}:$ev"
+                if (key !in notified && t >= ev - prefs.eventLead * 60_000L && t <= ev + HOUR) {
+                    val pass = PassCache.get(ctx, c.pass)
+                    val text = pass?.locations?.firstNotNullOfOrNull { it.text } ?: str(R.string.notif_event_text, df.format(Date(ev)))
+                    Notifications.show(ctx, Notifications.CH_TICKETS, key.hashCode(), c.displayName, text, c.id)
+                    notified += key
+                }
+            }
+            // Ablauf: eine Woche vorher und am letzten Tag
+            val exp = c.expiresAt
+            if (prefs.expiryReminder && exp != null && exp > t) {
+                val week = "exp7:${c.id}:$exp"
+                val last = "exp1:${c.id}:$exp"
+                when {
+                    exp - t <= DAY && last !in notified -> {
+                        Notifications.show(ctx, Notifications.CH_EXPIRY, last.hashCode(), c.displayName, str(R.string.notif_expires_today, dOnly.format(Date(exp))), c.id)
+                        notified += last
+                        notified += week
+                    }
+                    exp - t <= 7 * DAY && week !in notified -> {
+                        Notifications.show(ctx, Notifications.CH_EXPIRY, week.hashCode(), c.displayName, str(R.string.notif_expires_soon, dOnly.format(Date(exp))), c.id)
+                        notified += week
+                    }
+                }
+            }
+        }
+        // Alte Einträge vergessen (Karten, die es nicht mehr gibt)
+        val ids = cards.map { it.id }.toSet()
+        val bucket = t / (6 * HOUR)
+        notified.retainAll { k ->
+            val p = k.split(":")
+            (p.getOrNull(1)?.let { it in ids } ?: false) && !(p[0] == "near" && (p.getOrNull(2)?.toLongOrNull() ?: 0) < bucket - 1)
+        }
+        if (notified != before) prefs.notified = notified
+        FileStore.removeUnused(ctx)
+    }
+
+    /** Ungültig gewordene Tickets und Karten, deren Termin bzw. Ablauf mehr als einen Tag zurückliegt. */
+    fun shouldArchive(ctx: Context, c: Card, t: Long): Boolean {
+        if (c.isPass && PassCache.get(ctx, c.pass)?.voided == true) return true
+        c.expiresAt?.let { if (it < t - DAY) return true }
+        val ev = c.eventAt ?: return false
+        return Categories.isTicket(c.category) && ev < t - DAY && (c.expiresAt == null || c.expiresAt < t)
+    }
+}

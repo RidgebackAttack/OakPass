@@ -1,0 +1,211 @@
+package io.github.ridgebackattack.oakpass
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+
+/** Vorschlag für eine neue Karte aus Scanner, Bild oder PDF – wird im Formular noch ergänzt. */
+data class Draft(
+    val number: String = "",
+    val format: String = Barcodes.NONE,
+    val encoding: String = "",
+    val name: String = "",
+    val category: String = Categories.LOYALTY,
+    val doc: String? = null,
+    val front: String? = null,
+    /** Weitere gefundene Codes (z. B. mehrere Tickets in einem PDF). */
+    val more: Int = 0,
+    val note: String? = null,
+)
+
+/** Übergabe des Vorschlags an das Formular (statt langer Navigationsadressen). */
+object Drafts {
+    @Volatile var pending: Draft? = null
+    /** Ergebnis, wenn der Scanner aus dem Formular heraus geöffnet wurde. */
+    @Volatile var scanned: Barcodes.Scan? = null
+}
+
+object Importer {
+    sealed class Outcome {
+        /** Tickets direkt gespeichert (neu bzw. aktualisiert). */
+        data class Saved(val ids: List<String>, val updated: Int) : Outcome()
+        /** Code erkannt bzw. Datei übernommen – Formular zum Ergänzen öffnen. */
+        data class NeedsForm(val draft: Draft) : Outcome()
+        data class Failed(val message: String) : Outcome()
+    }
+
+    private const val MAX_BYTES = 40 * 1024 * 1024
+
+    suspend fun fromUri(ctx: Context, uri: Uri, mime: String? = null): Outcome = withContext(Dispatchers.IO) {
+        val bytes = runCatching {
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > MAX_BYTES) throw IOException(str(R.string.import_too_large))
+                }
+                out.toByteArray()
+            }
+        }.getOrElse { return@withContext Outcome.Failed(it.message ?: str(R.string.import_failed)) }
+            ?: return@withContext Outcome.Failed(str(R.string.import_failed))
+        fromBytes(ctx, bytes, mime)
+    }
+
+    fun fromBytes(ctx: Context, bytes: ByteArray, mime: String? = null): Outcome = try {
+        when {
+            PkPass.isZip(bytes) -> importPasses(ctx, bytes)
+            isPdf(bytes) || mime == "application/pdf" -> fromPdf(ctx, bytes)
+            else -> fromImage(ctx, bytes)
+        }
+    } catch (e: Exception) {
+        DebugLog.error("Import fehlgeschlagen", e)
+        Outcome.Failed(e.message ?: str(R.string.import_failed))
+    }
+
+    private fun isPdf(b: ByteArray) = b.size > 4 && String(b, 0, 4, Charsets.ISO_8859_1) == "%PDF"
+
+    /** .pkpass oder .pkpasses: jedes Ticket speichern; gleiches Ticket (Typ + Seriennummer) wird ersetzt. */
+    fun importPasses(ctx: Context, bytes: ByteArray): Outcome {
+        val passes = PkPass.split(bytes)
+        if (passes.isEmpty()) return Outcome.Failed(str(R.string.import_no_pass))
+        val ids = mutableListOf<String>()
+        var updated = 0
+        for (b in passes) {
+            val pass = PkPass.parse(b, appLocale())
+            val file = FileStore.save(ctx, b, "pkpass")
+            val existing = CardStore.visible().firstOrNull {
+                it.isPass && it.passType == pass.passType && it.serial == pass.serial && pass.serial.isNotEmpty()
+            }
+            val card = applyPass(existing ?: Card(category = pass.category), pass, file, existing?.let { PassCache.get(ctx, it.pass) })
+            if (existing != null) updated++
+            ids += CardStore.save(card.copy(archived = if (existing == null) false else card.archived)).id
+        }
+        PassCache.clear()
+        return Outcome.Saved(ids, updated)
+    }
+
+    /** Werte aus dem Ticket übernehmen; vom Nutzer geänderte Namen bleiben. */
+    fun applyPass(c: Card, p: Pass, file: String, old: Pass?): Card {
+        val nameWasDefault = c.name.isBlank() || c.name == old?.title
+        return c.copy(
+            pass = file,
+            passType = p.passType,
+            serial = p.serial,
+            name = if (nameWasDefault) p.title else c.name,
+            issuer = p.organization,
+            number = p.barcode?.message ?: "",
+            format = p.barcode?.format ?: Barcodes.NONE,
+            encoding = p.barcode?.encoding ?: "",
+            altText = p.barcode?.altText ?: "",
+            color = p.background ?: c.color,
+            eventAt = p.relevantDate,
+            expiresAt = p.expirationDate,
+        )
+    }
+
+    fun fromImage(ctx: Context, bytes: ByteArray): Outcome {
+        val bmp = decodeBitmap(bytes, 2400) ?: return Outcome.Failed(str(R.string.import_unknown))
+        val scans = Barcodes.decode(bmp)
+        if (scans.isEmpty()) {
+            // Kein Code gefunden: Bild als Vorderseite übernehmen (z. B. Ticket ohne lesbaren Code)
+            val name = FileStore.save(ctx, jpeg(bmp), "jpg")
+            return Outcome.NeedsForm(Draft(front = name, category = Categories.OTHER, note = str(R.string.import_no_code_image)))
+        }
+        val s = scans.first()
+        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, more = scans.size - 1))
+    }
+
+    /** PDF-Ticket (z. B. Bahn, Konzert): Seiten nach Codes absuchen, PDF als Original behalten. */
+    fun fromPdf(ctx: Context, bytes: ByteArray): Outcome {
+        val docName = FileStore.save(ctx, bytes, "pdf")
+        val scans = mutableListOf<Barcodes.Scan>()
+        val tmp = File(ctx.cacheDir, "import.pdf")
+        tmp.writeBytes(bytes)
+        try {
+            ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                PdfRenderer(fd).use { renderer ->
+                    for (i in 0 until minOf(renderer.pageCount, 6)) {
+                        renderer.openPage(i).use { page ->
+                            // ca. 200 dpi, höchstens ~5 Megapixel
+                            var scale = 200f / 72f
+                            val px = page.width * page.height * scale * scale
+                            if (px > 5_000_000f) scale *= kotlin.math.sqrt(5_000_000f / px)
+                            val bmp = Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
+                            bmp.eraseColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            scans += Barcodes.decode(bmp)
+                            bmp.recycle()
+                        }
+                    }
+                }
+            }
+        } finally {
+            tmp.delete()
+        }
+        val distinct = scans.distinct()
+        val s = distinct.firstOrNull()
+        return Outcome.NeedsForm(
+            Draft(
+                number = s?.text ?: "",
+                format = s?.format ?: Barcodes.NONE,
+                encoding = s?.encoding ?: "",
+                category = Categories.TICKET,
+                doc = docName,
+                more = (distinct.size - 1).coerceAtLeast(0),
+                note = if (s == null) str(R.string.import_no_code_pdf) else null,
+            )
+        )
+    }
+
+    /** Bild verkleinert laden (Software-Bitmap, damit die Pixel lesbar sind). */
+    fun decodeBitmap(bytes: ByteArray, maxSide: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+
+    fun jpeg(bmp: Bitmap, quality: Int = 85): ByteArray =
+        ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+
+    /** Foto für Vorder-/Rückseite: verkleinert und gespeichert; liefert den Dateinamen. */
+    fun savePhoto(ctx: Context, uri: Uri): String? = runCatching {
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val bmp = decodeBitmap(bytes, 1600) ?: return null
+        val rotated = Photos.applyExif(bytes, bmp)
+        FileStore.save(ctx, jpeg(rotated), "jpg")
+    }.onFailure { DebugLog.error("Foto nicht lesbar", it) }.getOrNull()
+}
+
+object Photos {
+    /** Kamerafotos stehen sonst je nach Gerät auf der Seite. */
+    fun applyExif(bytes: ByteArray, bmp: Bitmap): Bitmap {
+        val deg = runCatching {
+            val exif = android.media.ExifInterface(bytes.inputStream())
+            when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
+                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        }.getOrDefault(0f)
+        if (deg == 0f) return bmp
+        val m = android.graphics.Matrix().apply { postRotate(deg) }
+        return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+    }
+}

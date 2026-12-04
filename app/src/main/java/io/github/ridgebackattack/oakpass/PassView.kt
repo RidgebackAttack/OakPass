@@ -78,8 +78,13 @@ fun CardFront(card: Card, pass: Pass?, onBarcode: () -> Unit) {
 @Composable
 private fun OwnBody(card: Card, col: PassColors) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(categoryIcon(card), contentDescription = null, tint = col.fg, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.width(10.dp))
+        if (card.logo != null) {
+            LogoBox(card.logo, 48.dp) { Icon(categoryIcon(card), contentDescription = null, modifier = Modifier.size(26.dp)) }
+            Spacer(Modifier.width(12.dp))
+        } else {
+            Icon(categoryIcon(card), contentDescription = null, tint = col.fg, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(10.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(card.displayName, color = col.fg, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (card.issuer.isNotBlank() && card.issuer != card.displayName) {
@@ -102,7 +107,10 @@ private fun PassBody(card: Card, pass: Pass, col: PassColors) {
     val logo = rememberPng(pass.images["logo"])
     // Kopfzeile: Logo, Logo-Text, Kopffelder
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (logo != null) {
+        if (card.logo != null) {
+            LogoBox(card.logo, 40.dp)
+            Spacer(Modifier.width(10.dp))
+        } else if (logo != null) {
             Image(logo, contentDescription = pass.organization, modifier = Modifier.height(34.dp).widthIn(max = 150.dp), contentScale = ContentScale.Fit)
             Spacer(Modifier.width(10.dp))
         }

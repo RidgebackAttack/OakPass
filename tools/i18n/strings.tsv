@@ -240,6 +240,14 @@ debug_log_share	Share log	Protokoll teilen	Del log
 widget_name	OakPass card	OakPass-Karte	OakPass-kort
 widget_description	A card with its barcode on the home screen	Eine Karte mit Barcode auf dem Startbildschirm	Et kort med stregkode på startskærmen
 widget_pick	Choose card	Karte wählen	Vælg kort
+logo	Logo	Logo	Logo
+logo_from_web	From website	Von Website	Fra hjemmeside
+logo_from_image	From image	Aus Bild	Fra billede
+logo_website	Website of the issuer	Website des Anbieters	Udstederens hjemmeside
+logo_load	Load	Laden	Hent
+logo_info	OakPass loads the icon directly from this website – no third-party services. Without a logo, the category symbol is shown.	OakPass lädt das Icon direkt von dieser Website – ohne Dienste Dritter. Ohne Logo wird das Symbol der Kategorie gezeigt.	OakPass henter ikonet direkte fra denne hjemmeside – uden tredjepartstjenester. Uden logo vises kategoriens symbol.
+logo_not_found	No suitable logo found on this website	Auf dieser Website wurde kein passendes Logo gefunden	Der blev ikke fundet et passende logo på denne hjemmeside
+logo_bad_address	Invalid address	Ungültige Adresse	Ugyldig adresse
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

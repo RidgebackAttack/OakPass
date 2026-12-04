@@ -242,6 +242,14 @@
     <string name="widget_name">OakPass card</string>
     <string name="widget_description">A card with its barcode on the home screen</string>
     <string name="widget_pick">Choose card</string>
+    <string name="logo">Logo</string>
+    <string name="logo_from_web">From website</string>
+    <string name="logo_from_image">From image</string>
+    <string name="logo_website">Website of the issuer</string>
+    <string name="logo_load">Load</string>
+    <string name="logo_info">OakPass loads the icon directly from this website – no third-party services. Without a logo, the category symbol is shown.</string>
+    <string name="logo_not_found">No suitable logo found on this website</string>
+    <string name="logo_bad_address">Invalid address</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

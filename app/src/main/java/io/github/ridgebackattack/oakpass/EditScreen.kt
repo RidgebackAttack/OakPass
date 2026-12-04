@@ -40,6 +40,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,6 +141,16 @@ fun EditScreen(nav: NavHostController, id: String) {
             else c = c.copy(places = c.places + Place(loc.latitude, loc.longitude, ""))
         }
     }
+    // Logo: von der Website des Anbieters oder aus einem Bild
+    var logoDialog by remember { mutableStateOf(false) }
+    var logoLoading by remember { mutableStateOf(false) }
+    fun setLogo(name: String?) {
+        if (name == null) return
+        c = c.copy(logo = name, color = c.color ?: Logos.dominantColor(ctx, name))
+    }
+    val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { setLogo(Logos.fromImage(ctx, uri)) }
+    }
     val locPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) addHere() else scope.launch { snackbar.showSnackbar(str(R.string.location_denied)) }
     }
@@ -177,6 +190,23 @@ fun EditScreen(nav: NavHostController, id: String) {
 
             OutlinedTextField(c.name, { c = c.copy(name = it) }, label = { Text(str(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(c.issuer, { c = c.copy(issuer = it) }, label = { Text(str(R.string.issuer)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LogoBox(c.logo, 64.dp) {
+                    if (logoLoading) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    else Icon(categoryIcon(c), contentDescription = null, tint = Color(0xFF46624F))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(str(R.string.logo), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { logoDialog = true }, enabled = !logoLoading) { Text(str(R.string.logo_from_web)) }
+                        TextButton(onClick = { logoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !logoLoading) {
+                            Text(str(R.string.logo_from_image))
+                        }
+                        if (c.logo != null) TextButton(onClick = { c = c.copy(logo = null) }) { Text(str(R.string.remove)) }
+                    }
+                }
+            }
             PickerField(str(R.string.category), Categories.label(c.category), Categories.all.map { it to Categories.label(it) }) { c = c.copy(category = it) }
 
             if (!isPass) {
@@ -282,6 +312,40 @@ fun EditScreen(nav: NavHostController, id: String) {
             Spacer(Modifier.height(32.dp))
         }
     }
+    if (logoDialog) LogoDialog(
+        initial = Logos.guessDomain(c.issuer.ifBlank { c.name }),
+        onLoad = { site ->
+            scope.launch {
+                logoLoading = true
+                runCatching { Logos.fetch(ctx, site) }
+                    .onSuccess { setLogo(it) }
+                    .onFailure { snackbar.showSnackbar(it.message ?: str(R.string.logo_not_found)) }
+                logoLoading = false
+            }
+        },
+        onDismiss = { logoDialog = false },
+    )
+}
+
+@Composable
+private fun LogoDialog(initial: String, onLoad: (String) -> Unit, onDismiss: () -> Unit) {
+    var site by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.logo_from_web)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    site, { site = it }, label = { Text(str(R.string.logo_website)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(str(R.string.logo_info), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(enabled = site.isNotBlank(), onClick = { onDismiss(); onLoad(site) }) { Text(str(R.string.logo_load)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

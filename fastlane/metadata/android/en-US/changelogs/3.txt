@@ -1,0 +1,1 @@
+Logos for cards: load directly from the issuer's website or choose an image. The card color adapts to the logo. Logos appear in the list, on the card, in the widget and in shortcuts.

@@ -242,6 +242,14 @@
     <string name="widget_name">OakPass-kort</string>
     <string name="widget_description">Et kort med stregkode på startskærmen</string>
     <string name="widget_pick">Vælg kort</string>
+    <string name="logo">Logo</string>
+    <string name="logo_from_web">Fra hjemmeside</string>
+    <string name="logo_from_image">Fra billede</string>
+    <string name="logo_website">Udstederens hjemmeside</string>
+    <string name="logo_load">Hent</string>
+    <string name="logo_info">OakPass henter ikonet direkte fra denne hjemmeside – uden tredjepartstjenester. Uden logo vises kategoriens symbol.</string>
+    <string name="logo_not_found">Der blev ikke fundet et passende logo på denne hjemmeside</string>
+    <string name="logo_bad_address">Ugyldig adresse</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

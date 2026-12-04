@@ -242,6 +242,14 @@
     <string name="widget_name">OakPass-Karte</string>
     <string name="widget_description">Eine Karte mit Barcode auf dem Startbildschirm</string>
     <string name="widget_pick">Karte wählen</string>
+    <string name="logo">Logo</string>
+    <string name="logo_from_web">Von Website</string>
+    <string name="logo_from_image">Aus Bild</string>
+    <string name="logo_website">Website des Anbieters</string>
+    <string name="logo_load">Laden</string>
+    <string name="logo_info">OakPass lädt das Icon direkt von dieser Website – ohne Dienste Dritter. Ohne Logo wird das Symbol der Kategorie gezeigt.</string>
+    <string name="logo_not_found">Auf dieser Website wurde kein passendes Logo gefunden</string>
+    <string name="logo_bad_address">Ungültige Adresse</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

@@ -269,6 +269,20 @@ fun rememberFileImage(name: String?, maxSide: Int = 1600): ImageBitmap? {
     }
 }
 
+/** Logo auf weißem, abgerundetem Feld (Logos sind meist für hellen Grund gemacht). */
+@Composable
+fun LogoBox(name: String?, size: androidx.compose.ui.unit.Dp, placeholder: (@Composable () -> Unit)? = null) {
+    val img = rememberFileImage(name, 512)
+    if (img == null && placeholder == null) return
+    Box(
+        Modifier.size(size).clip(RoundedCornerShape(size / 5)).background(if (img != null) Color.White else MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (img != null) Image(img, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(size / 10).fillMaxWidth())
+        else placeholder?.invoke()
+    }
+}
+
 /** Kachel in der Liste: Kartenfarbe, Logo bzw. Initialen, Name, Aussteller, Termin. */
 @Composable
 fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -286,7 +300,10 @@ fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifi
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (logo != null) {
+                if (card.logo != null && FileStore.exists(ctx, card.logo)) {
+                    LogoBox(card.logo, 36.dp)
+                    Spacer(Modifier.width(10.dp))
+                } else if (logo != null) {
                     Image(logo, contentDescription = null, modifier = Modifier.height(28.dp).widthIn(max = 120.dp), contentScale = ContentScale.Fit)
                     Spacer(Modifier.width(10.dp))
                 } else {

@@ -1,0 +1,1 @@
+Logoer til kort: hent direkte fra udstederens hjemmeside eller vælg et billede. Kortets farve tilpasses logoet. Logoer vises i listen, på kortet, i widgeten og i genveje.

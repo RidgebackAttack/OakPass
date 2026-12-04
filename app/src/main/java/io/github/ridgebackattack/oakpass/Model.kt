@@ -40,6 +40,8 @@ data class Card(
     val back: String? = null,
     /** Original-Dokument (PDF) eines Tickets. */
     val doc: String? = null,
+    /** Logo des Anbieters (PNG), von dessen Website geladen oder aus einem Bild. */
+    val logo: String? = null,
     /** Datei der .pkpass (Apple-Wallet-Ticket). */
     val pass: String? = null,
     val passType: String = "",
@@ -55,7 +57,7 @@ data class Card(
     val active: Boolean get() = !deleted && !archived
     val displayName: String
         get() = name.ifBlank { issuer }.ifBlank { if (Barcodes.printable(number)) number.take(40) else "" }.ifBlank { Categories.label(category) }
-    val files: List<String> get() = listOfNotNull(front, back, doc, pass)
+    val files: List<String> get() = listOfNotNull(front, back, doc, pass, logo)
 }
 
 @Serializable

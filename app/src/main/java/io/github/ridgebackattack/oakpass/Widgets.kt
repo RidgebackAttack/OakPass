@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -92,8 +93,21 @@ class CardWidget : AppWidgetProvider() {
             val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fg; textSize = 15 * d; typeface = font }
             val pad = 12 * d
             val title = card?.displayName ?: ctx.getString(R.string.widget_pick)
-            val ellipsized = TextUtils.ellipsize(title, android.text.TextPaint(tp), w - 2 * pad, TextUtils.TruncateAt.END).toString()
-            c.drawText(ellipsized, pad, pad + 14 * d, tp)
+            // Kleines Logo vor dem Namen
+            val logo = card?.logo?.let { runCatching { BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath) }.getOrNull() }
+            var textX = pad
+            if (logo != null) {
+                val ls = 20 * d
+                p.color = 0xFFFFFFFF.toInt()
+                c.drawRoundRect(RectF(pad, pad, pad + ls, pad + ls), 4 * d, 4 * d, p)
+                val sc = minOf((ls - 4 * d) / logo.width, (ls - 4 * d) / logo.height)
+                val lw = logo.width * sc
+                val lh = logo.height * sc
+                c.drawBitmap(logo, null, RectF(pad + (ls - lw) / 2, pad + (ls - lh) / 2, pad + (ls + lw) / 2, pad + (ls + lh) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+                textX = pad + ls + 8 * d
+            }
+            val ellipsized = TextUtils.ellipsize(title, android.text.TextPaint(tp), w - textX - pad, TextUtils.TruncateAt.END).toString()
+            c.drawText(ellipsized, textX, pad + 15 * d, tp)
             if (card == null) return bmp
             val top = pad + 24 * d
             val boxW = w - 2 * pad
@@ -179,6 +193,17 @@ object Shortcuts {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val bg = CardColors.of(c)
+        // Mit Logo: Logo mittig auf Weiß (sichtbar ist nur der innere Teil des adaptiven Icons)
+        val logo = c.logo?.let { runCatching { BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath) }.getOrNull() }
+        if (logo != null) {
+            canvas.drawColor(0xFFFFFFFF.toInt())
+            val box = size * 0.5f
+            val sc = minOf(box / logo.width, box / logo.height)
+            val w = logo.width * sc
+            val h = logo.height * sc
+            canvas.drawBitmap(logo, null, RectF((size - w) / 2, (size - h) / 2, (size + w) / 2, (size + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+            return bmp
+        }
         canvas.drawColor(bg)
         val font = runCatching { ResourcesCompat.getFont(ctx, R.font.fraunces_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {

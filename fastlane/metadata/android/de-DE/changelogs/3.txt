@@ -1,0 +1,1 @@
+Logos für Karten: direkt von der Website des Anbieters laden oder aus einem Bild wählen. Die Kartenfarbe passt sich dem Logo an. Logos erscheinen in der Liste, auf der Karte, im Widget und in den Verknüpfungen.

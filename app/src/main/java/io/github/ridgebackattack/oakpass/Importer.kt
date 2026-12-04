@@ -47,6 +47,9 @@ object Importer {
 
     suspend fun fromUri(ctx: Context, uri: Uri, mime: String? = null): Outcome = withContext(Dispatchers.IO) {
         val bytes = runCatching {
+            // Link aus dem Browser (nur https): Ticket herunterladen
+            if (uri.scheme == "https") return@runCatching download(uri.toString())
+            if (uri.scheme == "http") throw IOException(str(R.string.import_failed))
             ctx.contentResolver.openInputStream(uri)?.use { input ->
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
@@ -61,6 +64,16 @@ object Importer {
         }.getOrElse { return@withContext Outcome.Failed(it.message ?: str(R.string.import_failed)) }
             ?: return@withContext Outcome.Failed(str(R.string.import_failed))
         fromBytes(ctx, bytes, mime)
+    }
+
+    private fun download(url: String): ByteArray {
+        val http = okhttp3.OkHttpClient.Builder().callTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
+        http.newCall(okhttp3.Request.Builder().url(url).header("User-Agent", "OakPass (Android)").build()).execute().use { r ->
+            if (!r.isSuccessful) throw IOException(httpMessage(r.code))
+            val len = r.body.contentLength()
+            if (len > MAX_BYTES) throw IOException(str(R.string.import_too_large))
+            return r.body.bytes()
+        }
     }
 
     fun fromBytes(ctx: Context, bytes: ByteArray, mime: String? = null): Outcome = try {
@@ -196,11 +209,11 @@ object Photos {
     /** Kamerafotos stehen sonst je nach Gerät auf der Seite. */
     fun applyExif(bytes: ByteArray, bmp: Bitmap): Bitmap {
         val deg = runCatching {
-            val exif = android.media.ExifInterface(bytes.inputStream())
-            when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL)) {
-                android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            val exif = androidx.exifinterface.media.ExifInterface(bytes.inputStream())
+            when (exif.getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL)) {
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
                 else -> 0f
             }
         }.getOrDefault(0f)

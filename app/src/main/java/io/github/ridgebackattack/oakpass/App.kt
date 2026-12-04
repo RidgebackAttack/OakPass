@@ -40,6 +40,10 @@ class App : Application() {
             runCatching { Shortcuts.update(this@App) }
             runCatching { Nearby.register(this@App) }
         }
+        // Tickets schon einmal lesen, damit die Liste ohne Verzögerung erscheint
+        scope.launch(Dispatchers.IO) {
+            CardStore.visible().filter { it.isPass && !it.archived }.take(40).forEach { runCatching { PassCache.get(this@App, it.pass) } }
+        }
     }
 }
 

@@ -339,7 +339,7 @@ private fun DetailRow(label: String, value: String, mono: Boolean, onCopy: () ->
 fun LinkText(text: String) {
     val color = MaterialTheme.colorScheme.primary
     val annotated = remember(text, color) {
-        val pattern = Regex("""(https?://[^\s<>"]+)|([\w.+-]+@[\w-]+\.[\w.-]+)|(\+?\d[\d /-]{6,}\d)""")
+        val pattern = Regex("""(https?://[^\s<>"]+)|([\w.+-]+@[\w-]+\.[\w.-]+)|((?<![\w/.-])(?:\+|00|0)\d[\d /]{6,}\d(?![\w:-])(?!\.\d))""")
         buildAnnotatedString {
             var last = 0
             for (m in pattern.findAll(text)) {

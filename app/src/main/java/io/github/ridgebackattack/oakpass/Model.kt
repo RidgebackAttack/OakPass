@@ -53,7 +53,8 @@ data class Card(
 ) {
     val isPass: Boolean get() = pass != null
     val active: Boolean get() = !deleted && !archived
-    val displayName: String get() = name.ifBlank { issuer }.ifBlank { number }
+    val displayName: String
+        get() = name.ifBlank { issuer }.ifBlank { if (Barcodes.printable(number)) number.take(40) else "" }.ifBlank { Categories.label(category) }
     val files: List<String> get() = listOfNotNull(front, back, doc, pass)
 }
 
@@ -105,7 +106,7 @@ object CardColors {
         return dark[Math.floorMod(h, dark.size)]
     }
 
-    fun of(c: Card): Int = c.color ?: forName(c.displayName)
+    fun of(c: Card): Int = c.color ?: forName(c.name.ifBlank { c.issuer }.ifBlank { c.id })
 
     fun isLight(argb: Int): Boolean {
         val r = (argb shr 16) and 0xFF

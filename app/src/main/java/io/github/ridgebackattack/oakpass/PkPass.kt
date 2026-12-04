@@ -370,7 +370,7 @@ object PkPass {
 /** Bereits gelesene Tickets (Parsen und Entpacken nur einmal je Datei und Sprache). */
 object PassCache {
     private val cache = object : LinkedHashMap<String, Pass>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pass>?) = size > 24
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pass>?) = size > 48
     }
 
     fun get(ctx: android.content.Context, name: String?): Pass? {

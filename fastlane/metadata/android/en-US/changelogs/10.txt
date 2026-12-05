@@ -1,0 +1,4 @@
+• PDF tickets: only the admission code per page (e.g. Eventim TICKETDIRECT Data Matrix) instead of every side code and false hit, in page order.
+• Stacks show "Ticket 1, 2, …" with the seat; full screen shows "Ticket 2 of 5 · Row 17 · Seat 15".
+• Seats are read from the PDF on Android 15+ and can be edited on every ticket.
+• New: "Delete whole stack".

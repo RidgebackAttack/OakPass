@@ -319,6 +319,17 @@ widget_auto_info	Today’s ticket, otherwise your most used favourite	Ticket von
 widget_auto_empty	No card yet	Noch keine Karte	Intet kort endnu
 widget_fav_name	OakPass favourites	OakPass-Favoriten	OakPass-favoritter
 widget_fav_description	Four favourite cards on the home screen	Vier Lieblingskarten auf dem Startbildschirm	Fire favoritkort på startskærmen
+seat	Seat	Sitzplatz	Plads
+seat_hint	e.g. Row 17 · Seat 14	z. B. Reihe 17 · Platz 14	f.eks. Række 17 · Plads 14
+seat_row	Row %1$s	Reihe %1$s	Række %1$s
+seat_seat	Seat %1$s	Platz %1$s	Plads %1$s
+seat_block	Block %1$s	Block %1$s	Blok %1$s
+seat_gate	Entrance %1$s	Eingang %1$s	Indgang %1$s
+stack_ticket_n	Ticket %1$d	Ticket %1$d	Billet %1$d
+stack_card_n	Card %1$d	Karte %1$d	Kort %1$d
+stack_ticket_of	Ticket %1$d of %2$d	Ticket %1$d von %2$d	Billet %1$d af %2$d
+stack_card_of	Card %1$d of %2$d	Karte %1$d von %2$d	Kort %1$d af %2$d
+stack_delete	Delete whole stack	Ganzen Stapel löschen	Slet hele stakken
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil
@@ -329,3 +340,7 @@ pl_updated#one	%1$d ticket updated	%1$d Ticket aktualisiert	%1$d billet opdatere
 pl_updated#other	%1$d tickets updated	%1$d Tickets aktualisiert	%1$d billetter opdateret
 pl_inbox#one	%1$d card taken from the inbox	%1$d Karte aus dem Eingang übernommen	%1$d kort hentet fra indbakken
 pl_inbox#other	%1$d cards taken from the inbox	%1$d Karten aus dem Eingang übernommen	%1$d kort hentet fra indbakken
+pl_tickets#one	%1$d ticket	%1$d Ticket	%1$d billet
+pl_tickets#other	%1$d tickets	%1$d Tickets	%1$d billetter
+pl_stack_delete_text#one	%1$d card will be deleted on all devices.	%1$d Karte wird auf allen Geräten gelöscht.	%1$d kort slettes på alle enheder.
+pl_stack_delete_text#other	All %1$d cards in this stack will be deleted on all devices.	Alle %1$d Karten dieses Stapels werden auf allen Geräten gelöscht.	Alle %1$d kort i stakken slettes på alle enheder.

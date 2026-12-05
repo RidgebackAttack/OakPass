@@ -97,7 +97,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             existing ?: draft?.let { d ->
                 Card(
                     name = d.name, number = d.number, format = d.format, encoding = d.encoding,
-                    category = d.category, doc = d.doc, front = d.front,
+                    category = d.category, doc = d.doc, front = d.front, seat = d.seat,
                 )
             } ?: Card()
         )
@@ -248,6 +248,12 @@ fun EditScreen(nav: NavHostController, id: String) {
             SectionTitle(str(R.string.section_details))
             if (Categories.isTicket(c.category) || c.eventAt != null) {
                 DateField(str(R.string.event_time), c.eventAt, withTime = true) { c = c.copy(eventAt = it) }
+            }
+            if (Categories.isTicket(c.category) || c.seat.isNotBlank()) {
+                OutlinedTextField(
+                    c.seat, { c = c.copy(seat = it) }, label = { Text(str(R.string.seat)) },
+                    supportingText = { Text(str(R.string.seat_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DateField(str(R.string.valid_from), c.validFrom, withTime = false, modifier = Modifier.weight(1f)) { v ->

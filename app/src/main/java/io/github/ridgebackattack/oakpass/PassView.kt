@@ -101,6 +101,7 @@ private fun OwnBody(card: Card, col: PassColors) {
     val facts = listOfNotNull(
         card.balance.takeIf { it.isNotBlank() }?.let { str(R.string.balance) to it },
         card.eventAt?.let { str(R.string.event_time) to formatDateTime(it) },
+        card.seat.takeIf { it.isNotBlank() }?.let { str(R.string.seat) to it },
         card.expiresAt?.let { str(R.string.valid_until) to formatDate(it) },
     )
     if (facts.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -201,8 +202,8 @@ fun BarcodeFullscreen(cards: List<Card>, startId: String, onDismiss: () -> Unit)
             }
             if (cards.size > 1) {
                 Text(
-                    "${pager.currentPage + 1} / ${cards.size}", color = Color.Black, style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp),
+                    memberTitle(cards, pager.currentPage), color = Color.Black, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp, start = 16.dp, end = 16.dp),
                 )
                 Text(
                     str(R.string.stack_swipe), color = Color(0xFF555555), style = MaterialTheme.typography.bodySmall,

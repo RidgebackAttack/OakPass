@@ -321,6 +321,17 @@
     <string name="widget_auto_empty">No card yet</string>
     <string name="widget_fav_name">OakPass favourites</string>
     <string name="widget_fav_description">Four favourite cards on the home screen</string>
+    <string name="seat">Seat</string>
+    <string name="seat_hint">e.g. Row 17 · Seat 14</string>
+    <string name="seat_row">Row %1$s</string>
+    <string name="seat_seat">Seat %1$s</string>
+    <string name="seat_block">Block %1$s</string>
+    <string name="seat_gate">Entrance %1$s</string>
+    <string name="stack_ticket_n">Ticket %1$d</string>
+    <string name="stack_card_n">Card %1$d</string>
+    <string name="stack_ticket_of">Ticket %1$d of %2$d</string>
+    <string name="stack_card_of">Card %1$d of %2$d</string>
+    <string name="stack_delete">Delete whole stack</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
@@ -340,5 +351,13 @@
     <plurals name="pl_inbox">
         <item quantity="one">%1$d card taken from the inbox</item>
         <item quantity="other">%1$d cards taken from the inbox</item>
+    </plurals>
+    <plurals name="pl_tickets">
+        <item quantity="one">%1$d ticket</item>
+        <item quantity="other">%1$d tickets</item>
+    </plurals>
+    <plurals name="pl_stack_delete_text">
+        <item quantity="one">%1$d card will be deleted on all devices.</item>
+        <item quantity="other">All %1$d cards in this stack will be deleted on all devices.</item>
     </plurals>
 </resources>

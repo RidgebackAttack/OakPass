@@ -321,6 +321,17 @@
     <string name="widget_auto_empty">Intet kort endnu</string>
     <string name="widget_fav_name">OakPass-favoritter</string>
     <string name="widget_fav_description">Fire favoritkort på startskærmen</string>
+    <string name="seat">Plads</string>
+    <string name="seat_hint">f.eks. Række 17 · Plads 14</string>
+    <string name="seat_row">Række %1$s</string>
+    <string name="seat_seat">Plads %1$s</string>
+    <string name="seat_block">Blok %1$s</string>
+    <string name="seat_gate">Indgang %1$s</string>
+    <string name="stack_ticket_n">Billet %1$d</string>
+    <string name="stack_card_n">Kort %1$d</string>
+    <string name="stack_ticket_of">Billet %1$d af %2$d</string>
+    <string name="stack_card_of">Kort %1$d af %2$d</string>
+    <string name="stack_delete">Slet hele stakken</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>
@@ -340,5 +351,13 @@
     <plurals name="pl_inbox">
         <item quantity="one">%1$d kort hentet fra indbakken</item>
         <item quantity="other">%1$d kort hentet fra indbakken</item>
+    </plurals>
+    <plurals name="pl_tickets">
+        <item quantity="one">%1$d billet</item>
+        <item quantity="other">%1$d billetter</item>
+    </plurals>
+    <plurals name="pl_stack_delete_text">
+        <item quantity="one">%1$d kort slettes på alle enheder.</item>
+        <item quantity="other">Alle %1$d kort i stakken slettes på alle enheder.</item>
     </plurals>
 </resources>

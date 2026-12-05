@@ -1,6 +1,9 @@
 package io.github.ridgebackattack.oakpass
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -147,15 +151,50 @@ fun LockedCard(card: Card, modifier: Modifier, onUnlock: () -> Unit) {
     }
 }
 
-/** Leiste über einer Karte im Stapel: „Ticket 1 2 3 4“. */
-@OptIn(ExperimentalLayoutApi::class)
+/** „Ticket 2“ bzw. „Karte 2“ für eine Karte im Stapel. */
+fun memberName(members: List<Card>, index: Int): String =
+    str(if (members.all { Categories.isTicket(it.category) }) R.string.stack_ticket_n else R.string.stack_card_n, index + 1)
+
+/** „Ticket 2 von 5“ (mit Sitzplatz, falls bekannt). */
+fun memberTitle(members: List<Card>, index: Int): String {
+    val t = str(
+        if (members.all { Categories.isTicket(it.category) }) R.string.stack_ticket_of else R.string.stack_card_of,
+        index + 1, members.size,
+    )
+    val seat = members.getOrNull(index)?.seat.orEmpty()
+    return if (seat.isBlank()) t else "$t · $seat"
+}
+
+/** Auswahl über einer Karte im Stapel: je Ticket ein Feld mit Nummer und Sitzplatz. */
 @Composable
 fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(str(R.string.stack_count, members.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tickets = members.all { Categories.isTicket(it.category) }
+    val scroll = rememberScrollState()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            if (tickets) plural(R.plurals.pl_tickets, members.size) else str(R.string.stack_count, members.size),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             members.forEachIndexed { i, m ->
-                FilterChip(selected = m.id == current, onClick = { if (m.id != current) onSelect(m) }, label = { Text("${i + 1}") })
+                val selected = m.id == current
+                Surface(
+                    onClick = { if (!selected) onSelect(m) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                ) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Text(memberName(members, i), style = MaterialTheme.typography.labelLarge)
+                        if (m.seat.isNotBlank()) Text(
+                            m.seat, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                        )
+                    }
+                }
             }
         }
     }

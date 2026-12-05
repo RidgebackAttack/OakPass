@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,10 +23,15 @@ data class Draft(
     val category: String = Categories.LOYALTY,
     val doc: String? = null,
     val front: String? = null,
-    /** Weitere gefundene Codes (z. B. mehrere Tickets in einem PDF) – werden als Stapel mitgespeichert. */
-    val extras: List<Barcodes.Scan> = emptyList(),
+    /** Sitzplatz des ersten Tickets (aus dem PDF-Text, ab Android 15). */
+    val seat: String = "",
+    /** Weitere gefundene Tickets (z. B. mehrere Seiten eines PDFs) – werden als Stapel mitgespeichert. */
+    val extras: List<TicketCode> = emptyList(),
     val note: String? = null,
 )
+
+/** Ein Ticket-Code mit seinem Sitzplatz (falls bekannt). */
+data class TicketCode(val scan: Barcodes.Scan, val seat: String = "")
 
 /** Übergabe des Vorschlags an das Formular (statt langer Navigationsadressen). */
 object Drafts {
@@ -125,16 +131,17 @@ object Importer {
         )
     }
 
-    /** Karte speichern und weitere Codes derselben Quelle als Stapel dazulegen (gleiche Angaben, anderer Code). */
-    fun saveWithExtras(card: Card, extras: List<Barcodes.Scan>): Card {
+    /** Karte speichern und weitere Codes derselben Quelle als Stapel dazulegen (gleiche Angaben, anderer Code), in Seitenreihenfolge. */
+    fun saveWithExtras(card: Card, extras: List<TicketCode>): Card {
         if (extras.isEmpty()) return CardStore.save(card)
         val stack = card.stack.ifBlank { "s:" + java.util.UUID.randomUUID().toString() }
         val main = CardStore.save(card.copy(stack = stack))
-        extras.forEach { e ->
+        val base = maxOf(main.createdAt, now())
+        extras.forEachIndexed { i, e ->
             CardStore.save(
                 card.copy(
-                    id = java.util.UUID.randomUUID().toString(), stack = stack, number = e.text, format = e.format,
-                    encoding = e.encoding, altText = "", createdAt = now(), order = 0,
+                    id = java.util.UUID.randomUUID().toString(), stack = stack, number = e.scan.text, format = e.scan.format,
+                    encoding = e.scan.encoding, altText = "", seat = e.seat, createdAt = base + i + 1, order = 0,
                 )
             )
         }
@@ -143,27 +150,33 @@ object Importer {
 
     fun fromImage(ctx: Context, bytes: ByteArray): Outcome {
         val bmp = decodeBitmap(bytes, 2400) ?: return Outcome.Failed(str(R.string.import_unknown))
-        val scans = Barcodes.decode(bmp)
+        val scans = Barcodes.decodePage(bmp)
         if (scans.isEmpty()) {
             // Kein Code gefunden: Bild als Vorderseite übernehmen (z. B. Ticket ohne lesbaren Code)
             val name = FileStore.save(ctx, jpeg(bmp), "jpg")
             return Outcome.NeedsForm(Draft(front = name, category = Categories.OTHER, note = str(R.string.import_no_code_image)))
         }
         val s = scans.first()
-        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, extras = scans.drop(1)))
+        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, extras = scans.drop(1).map { TicketCode(it) }))
     }
 
-    /** PDF-Ticket (z. B. Bahn, Konzert): Seiten nach Codes absuchen, PDF als Original behalten. */
+    /**
+     * PDF-Ticket (z. B. Bahn, Konzert): je Seite den Einlasscode suchen, PDF als Original behalten.
+     * Mehrere Seiten = mehrere Tickets in Seitenreihenfolge; ab Android 15 kommt der Sitzplatz aus dem Text.
+     */
     fun fromPdf(ctx: Context, bytes: ByteArray): Outcome {
         val docName = FileStore.save(ctx, bytes, "pdf")
-        val scans = mutableListOf<Barcodes.Scan>()
+        val tickets = mutableListOf<TicketCode>()
         val tmp = File(ctx.cacheDir, "import.pdf")
         tmp.writeBytes(bytes)
         try {
             ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 PdfRenderer(fd).use { renderer ->
-                    for (i in 0 until minOf(renderer.pageCount, 6)) {
+                    for (i in 0 until minOf(renderer.pageCount, 12)) {
                         renderer.openPage(i).use { page ->
+                            val seat = if (Build.VERSION.SDK_INT >= 35) {
+                                runCatching { seatText(page.textContents.joinToString("\n") { it.text }) }.getOrDefault("")
+                            } else ""
                             // ca. 200 dpi, höchstens ~5 Megapixel
                             var scale = 200f / 72f
                             val px = page.width * page.height * scale * scale
@@ -171,8 +184,10 @@ object Importer {
                             val bmp = Bitmap.createBitmap((page.width * scale).toInt(), (page.height * scale).toInt(), Bitmap.Config.ARGB_8888)
                             bmp.eraseColor(Color.WHITE)
                             page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            scans += Barcodes.decode(bmp)
+                            val codes = Barcodes.decodePage(bmp)
                             bmp.recycle()
+                            // Sitzplatz nur, wenn die Seite eindeutig ein Ticket ist
+                            codes.forEach { tickets += TicketCode(it, if (codes.size == 1) seat else "") }
                         }
                     }
                 }
@@ -180,18 +195,32 @@ object Importer {
         } finally {
             tmp.delete()
         }
-        val distinct = scans.distinct()
-        val s = distinct.firstOrNull()
+        val distinct = tickets.distinctBy { it.scan.text }
+        val first = distinct.firstOrNull()
         return Outcome.NeedsForm(
             Draft(
-                number = s?.text ?: "",
-                format = s?.format ?: Barcodes.NONE,
-                encoding = s?.encoding ?: "",
+                number = first?.scan?.text ?: "",
+                format = first?.scan?.format ?: Barcodes.NONE,
+                encoding = first?.scan?.encoding ?: "",
                 category = Categories.TICKET,
                 doc = docName,
+                seat = first?.seat ?: "",
                 extras = distinct.drop(1),
-                note = if (s == null) str(R.string.import_no_code_pdf) else null,
+                note = if (first == null) str(R.string.import_no_code_pdf) else null,
             )
+        )
+    }
+
+    /** „Reihe 17 · Platz 14“ in der Sprache der App. */
+    fun seatText(text: String): String = TicketText.seat(text).joinToString(" · ") { (kind, v) ->
+        str(
+            when (kind) {
+                TicketText.Kind.BLOCK -> R.string.seat_block
+                TicketText.Kind.ROW -> R.string.seat_row
+                TicketText.Kind.SEAT -> R.string.seat_seat
+                TicketText.Kind.GATE -> R.string.seat_gate
+            },
+            v,
         )
     }
 

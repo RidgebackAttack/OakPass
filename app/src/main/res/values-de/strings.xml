@@ -321,6 +321,17 @@
     <string name="widget_auto_empty">Noch keine Karte</string>
     <string name="widget_fav_name">OakPass-Favoriten</string>
     <string name="widget_fav_description">Vier Lieblingskarten auf dem Startbildschirm</string>
+    <string name="seat">Sitzplatz</string>
+    <string name="seat_hint">z. B. Reihe 17 · Platz 14</string>
+    <string name="seat_row">Reihe %1$s</string>
+    <string name="seat_seat">Platz %1$s</string>
+    <string name="seat_block">Block %1$s</string>
+    <string name="seat_gate">Eingang %1$s</string>
+    <string name="stack_ticket_n">Ticket %1$d</string>
+    <string name="stack_card_n">Karte %1$d</string>
+    <string name="stack_ticket_of">Ticket %1$d von %2$d</string>
+    <string name="stack_card_of">Karte %1$d von %2$d</string>
+    <string name="stack_delete">Ganzen Stapel löschen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
@@ -340,5 +351,13 @@
     <plurals name="pl_inbox">
         <item quantity="one">%1$d Karte aus dem Eingang übernommen</item>
         <item quantity="other">%1$d Karten aus dem Eingang übernommen</item>
+    </plurals>
+    <plurals name="pl_tickets">
+        <item quantity="one">%1$d Ticket</item>
+        <item quantity="other">%1$d Tickets</item>
+    </plurals>
+    <plurals name="pl_stack_delete_text">
+        <item quantity="one">%1$d Karte wird auf allen Geräten gelöscht.</item>
+        <item quantity="other">Alle %1$d Karten dieses Stapels werden auf allen Geräten gelöscht.</item>
     </plurals>
 </resources>

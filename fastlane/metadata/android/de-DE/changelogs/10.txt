@@ -1,0 +1,4 @@
+• PDF-Tickets: je Seite nur noch der Einlasscode (z. B. Eventim TICKETDIRECT als Data Matrix) statt aller Nebencodes und Fehltreffer, in Seitenreihenfolge.
+• Stapel zeigen „Ticket 1, 2, …“ mit Sitzplatz; im Vollbild steht „Ticket 2 von 5 · Reihe 17 · Platz 15“.
+• Sitzplatz wird ab Android 15 aus dem PDF gelesen und lässt sich in jedem Ticket bearbeiten.
+• Neu: „Ganzen Stapel löschen“.

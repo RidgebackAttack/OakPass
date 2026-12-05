@@ -1,0 +1,4 @@
+• PDF-billetter: kun indgangskoden pr. side (f.eks. Eventim TICKETDIRECT som Data Matrix) i stedet for alle bikoder og fejlfund, i siderækkefølge.
+• Stakke viser "Billet 1, 2, …" med plads; fuld skærm viser "Billet 2 af 5 · Række 17 · Plads 15".
+• Pladsen læses fra PDF'en fra Android 15 og kan redigeres på hver billet.
+• Nyt: "Slet hele stakken".

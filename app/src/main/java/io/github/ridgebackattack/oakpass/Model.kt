@@ -63,6 +63,8 @@ data class Card(
     val balanceLog: List<BalanceEntry> = emptyList(),
     /** Geschützt: öffnet sich nur nach Fingerabdruck bzw. Bildschirmsperre. */
     val locked: Boolean = false,
+    /** Sitzplatz o. Ä. (z. B. „Reihe 17 · Platz 14“) – unterscheidet Tickets eines Stapels. */
+    val seat: String = "",
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {

@@ -124,6 +124,7 @@ fun CardScreen(nav: NavHostController, id: String) {
     var fullscreen by remember { mutableStateOf(false) }
     var photo by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDeleteStack by remember { mutableStateOf(false) }
     var showPin by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var flipped by rememberSaveable(id) { mutableStateOf(false) }
@@ -214,6 +215,10 @@ fun CardScreen(nav: NavHostController, id: String) {
                         if (card.stack.isNotBlank()) DropdownMenuItem(
                             text = { Text(str(R.string.stack_leave)) }, leadingIcon = { Icon(Icons.Default.LayersClear, null) },
                             onClick = { menu = false; CardStore.save(card.copy(stack = "")) },
+                        )
+                        if (members.size > 1) DropdownMenuItem(
+                            text = { Text(str(R.string.stack_delete)) }, leadingIcon = { Icon(Icons.Default.Delete, null) },
+                            onClick = { menu = false; confirmDeleteStack = true },
                         )
                         DropdownMenuItem(
                             text = { Text(str(if (card.archived) R.string.unarchive else R.string.do_archive)) },
@@ -323,6 +328,11 @@ fun CardScreen(nav: NavHostController, id: String) {
         CardStore.save(card.copy(balance = balance, balanceLog = (listOf(BalanceEntry(now(), balance, change)) + card.balanceLog).take(50)))
     }
     photo?.let { PhotoFullscreen(it) { photo = null } }
+    if (confirmDeleteStack) ConfirmDialog(
+        str(R.string.stack_delete), plural(R.plurals.pl_stack_delete_text, members.size), str(R.string.delete),
+        onConfirm = { members.forEach { CardStore.delete(it.id) }; nav.popBackStack() },
+        onDismiss = { confirmDeleteStack = false },
+    )
     if (confirmDelete) ConfirmDialog(
         str(R.string.delete_title), str(R.string.delete_text, card.displayName), str(R.string.delete),
         onConfirm = { CardStore.delete(card.id); nav.popBackStack() },
@@ -375,6 +385,7 @@ private fun CardBack(
                 card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
                 card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
                 if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
+                if (card.seat.isNotBlank()) add(str(R.string.seat) to card.seat)
                 if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
             }
             details.forEach { (l, v) -> DetailRow(l, v, mono = l == str(R.string.card_number)) { onCopy(v) } }

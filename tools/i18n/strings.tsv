@@ -332,6 +332,10 @@ stack_card_of	Card %1$d of %2$d	Karte %1$d von %2$d	Kort %1$d af %2$d
 stack_delete	Delete whole stack	Ganzen Stapel löschen	Slet hele stakken
 alt_codes	Other codes	Weitere Codes	Andre koder
 import_reading_page	Reading PDF … page %1$d of %2$d	PDF wird gelesen … Seite %1$d von %2$d	Læser PDF … side %1$d af %2$d
+open	Open	Öffnen	Åbn
+fav_add	Add to favourites	Zu Favoriten	Tilføj til favoritter
+fav_remove	Remove from favourites	Aus Favoriten entfernen	Fjern fra favoritter
+stack_dissolve	Split stack	Stapel auflösen	Opløs stak
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

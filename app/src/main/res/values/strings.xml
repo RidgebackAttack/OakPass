@@ -334,6 +334,10 @@
     <string name="stack_delete">Delete whole stack</string>
     <string name="alt_codes">Other codes</string>
     <string name="import_reading_page">Reading PDF … page %1$d of %2$d</string>
+    <string name="open">Open</string>
+    <string name="fav_add">Add to favourites</string>
+    <string name="fav_remove">Remove from favourites</string>
+    <string name="stack_dissolve">Split stack</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

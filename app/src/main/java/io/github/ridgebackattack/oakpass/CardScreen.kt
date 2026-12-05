@@ -116,7 +116,11 @@ fun CardScreen(nav: NavHostController, id: String) {
     val all by CardStore.all.collectAsStateWithLifecycle()
     val card = all.firstOrNull { it.id == id && !it.deleted }
     if (card == null) {
-        LaunchedEffect(Unit) { nav.popBackStack() }
+        // Gelöscht (auch über Sync): einmal zurück – nur wenn diese Karte noch oben liegt
+        LaunchedEffect(Unit) {
+            val top = nav.currentBackStackEntry
+            if (top?.destination?.route == "card/{id}" && top.arguments?.getString("id") == id) nav.popBackStack()
+        }
         return
     }
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
@@ -330,12 +334,12 @@ fun CardScreen(nav: NavHostController, id: String) {
     photo?.let { PhotoFullscreen(it) { photo = null } }
     if (confirmDeleteStack) ConfirmDialog(
         str(R.string.stack_delete), plural(R.plurals.pl_stack_delete_text, members.size), str(R.string.delete),
-        onConfirm = { members.forEach { CardStore.delete(it.id) }; nav.popBackStack() },
+        onConfirm = { CardStore.deleteMany(CardStore.stackMembers(card).map { it.id }) },
         onDismiss = { confirmDeleteStack = false },
     )
     if (confirmDelete) ConfirmDialog(
         str(R.string.delete_title), str(R.string.delete_text, card.displayName), str(R.string.delete),
-        onConfirm = { CardStore.delete(card.id); nav.popBackStack() },
+        onConfirm = { CardStore.delete(card.id) },
         onDismiss = { confirmDelete = false },
     )
 }

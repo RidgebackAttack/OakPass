@@ -168,6 +168,22 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val favorites = if (sectioned && sort != "custom") sorted.filter { stackKey(it) in favKeys && it !in upcoming } else emptyList()
     val rest = sorted.filter { it !in upcoming && it !in favorites }
     fun count(c: Card) = counts[stackKey(c)] ?: 1
+    // Lange drücken: Optionen für Karte bzw. ganzen Stapel
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var actionCard by remember { mutableStateOf<Card?>(null) }
+    var deleteCard by remember { mutableStateOf<Card?>(null) }
+    fun longPress(c: Card) {
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        actionCard = c
+    }
+    actionCard?.let { c ->
+        CardActionsSheet(
+            c, onDismiss = { actionCard = null },
+            onOpen = { nav.navigate("card/${c.id}") }, onEdit = { nav.navigate("edit/${c.id}") },
+            onDelete = { deleteCard = c },
+        )
+    }
+    deleteCard?.let { c -> DeleteCardDialog(c) { deleteCard = null } }
     val categories = base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) }
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
@@ -298,22 +314,22 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                                 str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size)
+                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size, onLongClick = { longPress(c) })
                         }
                     }
                 }
                 if (upcoming.isNotEmpty()) {
                     item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
-                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
+                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
                 }
                 if (favorites.isNotEmpty()) {
                     item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
-                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
+                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
                 }
                 if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
                     item(key = "h_all") { SectionTitle(str(R.string.section_all)) }
                 }
-                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
+                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
                 if (matches.isEmpty()) item(key = "none") {
                     Text(
                         str(R.string.no_matches), style = MaterialTheme.typography.bodyMedium,

@@ -1,0 +1,2 @@
+• Übersicht: Karte oder Stapel lange drücken für Optionen – Öffnen, Bearbeiten, Favorit, Archivieren, Stapel auflösen, Löschen (ganzer Stapel).
+• „Ganzen Stapel löschen“ entfernt jetzt alle Karten in einem Schritt.

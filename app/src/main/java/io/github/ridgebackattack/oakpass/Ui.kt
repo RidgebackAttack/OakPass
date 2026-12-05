@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -287,7 +288,10 @@ fun LogoBox(name: String?, size: androidx.compose.ui.unit.Dp, placeholder: (@Com
 
 /** Kachel in der Liste: Kartenfarbe, Logo bzw. Initialen, Name, Aussteller, Termin. */
 @Composable
-fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stackCount: Int = 1) {
+fun CardTile(
+    card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stackCount: Int = 1,
+    onLongClick: (() -> Unit)? = null,
+) {
     if (stackCount > 1) {
         // Stapel: zwei angedeutete Karten dahinter
         val back = Color(CardColors.of(card))
@@ -300,13 +304,14 @@ fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifi
                 Modifier.matchParentSize().padding(horizontal = 12.dp).offset(y = (-5).dp)
                     .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp)).background(back.copy(alpha = 0.6f)),
             )
-            CardTileBody(card, compact, onClick, Modifier, stackCount)
+            CardTileBody(card, compact, onClick, Modifier, stackCount, onLongClick)
         }
-    } else CardTileBody(card, compact, onClick, modifier, 1)
+    } else CardTileBody(card, compact, onClick, modifier, 1, onLongClick)
 }
 
 @Composable
-private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?) {
     val ctx = LocalContext.current
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
     val bg = Color(CardColors.of(card))
@@ -317,7 +322,7 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
     val border = if (CardColors.isLight(CardColors.of(card))) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
     Box(
         modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(2.1f))
-            .clip(shape).then(border).background(bg).clickable(onClick = onClick).padding(16.dp),
+            .clip(shape).then(border).background(bg).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(16.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {

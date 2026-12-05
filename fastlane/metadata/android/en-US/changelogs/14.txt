@@ -1,0 +1,2 @@
+• Overview: long-press a card or stack for options – open, edit, favourite, archive, split stack, delete (whole stack).
+• "Delete whole stack" now removes all cards in one step.

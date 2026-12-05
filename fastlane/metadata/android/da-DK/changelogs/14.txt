@@ -1,0 +1,2 @@
+• Oversigt: tryk længe på et kort eller en stak for valgmuligheder – åbn, redigér, favorit, arkivér, opløs stak, slet (hele stakken).
+• "Slet hele stakken" fjerner nu alle kort i ét trin.

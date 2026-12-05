@@ -69,13 +69,25 @@ object CardStore {
         changed()
     }
 
-    fun delete(id: String) {
-        val old = state.value.firstOrNull { it.id == id } ?: return
-        val stamp = maxOf(now(), old.updatedAt + 1)
-        replace(listOf(Card(id = id, deleted = true, createdAt = old.createdAt, updatedAt = stamp)))
+    fun delete(id: String) = deleteMany(listOf(id))
+
+    /** Mehrere Karten in einem Schritt löschen (z. B. ganzer Stapel) – Löschvermerke für den Sync. */
+    fun deleteMany(ids: Collection<String>) {
+        val byId = state.value.associateBy { it.id }
+        val t = now()
+        val marks = ids.distinct().mapNotNull { id ->
+            byId[id]?.takeIf { !it.deleted }?.let { old ->
+                Card(id = id, deleted = true, createdAt = old.createdAt, updatedAt = maxOf(t, old.updatedAt + 1))
+            }
+        }
+        if (marks.isEmpty()) return
+        replace(marks)
         FileStore.removeUnused(App.instance)
         changed()
     }
+
+    /** Alle aktiven Karten eines Stapels (wie [stackOf], aber immer mit dem aktuellen Stand). */
+    fun stackMembers(card: Card): List<Card> = stackOf(card, state.value)
 
     /** Übernahme von Datensätzen aus Sync oder Sicherung (Zeitstempel bleiben). */
     fun replace(items: List<Card>) {

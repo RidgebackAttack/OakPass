@@ -334,6 +334,10 @@
     <string name="stack_delete">Ganzen Stapel löschen</string>
     <string name="alt_codes">Weitere Codes</string>
     <string name="import_reading_page">PDF wird gelesen … Seite %1$d von %2$d</string>
+    <string name="open">Öffnen</string>
+    <string name="fav_add">Zu Favoriten</string>
+    <string name="fav_remove">Aus Favoriten entfernen</string>
+    <string name="stack_dissolve">Stapel auflösen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

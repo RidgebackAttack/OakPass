@@ -334,6 +334,10 @@
     <string name="stack_delete">Slet hele stakken</string>
     <string name="alt_codes">Andre koder</string>
     <string name="import_reading_page">Læser PDF … side %1$d af %2$d</string>
+    <string name="open">Åbn</string>
+    <string name="fav_add">Tilføj til favoritter</string>
+    <string name="fav_remove">Fjern fra favoritter</string>
+    <string name="stack_dissolve">Opløs stak</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

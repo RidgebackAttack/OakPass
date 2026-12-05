@@ -1,0 +1,1 @@
+• Deling som PDF, billede og pkpass virker igen (blev afbrudt, når menuen lukkede).

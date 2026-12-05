@@ -410,14 +410,16 @@ object TicketShare {
 @Composable
 fun ShareSheet(card: Card, members: List<Card>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
     // Datei im Hintergrund erzeugen, dann auf dem Hauptthread teilen
+    // Läuft in der App weiter, auch wenn das Menü schon geschlossen ist (sonst würde die Arbeit abgebrochen)
     fun run(block: (Context) -> TicketShare.Export?) {
         onDismiss()
-        scope.launch {
+        App.instance.scope.launch(Dispatchers.Main) {
             val r = withContext(Dispatchers.IO) { runCatching { block(ctx) } }
+            r.exceptionOrNull()?.let { DebugLog.error("Teilen", it) }
             val export = r.getOrNull()
-            if (export != null) TicketShare.send(ctx, export) else MainActivity.messages.value = str(R.string.share_failed)
+            if (export != null) runCatching { TicketShare.send(ctx, export) }.onFailure { DebugLog.error("Teilen", it) }
+            else MainActivity.messages.value = str(R.string.share_failed)
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {

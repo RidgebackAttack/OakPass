@@ -1,0 +1,1 @@
+• Teilen als PDF, Bild und pkpass funktioniert wieder (wurde beim Schließen des Menüs abgebrochen).

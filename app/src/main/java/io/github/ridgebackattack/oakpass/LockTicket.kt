@@ -84,7 +84,10 @@ object LockTicket {
         b.setLargeIcon(logo ?: Shortcuts.icon(ctx, card))
         val img = image(card)
         if (img != null) {
-            b.setStyle(NotificationCompat.BigPictureStyle().bigPicture(img).showBigPictureWhenCollapsed(true))
+            val style = NotificationCompat.BigPictureStyle().bigPicture(img)
+            // Ab Android 12 schon im eingeklappten Zustand als Vorschau
+            if (Build.VERSION.SDK_INT >= 31) style.showBigPictureWhenCollapsed(true)
+            b.setStyle(style)
         }
         ctx.getSystemService(NotificationManager::class.java).notify(id, b.build())
     }

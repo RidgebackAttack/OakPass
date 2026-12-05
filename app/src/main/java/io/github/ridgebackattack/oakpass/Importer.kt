@@ -23,6 +23,8 @@ data class Draft(
     val category: String = Categories.LOYALTY,
     val doc: String? = null,
     val front: String? = null,
+    /** Termin (aus dem PDF-Text, ab Android 15). */
+    val eventAt: Long? = null,
     /** Sitzplatz des ersten Tickets (aus dem PDF-Text, ab Android 15). */
     val seat: String = "",
     /** Weitere Codes des ersten Tickets (gleiche Nummer als Strichcode, Ausweichcodes). */
@@ -179,6 +181,7 @@ object Importer {
     fun fromPdf(ctx: Context, bytes: ByteArray): Outcome {
         val docName = FileStore.save(ctx, bytes, "pdf")
         val tickets = mutableListOf<TicketCode>()
+        var firstText = ""
         val tmp = File(ctx.cacheDir, "import.pdf")
         tmp.writeBytes(bytes)
         try {
@@ -188,9 +191,11 @@ object Importer {
                     for (i in 0 until pages) {
                         if (pages > 1) progress.value = str(R.string.import_reading_page, i + 1, pages)
                         renderer.openPage(i).use { page ->
-                            val seat = if (Build.VERSION.SDK_INT >= 35) {
-                                runCatching { seatText(page.textContents.joinToString("\n") { it.text }) }.getOrDefault("")
+                            val text = if (Build.VERSION.SDK_INT >= 35) {
+                                runCatching { page.textContents.joinToString("\n") { it.text } }.getOrDefault("")
                             } else ""
+                            if (firstText.isBlank()) firstText = text
+                            val seat = runCatching { seatText(text) }.getOrDefault("")
                             // ca. 200 dpi, höchstens ~5 Megapixel
                             var scale = 200f / 72f
                             val px = page.width * page.height * scale * scale
@@ -215,6 +220,9 @@ object Importer {
         return Outcome.NeedsForm(
             Draft(
                 number = first?.scan?.text ?: "",
+                // Titel und Termin aus dem Text der ersten Seite (ab Android 15)
+                name = runCatching { TicketText.title(firstText) }.getOrNull() ?: "",
+                eventAt = runCatching { TicketText.eventTime(firstText, now()) }.getOrNull(),
                 format = first?.scan?.format ?: Barcodes.NONE,
                 encoding = first?.scan?.encoding ?: "",
                 category = Categories.TICKET,

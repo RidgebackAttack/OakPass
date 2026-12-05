@@ -97,7 +97,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             existing ?: draft?.let { d ->
                 Card(
                     name = d.name, number = d.number, format = d.format, encoding = d.encoding,
-                    category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts,
+                    category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts, eventAt = d.eventAt,
                 )
             } ?: Card()
         )

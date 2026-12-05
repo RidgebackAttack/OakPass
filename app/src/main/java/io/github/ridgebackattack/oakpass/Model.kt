@@ -85,11 +85,16 @@ data class Place(val lat: Double, val lon: Double, val label: String = "")
 @Serializable
 data class AltCode(val number: String, val format: String, val encoding: String = "")
 
-/** Dieselbe Nummer in der anderen Bauart (2D ↔ Strichcode), falls vorhanden – wird zusammen mit dem Hauptcode gezeigt. */
-val Card.twinCode: AltCode?
-    get() = alts.firstOrNull {
-        it.number == number && it.format != format &&
-            ((Barcodes.isSquare(format) && Barcodes.isLinear(it.format)) || (Barcodes.isLinear(format) && Barcodes.isSquare(it.format)))
+/**
+ * Alle Codes einer Karte zum Durchschalten: zuerst der Hauptcode, dann dieselbe Nummer in anderer Bauart
+ * (z. B. Strichcode statt Data Matrix), dann weitere Nummern vom Ticket.
+ */
+val Card.codes: List<AltCode>
+    get() {
+        val main = AltCode(number, format, encoding)
+        if (alts.isEmpty() || format == Barcodes.NONE) return listOf(main)
+        val same = alts.filter { it.number == number && it.format != format && it.format != Barcodes.NONE }
+        return (listOf(main) + same + otherCodes).distinctBy { it.number to it.format }
     }
 
 /** Codes mit anderer Nummer (z. B. vom Abriss) – zum Umschalten am Einlass. */

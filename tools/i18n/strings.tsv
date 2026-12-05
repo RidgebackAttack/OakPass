@@ -330,9 +330,6 @@ stack_card_n	Card %1$d	Karte %1$d	Kort %1$d
 stack_ticket_of	Ticket %1$d of %2$d	Ticket %1$d von %2$d	Billet %1$d af %2$d
 stack_card_of	Card %1$d of %2$d	Karte %1$d von %2$d	Kort %1$d af %2$d
 stack_delete	Delete whole stack	Ganzen Stapel löschen	Slet hele stakken
-code_other	Show other code	Anderen Code zeigen	Vis anden kode
-code_main	Back to main code	Zurück zum Hauptcode	Tilbage til hovedkoden
-code_alt_hint	Other code on the ticket (%1$d of %2$d)	Weiterer Code vom Ticket (%1$d von %2$d)	Anden kode fra billetten (%1$d af %2$d)
 alt_codes	Other codes	Weitere Codes	Andre koder
 import_reading_page	Reading PDF … page %1$d of %2$d	PDF wird gelesen … Seite %1$d von %2$d	Læser PDF … side %1$d af %2$d
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort

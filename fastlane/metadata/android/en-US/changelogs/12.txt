@@ -1,0 +1,2 @@
+• Several codes of one ticket (e.g. Data Matrix and barcode) are shown one at a time at full size; switch with the bar below – on the card and in full screen.
+• PDF tickets: title and event time are read from the text on Android 15+ and prefilled in the form.

@@ -384,51 +384,37 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
 /** Barcode groß auf Weiß, darunter der Text; Antippen = Vollbild. */
 @Composable
 fun BarcodeBox(card: Card, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val bmp = remember(card.number, card.format, card.encoding) { Barcodes.render(card.number, card.format, card.encoding)?.asImageBitmap() }
-    // Gleiche Nummer auch als Strichcode bzw. 2D-Code vorhanden: beide nebeneinander
-    val twin = card.twinCode
-    val twinBmp = remember(twin) { twin?.let { Barcodes.render(it.number, it.format, it.encoding)?.asImageBitmap() } }
-    val caption = card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
+    // Mehrere Codes (z. B. Data Matrix und Strichcode derselben Nummer): einer sichtbar, darunter umschalten
+    val code = card.codes[CodeChoice.of(card)]
+    val bmp = remember(code) { Barcodes.render(code.number, code.format, code.encoding)?.asImageBitmap() }
+    val caption = if (code.number == card.number) card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
+    else if (Barcodes.printable(code.number)) code.number else ""
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (bmp != null && twinBmp != null) {
-            val square = if (Barcodes.isSquare(card.format)) bmp else twinBmp
-            val linear = if (Barcodes.isSquare(card.format)) twinBmp else bmp
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Image(
-                    square, contentDescription = str(R.string.barcode_desc, Barcodes.label(if (square === bmp) card.format else twin!!.format)),
-                    modifier = Modifier.weight(0.32f).aspectRatio(square.width.toFloat() / square.height),
-                    contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
-                )
-                Image(
-                    linear, contentDescription = str(R.string.barcode_desc, Barcodes.label(if (linear === bmp) card.format else twin!!.format)),
-                    modifier = Modifier.weight(0.68f).height(96.dp),
-                    contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
-                )
-            }
-        } else if (bmp != null) {
+        if (bmp != null) {
             val sizeMod = when {
-                Barcodes.isSquare(card.format) -> Modifier.fillMaxWidth(0.72f).aspectRatio(bmp.width.toFloat() / bmp.height)
-                Barcodes.isLinear(card.format) -> Modifier.fillMaxWidth().height(110.dp)
+                Barcodes.isSquare(code.format) -> Modifier.fillMaxWidth(0.72f).aspectRatio(bmp.width.toFloat() / bmp.height)
+                Barcodes.isLinear(code.format) -> Modifier.fillMaxWidth().height(110.dp)
                 else -> Modifier.fillMaxWidth().aspectRatio((bmp.width.toFloat() / bmp.height).coerceIn(1.2f, 6f))
             }
             Image(
-                bmp, contentDescription = str(R.string.barcode_desc, Barcodes.label(card.format)),
+                bmp, contentDescription = str(R.string.barcode_desc, Barcodes.label(code.format)),
                 modifier = sizeMod, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
             )
         }
         if (caption.isNotBlank()) {
             Text(
                 caption, color = Color(0xFF1B1B1B), textAlign = TextAlign.Center,
-                fontFamily = if (card.altText.isBlank()) FontFamily.Monospace else null,
+                fontFamily = if (card.altText.isBlank() || code.number != card.number) FontFamily.Monospace else null,
                 fontWeight = FontWeight.Medium, fontSize = if (caption.length > 24) 14.sp else 17.sp,
                 modifier = Modifier.padding(top = if (bmp != null) 10.dp else 0.dp),
             )
         }
+        CodeSwitch(card, modifier = Modifier.padding(top = 12.dp))
     }
 }
 

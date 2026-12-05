@@ -220,38 +220,20 @@ fun BarcodeFullscreen(cards: List<Card>, startId: String, onDismiss: () -> Unit)
 
 @Composable
 private fun FullscreenCode(card: Card, onDismiss: () -> Unit) {
-    val others = card.otherCodes
-    // 0 = Hauptcode (ggf. zusammen mit derselben Nummer als Strichcode), 1… = weitere Codes vom Ticket
-    var view by remember(card.id) { mutableIntStateOf(0) }
-    val shown = if (view == 0 || view > others.size) AltCode(card.number, card.format, card.encoding) else others[view - 1]
-    val twin = if (view == 0) card.twinCode else null
-    val bmp = remember(shown) { Barcodes.render(shown.number, shown.format, shown.encoding)?.asImageBitmap() }
-    val twinBmp = remember(twin) { twin?.let { Barcodes.render(it.number, it.format, it.encoding)?.asImageBitmap() } }
-    val caption = if (view == 0) card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
-    else if (Barcodes.printable(shown.number)) shown.number else ""
+    // Immer nur ein Code, so groß wie möglich; weitere Codes über die Leiste unten
+    val codes = card.codes
+    val code = codes[CodeChoice.of(card)]
+    val bmp = remember(code) { Barcodes.render(code.number, code.format, code.encoding)?.asImageBitmap() }
+    val caption = if (code.number == card.number) card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
+    else if (Barcodes.printable(code.number)) code.number else ""
     BoxWithConstraints(Modifier.fillMaxSize().clickableNoRipple(onDismiss), contentAlignment = Alignment.Center) {
-        val length = if (others.isNotEmpty()) 0.66f else 0.82f
+        val many = codes.size > 1
         val side = if (maxWidth < maxHeight) maxWidth * 0.9f else maxHeight * 0.8f
-        val pairSide = minOf(maxWidth * 0.72f, maxHeight * 0.4f)
-        val pairW = maxWidth * 0.92f
-        val pairH = maxHeight * 0.15f
-        val rotW = maxHeight * length
+        val rotW = maxHeight * (if (many) 0.66f else 0.82f)
         val rotH = maxWidth * 0.45f
         if (bmp == null) {
             Text(card.displayName, color = Color.Black)
-        } else if (twinBmp != null) {
-            val square = if (Barcodes.isSquare(shown.format)) bmp else twinBmp
-            val linear = if (Barcodes.isSquare(shown.format)) twinBmp else bmp
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(square, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.None, modifier = Modifier.size(pairSide))
-                Spacer(Modifier.height(28.dp))
-                Image(
-                    linear, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
-                    modifier = Modifier.width(pairW).height(pairH),
-                )
-                if (caption.isNotBlank()) Text(caption, color = Color.Black, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-            }
-        } else if (Barcodes.isLinear(shown.format)) {
+        } else if (Barcodes.isLinear(code.format)) {
             Image(
                 bmp, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
                 modifier = Modifier.requiredSize(width = rotW, height = rotH).rotate(90f),
@@ -265,20 +247,10 @@ private fun FullscreenCode(card: Card, onDismiss: () -> Unit) {
                 if (caption.isNotBlank()) Text(caption, color = Color.Black, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
             }
         }
-        if (others.isNotEmpty()) {
-            Column(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 56.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (view > 0) Text(
-                    str(R.string.code_alt_hint, view, others.size), color = Color(0xFF555555),
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp),
-                )
-                OutlinedButton(onClick = { view = (view + 1) % (others.size + 1) }) {
-                    Text(str(if (view == others.size) R.string.code_main else R.string.code_other), color = Color.Black)
-                }
-            }
-        }
+        if (many) CodeSwitch(
+            card, dark = true,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 56.dp, start = 16.dp, end = 16.dp),
+        )
     }
 }
 

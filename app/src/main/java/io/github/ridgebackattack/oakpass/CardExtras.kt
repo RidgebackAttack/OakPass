@@ -307,3 +307,45 @@ fun BalanceDialog(card: Card, onDismiss: () -> Unit, onSave: (balance: String, c
         dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
     )
 }
+
+/** Welcher Code einer Karte gerade gezeigt wird (gemeinsam für Karte und Vollbild, nur bis zum Neustart der App). */
+object CodeChoice {
+    private val selected = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+
+    fun of(card: Card): Int = (selected[card.id] ?: 0).let { if (it in card.codes.indices) it else 0 }
+
+    fun set(card: Card, index: Int) {
+        selected[card.id] = index
+    }
+
+    /** Kurzname für die Auswahl: Bauart, bei anderer Nummer mit den letzten Ziffern. */
+    fun label(card: Card, code: AltCode): String {
+        val kind = Barcodes.label(code.format)
+        return if (code.number == card.number) kind else "$kind · …" + code.number.takeLast(4)
+    }
+}
+
+/** Umschalter zwischen den Codes einer Karte (nur bei mehr als einem Code). */
+@Composable
+fun CodeSwitch(card: Card, dark: Boolean = false, modifier: Modifier = Modifier) {
+    val codes = card.codes
+    if (codes.size < 2) return
+    val current = CodeChoice.of(card)
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        codes.forEachIndexed { i, code ->
+            val selected = i == current
+            Surface(
+                onClick = { CodeChoice.set(card, i) },
+                shape = RoundedCornerShape(50),
+                color = if (selected) Color(0xFF1B1B1B) else Color.Transparent,
+                border = BorderStroke(1.dp, Color(if (dark) 0xFF1B1B1B else 0xFF9E9E9E)),
+            ) {
+                Text(
+                    CodeChoice.label(card, code), color = if (selected) Color.White else Color(0xFF1B1B1B),
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
+}

@@ -86,4 +86,41 @@ class TicketImportTest {
         // Fließtext ohne Werte ergibt nichts
         assertEquals(emptyList<Pair<TicketText.Kind, String>>(), TicketText.seat("Bitte nehmen Sie Platz nehmen rechtzeitig"))
     }
+
+    // Text einer Eventim-Seite in Leserichtung (Name und Anschrift weggelassen)
+    private val eventimText = listOf(
+        "Dieses Ticket ist nur gültig als kompletter DIN A4-Ausdruck.", "TICKETDIRECT", "BUCHUNGSDATEN",
+        "Seite:", "Ticketnummer:", "Auftragsnummer:", "Buchung:", "Zahlweise:", "TICKETDIRECT-Code:",
+        "1 von 5", "1 von 5", "841220633", "10.11.2026 18:26", "PayPal",
+        "Stage Theater des Westens", "Kantstraße 12", "10623 Berlin", "Peter Plate & Ulf Leo Sommer präsentieren",
+        "WEIHNACHTEN MIT BIBI & TINA", "Das Musical", "Parkett links", "Reihe", "17", "Platz", "14", "Price 2", "Full Price",
+        "Dienstag", "29.Dez.26", "15:30", "101126 1826", "DL12198", "NUTZUNGS- UND ANWENDUNGSHINWEISE", "FALTANLEITUNG",
+        "1. FALTE DAS TICKET MITTIG", "10357", "€ 59,49",
+    ).joinToString("\r\n")
+
+    private fun at(y: Int, m: Int, d: Int, h: Int = 0, min: Int = 0) =
+        java.util.Calendar.getInstance().apply { clear(); set(y, m - 1, d, h, min, 0) }.timeInMillis
+
+    @Test
+    fun titleFromEventimPage() {
+        assertEquals("Weihnachten mit Bibi & Tina", TicketText.title(eventimText))
+        assertEquals(null, TicketText.title("Kundenkarte\nNummer 12345"))
+    }
+
+    @Test
+    fun eventTimeSkipsBookingDate() {
+        // Import direkt nach dem Kauf: Buchungszeit liegt knapp zurück, der Termin vorn
+        assertEquals(at(2026, 12, 29, 15, 30), TicketText.eventTime(eventimText, at(2026, 11, 10, 18, 40)))
+        assertEquals(at(2026, 12, 29, 15, 30), TicketText.eventTime(eventimText, at(2026, 12, 5, 12, 0)))
+        // Nach der Vorstellung gibt es keinen kommenden Termin mehr
+        assertEquals(null, TicketText.eventTime(eventimText, at(2026, 12, 30)))
+    }
+
+    @Test
+    fun eventTimeVariants() {
+        val now = at(2026, 12, 1)
+        assertEquals(at(2027, 3, 14, 20, 0), TicketText.eventTime("Samstag, 14. März 2027, Beginn 20:00 Uhr", now))
+        assertEquals(at(2027, 1, 9, 19, 30), TicketText.eventTime("Einlass 19.30 Uhr am 09.01.2027", now))
+        assertEquals(at(2027, 2, 2), TicketText.eventTime("Gültig am 02.02.27", now))
+    }
 }

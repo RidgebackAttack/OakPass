@@ -1,0 +1,2 @@
+• Flere koder på én billet (f.eks. Data Matrix og stregkode) vises én ad gangen i fuld størrelse; skift med bjælken nedenunder – på kortet og i fuld skærm.
+• PDF-billetter: titel og tidspunkt læses fra teksten fra Android 15 og udfyldes i formularen.

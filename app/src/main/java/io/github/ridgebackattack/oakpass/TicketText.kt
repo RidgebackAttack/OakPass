@@ -47,4 +47,79 @@ object TicketText {
         }
         return Kind.entries.mapNotNull { kind -> found[kind]?.let { kind to it } }
     }
+
+    // --- Titel ---------------------------------------------------------------------------------
+
+    /** Formular-Überschriften, die kein Veranstaltungstitel sind. */
+    private val boilerplate = listOf(
+        "ticket", "hinweis", "anleitung", "bedingung", "buchung", "agb", "wichtig", "einlass", "kunde", "rechnung",
+        "terms", "condition", "information", "important", "booking",
+        "billet", "betingelse", "vigtig", "indgang", "kvittering",
+    )
+    private val smallWords = setOf(
+        "mit", "und", "von", "vom", "der", "die", "das", "den", "dem", "des", "im", "in", "am", "an", "auf", "für", "zu", "zum", "zur",
+        "of", "the", "and", "a", "on", "at", "to", "for", "og", "i", "på", "med", "til", "af", "en", "et",
+    )
+
+    /** Veranstaltungstitel: erste Zeile in Großbuchstaben mit mehreren Wörtern (ohne Ziffern und Formular-Begriffe). */
+    fun title(text: String): String? {
+        for (raw in text.split(Regex("""[\r\n]+"""))) {
+            val line = raw.trim().replace(Regex("""\s+"""), " ")
+            if (line.length !in 6..70 || line.any { it.isDigit() }) continue
+            val letters = line.filter { it.isLetter() }
+            if (letters.length < 5 || letters != letters.uppercase()) continue
+            if (line.split(' ').count { w -> w.any { it.isLetter() } } < 2) continue
+            if (boilerplate.any { line.contains(it, ignoreCase = true) }) continue
+            return niceCase(line)
+        }
+        return null
+    }
+
+    /** „WEIHNACHTEN MIT BIBI & TINA“ → „Weihnachten mit Bibi & Tina“. */
+    fun niceCase(line: String): String = line.split(' ').mapIndexed { i, w ->
+        when {
+            w.contains('/') || w.contains('.') -> w
+            i > 0 && w.lowercase() in smallWords -> w.lowercase()
+            else -> w.split('-').joinToString("-") { part -> part.lowercase().replaceFirstChar { it.titlecase() } }
+        }
+    }.joinToString(" ")
+
+    // --- Termin --------------------------------------------------------------------------------
+
+    private val months = mapOf(
+        "jan" to 1, "feb" to 2, "mär" to 3, "mar" to 3, "mae" to 3, "mrz" to 3, "apr" to 4, "mai" to 5, "may" to 5, "maj" to 5,
+        "jun" to 6, "jul" to 7, "aug" to 8, "sep" to 9, "okt" to 10, "oct" to 10, "nov" to 11, "dez" to 12, "dec" to 12,
+    )
+    private val dateRe = Regex("""(?<![\d.])(\d{1,2})\.\s?(\d{1,2}\.|[A-Za-zÄÖÜäöüÆØÅæøå]{3,9}\.?)\s?(\d{4}|\d{2})(?!\d)""")
+    private val timeRe = Regex("""(?<![\d.:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])|(?<![\d.:])([01]?\d|2[0-3])\.([0-5]\d)\s*Uhr""")
+
+    /**
+     * Termin der Veranstaltung: Datum mit Uhrzeit dahinter (oder davor in derselben Zeile).
+     * Vergangene Zeitpunkte (z. B. Buchungsdatum) zählen nicht; von mehreren gilt der früheste kommende, mit Uhrzeit bevorzugt.
+     */
+    fun eventTime(text: String, now: Long): Long? {
+        val candidates = mutableListOf<Pair<Long, Boolean>>()
+        for (m in dateRe.findAll(text)) {
+            val day = m.groupValues[1].toInt()
+            val mon = m.groupValues[2].trimEnd('.').let { t -> t.toIntOrNull() ?: months[t.lowercase().take(3)] } ?: continue
+            val y = m.groupValues[3].toInt().let { if (it < 100) 2000 + it else it }
+            if (day !in 1..31 || mon !in 1..12 || y !in 2000..2100) continue
+            val after = text.substring(m.range.last + 1, minOf(text.length, m.range.last + 61))
+            val lineStart = text.lastIndexOf('\n', m.range.first).let { if (it < 0) 0 else it + 1 }
+            val before = text.substring(maxOf(lineStart, m.range.first - 30), m.range.first)
+            val t = timeRe.find(after) ?: timeRe.findAll(before).lastOrNull()
+            val hour = t?.let { (it.groups[1] ?: it.groups[3])!!.value.toInt() } ?: 0
+            val min = t?.let { (it.groups[2] ?: it.groups[4])!!.value.toInt() } ?: 0
+            val cal = java.util.Calendar.getInstance().apply {
+                clear()
+                isLenient = false
+                set(y, mon - 1, day, hour, min, 0)
+            }
+            val at = runCatching { cal.timeInMillis }.getOrNull() ?: continue
+            candidates += at to (t != null)
+        }
+        // Nur kommende Termine (Buchungsdatum liegt immer zurück); ohne Uhrzeit zählt der ganze Tag
+        val coming = candidates.filter { (at, timed) -> (if (timed) at else at + 24 * 3600_000L - 1) > now }
+        return (coming.filter { it.second }.ifEmpty { coming }).minOfOrNull { it.first }
+    }
 }

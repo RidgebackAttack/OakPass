@@ -1,0 +1,2 @@
+• Mehrere Codes eines Tickets (z. B. Data Matrix und Strichcode) einzeln in voller Größe, Umschalten über die Leiste darunter – auf der Karte und im Vollbild.
+• PDF-Tickets: Titel und Termin werden ab Android 15 aus dem Text gelesen und im Formular vorausgefüllt.

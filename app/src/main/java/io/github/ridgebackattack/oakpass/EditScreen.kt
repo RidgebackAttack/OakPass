@@ -97,7 +97,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             existing ?: draft?.let { d ->
                 Card(
                     name = d.name, number = d.number, format = d.format, encoding = d.encoding,
-                    category = d.category, doc = d.doc, front = d.front, seat = d.seat,
+                    category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts,
                 )
             } ?: Card()
         )
@@ -166,6 +166,17 @@ fun EditScreen(nav: NavHostController, id: String) {
             out = out.copy(balanceLog = (listOf(BalanceEntry(now(), out.balance)) + out.balanceLog).take(50))
         }
         if (out.stampGoal <= 0) out = out.copy(stamps = 0, stampGoal = 0)
+        // Weitere Codes passen nur zur ursprünglichen Nummer; bei anderer Bauart bleibt die bisherige als Alternative
+        val startNumber = existing?.number ?: draft?.number
+        val startFormat = existing?.format ?: draft?.format
+        if (startNumber != null && out.number != startNumber) {
+            out = out.copy(alts = out.alts.filter { it.number != startNumber })
+        } else if (startNumber != null && startFormat != null && startFormat != Barcodes.NONE && out.format != startFormat) {
+            val before = AltCode(startNumber, startFormat, existing?.encoding ?: draft?.encoding ?: "")
+            out = out.copy(
+                alts = (listOf(before) + out.alts).filterNot { it.number == out.number && it.format == out.format }.distinctBy { it.number to it.format },
+            )
+        }
         val saved = if (isNew) Importer.saveWithExtras(out, draft?.extras ?: emptyList()) else CardStore.save(out)
         if (isNew) {
             nav.popBackStack()

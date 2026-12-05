@@ -65,6 +65,8 @@ data class Card(
     val locked: Boolean = false,
     /** Sitzplatz o. Ä. (z. B. „Reihe 17 · Platz 14“) – unterscheidet Tickets eines Stapels. */
     val seat: String = "",
+    /** Weitere Codes vom selben Ticket: gleiche Nummer in anderer Form (z. B. Strichcode) oder Ausweichcodes. */
+    val alts: List<AltCode> = emptyList(),
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {
@@ -79,6 +81,21 @@ data class Card(
 data class Place(val lat: Double, val lon: Double, val label: String = "")
 
 /** Eintrag im Guthaben-Verlauf: neuer Stand und die Änderung (z. B. „−12,50“). */
+/** Zusätzlicher Code einer Karte. */
+@Serializable
+data class AltCode(val number: String, val format: String, val encoding: String = "")
+
+/** Dieselbe Nummer in der anderen Bauart (2D ↔ Strichcode), falls vorhanden – wird zusammen mit dem Hauptcode gezeigt. */
+val Card.twinCode: AltCode?
+    get() = alts.firstOrNull {
+        it.number == number && it.format != format &&
+            ((Barcodes.isSquare(format) && Barcodes.isLinear(it.format)) || (Barcodes.isLinear(format) && Barcodes.isSquare(it.format)))
+    }
+
+/** Codes mit anderer Nummer (z. B. vom Abriss) – zum Umschalten am Einlass. */
+val Card.otherCodes: List<AltCode>
+    get() = alts.filter { it.number != number && it.number.isNotEmpty() }.distinctBy { it.number }
+
 @Serializable
 data class BalanceEntry(val at: Long, val balance: String, val change: String = "")
 

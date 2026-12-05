@@ -1,0 +1,3 @@
+• Billetter med samme nummer som 2D-kode og stregkode viser begge side om side – på kortet og i fuld skærm.
+• Andre koder på billetten (f.eks. på talonen) bevares; skift med "Vis anden kode" i fuld skærm.
+• "Side 2 af 5" mens flersidede PDF'er læses.

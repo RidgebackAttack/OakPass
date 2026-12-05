@@ -385,6 +385,9 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
 @Composable
 fun BarcodeBox(card: Card, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val bmp = remember(card.number, card.format, card.encoding) { Barcodes.render(card.number, card.format, card.encoding)?.asImageBitmap() }
+    // Gleiche Nummer auch als Strichcode bzw. 2D-Code vorhanden: beide nebeneinander
+    val twin = card.twinCode
+    val twinBmp = remember(twin) { twin?.let { Barcodes.render(it.number, it.format, it.encoding)?.asImageBitmap() } }
     val caption = card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
@@ -392,7 +395,22 @@ fun BarcodeBox(card: Card, modifier: Modifier = Modifier, onClick: (() -> Unit)?
             .padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (bmp != null) {
+        if (bmp != null && twinBmp != null) {
+            val square = if (Barcodes.isSquare(card.format)) bmp else twinBmp
+            val linear = if (Barcodes.isSquare(card.format)) twinBmp else bmp
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Image(
+                    square, contentDescription = str(R.string.barcode_desc, Barcodes.label(if (square === bmp) card.format else twin!!.format)),
+                    modifier = Modifier.weight(0.32f).aspectRatio(square.width.toFloat() / square.height),
+                    contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
+                )
+                Image(
+                    linear, contentDescription = str(R.string.barcode_desc, Barcodes.label(if (linear === bmp) card.format else twin!!.format)),
+                    modifier = Modifier.weight(0.68f).height(96.dp),
+                    contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
+                )
+            }
+        } else if (bmp != null) {
             val sizeMod = when {
                 Barcodes.isSquare(card.format) -> Modifier.fillMaxWidth(0.72f).aspectRatio(bmp.width.toFloat() / bmp.height)
                 Barcodes.isLinear(card.format) -> Modifier.fillMaxWidth().height(110.dp)

@@ -1,0 +1,3 @@
+• Tickets mit derselben Nummer als 2D-Code und Strichcode zeigen beide nebeneinander – auf der Karte und im Vollbild.
+• Weitere Codes vom Ticket (z. B. vom Abriss) bleiben erhalten; im Vollbild per „Anderen Code zeigen“ umschalten.
+• Anzeige „Seite 2 von 5“ beim Einlesen mehrseitiger PDFs.

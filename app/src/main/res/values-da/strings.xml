@@ -332,6 +332,11 @@
     <string name="stack_ticket_of">Billet %1$d af %2$d</string>
     <string name="stack_card_of">Kort %1$d af %2$d</string>
     <string name="stack_delete">Slet hele stakken</string>
+    <string name="code_other">Vis anden kode</string>
+    <string name="code_main">Tilbage til hovedkoden</string>
+    <string name="code_alt_hint">Anden kode fra billetten (%1$d af %2$d)</string>
+    <string name="alt_codes">Andre koder</string>
+    <string name="import_reading_page">Læser PDF … side %1$d af %2$d</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

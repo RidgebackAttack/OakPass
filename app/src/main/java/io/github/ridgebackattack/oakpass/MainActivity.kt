@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -200,6 +201,8 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+    val importing by Importer.progress.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = nav,
         startDestination = "wallet",
@@ -223,6 +226,24 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
         composable("order") { OrderScreen(nav) }
         composable("settings") { SettingsScreen(nav, null) }
         composable("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
+    }
+    // Langer Import (mehrseitiges PDF): Fortschritt anzeigen
+    importing?.let { text ->
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            tonalElevation = 6.dp, shadowElevation = 6.dp,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(24.dp),
+        ) {
+            androidx.compose.foundation.layout.Row(
+                Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
     }
 }
 

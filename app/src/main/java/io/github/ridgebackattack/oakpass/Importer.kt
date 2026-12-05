@@ -25,13 +25,17 @@ data class Draft(
     val front: String? = null,
     /** Sitzplatz des ersten Tickets (aus dem PDF-Text, ab Android 15). */
     val seat: String = "",
+    /** Weitere Codes des ersten Tickets (gleiche Nummer als Strichcode, Ausweichcodes). */
+    val alts: List<AltCode> = emptyList(),
     /** Weitere gefundene Tickets (z. B. mehrere Seiten eines PDFs) – werden als Stapel mitgespeichert. */
     val extras: List<TicketCode> = emptyList(),
     val note: String? = null,
 )
 
-/** Ein Ticket-Code mit seinem Sitzplatz (falls bekannt). */
-data class TicketCode(val scan: Barcodes.Scan, val seat: String = "")
+/** Ein Ticket-Code mit Sitzplatz (falls bekannt) und weiteren Codes desselben Tickets. */
+data class TicketCode(val scan: Barcodes.Scan, val seat: String = "", val alts: List<AltCode> = emptyList())
+
+fun Barcodes.Scan.toAlt() = AltCode(text, format, encoding)
 
 /** Übergabe des Vorschlags an das Formular (statt langer Navigationsadressen). */
 object Drafts {
@@ -43,6 +47,9 @@ object Drafts {
 }
 
 object Importer {
+    /** Fortschritt langer Importe (z. B. „Seite 2 von 5“) für die Anzeige über der App. */
+    val progress = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     sealed class Outcome {
         /** Tickets direkt gespeichert (neu bzw. aktualisiert). */
         data class Saved(val ids: List<String>, val updated: Int) : Outcome()
@@ -141,7 +148,7 @@ object Importer {
             CardStore.save(
                 card.copy(
                     id = java.util.UUID.randomUUID().toString(), stack = stack, number = e.scan.text, format = e.scan.format,
-                    encoding = e.scan.encoding, altText = "", seat = e.seat, createdAt = base + i + 1, order = 0,
+                    encoding = e.scan.encoding, altText = "", seat = e.seat, alts = e.alts, createdAt = base + i + 1, order = 0,
                 )
             )
         }
@@ -156,8 +163,13 @@ object Importer {
             val name = FileStore.save(ctx, jpeg(bmp), "jpg")
             return Outcome.NeedsForm(Draft(front = name, category = Categories.OTHER, note = str(R.string.import_no_code_image)))
         }
-        val s = scans.first()
-        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, extras = scans.drop(1).map { TicketCode(it) }))
+        val t = scans.first()
+        return Outcome.NeedsForm(
+            Draft(
+                number = t.main.text, format = t.main.format, encoding = t.main.encoding, alts = t.alts.map { it.toAlt() },
+                extras = scans.drop(1).map { TicketCode(it.main, alts = it.alts.map { a -> a.toAlt() }) },
+            )
+        )
     }
 
     /**
@@ -172,7 +184,9 @@ object Importer {
         try {
             ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 PdfRenderer(fd).use { renderer ->
-                    for (i in 0 until minOf(renderer.pageCount, 12)) {
+                    val pages = minOf(renderer.pageCount, 12)
+                    for (i in 0 until pages) {
+                        if (pages > 1) progress.value = str(R.string.import_reading_page, i + 1, pages)
                         renderer.openPage(i).use { page ->
                             val seat = if (Build.VERSION.SDK_INT >= 35) {
                                 runCatching { seatText(page.textContents.joinToString("\n") { it.text }) }.getOrDefault("")
@@ -187,13 +201,14 @@ object Importer {
                             val codes = Barcodes.decodePage(bmp)
                             bmp.recycle()
                             // Sitzplatz nur, wenn die Seite eindeutig ein Ticket ist
-                            codes.forEach { tickets += TicketCode(it, if (codes.size == 1) seat else "") }
+                            codes.forEach { tickets += TicketCode(it.main, if (codes.size == 1) seat else "", it.alts.map { a -> a.toAlt() }) }
                         }
                     }
                 }
             }
         } finally {
             tmp.delete()
+            progress.value = null
         }
         val distinct = tickets.distinctBy { it.scan.text }
         val first = distinct.firstOrNull()
@@ -205,6 +220,7 @@ object Importer {
                 category = Categories.TICKET,
                 doc = docName,
                 seat = first?.seat ?: "",
+                alts = first?.alts ?: emptyList(),
                 extras = distinct.drop(1),
                 note = if (first == null) str(R.string.import_no_code_pdf) else null,
             )

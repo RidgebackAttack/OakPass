@@ -1,0 +1,3 @@
+• Tickets with the same number as 2D code and barcode show both side by side – on the card and in full screen.
+• Other codes on the ticket (e.g. on the stub) are kept; switch with "Show other code" in full screen.
+• "Page 2 of 5" progress while reading multi-page PDFs.

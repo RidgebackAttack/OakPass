@@ -7,9 +7,11 @@ import org.junit.Test
 class TicketImportTest {
     private fun f(text: String, format: String, y: Float) = Barcodes.Found(Barcodes.Scan(text, format, ""), y)
 
+    private fun scan(text: String, format: String) = Barcodes.Scan(text, format, "")
+
     @Test
-    fun eventimPageKeepsOnlyTheAdmissionCode() {
-        // Eventim TICKETDIRECT: Einlasscode als Data Matrix und Strichcode, dazu Abriss-Nummer und Fehltreffer im Hintergrundmuster
+    fun eventimPageGivesOneTicketWithBothFormsAndTheSideCode() {
+        // Eventim TICKETDIRECT: Nummer als Data Matrix und Strichcode, dazu Abriss-Nummer und Fehltreffer im Hintergrundmuster
         val found = listOf(
             f("156116405601", "CODE_128", 1088f),
             f("37473315953", "CODE_128", 2159f),
@@ -17,15 +19,18 @@ class TicketImportTest {
             f("37473315953", "DATA_MATRIX", 370f),
             f("37473315953", "DATA_MATRIX", 2163f),
         )
-        assertEquals(listOf(Barcodes.Scan("37473315953", "DATA_MATRIX", "")), Barcodes.pickTicketCodes(found))
+        val tickets = Barcodes.pickTickets(found)
+        assertEquals(1, tickets.size)
+        assertEquals(scan("37473315953", "DATA_MATRIX"), tickets[0].main)
+        assertEquals(listOf(scan("37473315953", "CODE_128"), scan("156116405601", "CODE_128")), tickets[0].alts)
     }
 
     @Test
     fun withoutTwoDCodesRetailHitsAreDropped() {
         val found = listOf(f("12177703", "UPC_E", 900f), f("ABC123", "CODE_128", 400f))
-        assertEquals(listOf("ABC123"), Barcodes.pickTicketCodes(found).map { it.text })
+        assertEquals(listOf("ABC123"), Barcodes.pickTickets(found).map { it.main.text })
         // Nur ein EAN (z. B. Kundenkarte fotografiert) bleibt erhalten
-        assertEquals(listOf("4006381333931"), Barcodes.pickTicketCodes(listOf(f("4006381333931", "EAN_13", 10f))).map { it.text })
+        assertEquals(listOf("4006381333931"), Barcodes.pickTickets(listOf(f("4006381333931", "EAN_13", 10f))).map { it.main.text })
     }
 
     @Test
@@ -34,9 +39,13 @@ class TicketImportTest {
             f("TICKET-B", "QR_CODE", 900f),
             f("https://example.org/app", "QR_CODE", 50f),
             f("TICKET-A", "QR_CODE", 200f),
+            f("ORDER-1", "CODE_128", 20f),
         )
-        assertEquals(listOf("TICKET-A", "TICKET-B"), Barcodes.pickTicketCodes(found).map { it.text })
-        assertEquals(listOf("https://x.de/t/1"), Barcodes.pickTicketCodes(listOf(f("https://x.de/t/1", "QR_CODE", 0f))).map { it.text })
+        val tickets = Barcodes.pickTickets(found)
+        assertEquals(listOf("TICKET-A", "TICKET-B"), tickets.map { it.main.text })
+        // Bei mehreren Tickets auf einer Seite ist unklar, wozu Nebencodes gehören – sie bleiben weg
+        assertEquals(listOf(emptyList<Barcodes.Scan>(), emptyList()), tickets.map { it.alts })
+        assertEquals(listOf("https://x.de/t/1"), Barcodes.pickTickets(listOf(f("https://x.de/t/1", "QR_CODE", 0f))).map { it.main.text })
     }
 
     @Test
@@ -55,7 +64,9 @@ class TicketImportTest {
         draw(Barcodes.matrix("156116405601", "CODE_128"), 500, 800, 3, 60)
         draw(Barcodes.matrix("37473315953", "CODE_128"), 120, 1550, 3, 80)
         draw(Barcodes.matrix("37473315953", "DATA_MATRIX"), 700, 1530, 8)
-        assertEquals(listOf(Barcodes.Scan("37473315953", "DATA_MATRIX", "")), Barcodes.decodePixels(px, w, h))
+        val tickets = Barcodes.decodePixels(px, w, h)
+        assertEquals(listOf(scan("37473315953", "DATA_MATRIX")), tickets.map { it.main })
+        assertEquals(setOf("37473315953", "156116405601"), tickets[0].alts.map { it.text }.toSet())
     }
 
     @Test

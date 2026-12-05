@@ -386,6 +386,9 @@ private fun CardBack(
                 card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
                 if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
                 if (card.seat.isNotBlank()) add(str(R.string.seat) to card.seat)
+                card.otherCodes.takeIf { it.isNotEmpty() }?.let { codes ->
+                    add(str(R.string.alt_codes) to codes.joinToString("\n") { "${it.number} (${Barcodes.label(it.format)})" })
+                }
                 if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
             }
             details.forEach { (l, v) -> DetailRow(l, v, mono = l == str(R.string.card_number)) { onCopy(v) } }

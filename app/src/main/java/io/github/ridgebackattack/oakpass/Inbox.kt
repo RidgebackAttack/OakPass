@@ -58,7 +58,7 @@ object Inbox {
                 Importer.saveWithExtras(
                     Card(
                         name = d.name.ifBlank { title }, number = d.number, format = d.format, encoding = d.encoding,
-                        category = d.category, doc = d.doc, front = d.front, seat = d.seat,
+                        category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts,
                     ),
                     d.extras,
                 )

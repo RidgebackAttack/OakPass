@@ -189,8 +189,11 @@ object Barcodes {
     /** Fundstelle auf der Seite (für die Reihenfolge von oben nach unten). */
     data class Found(val scan: Scan, val y: Float)
 
-    /** Alle Ticket-Codes einer Seite, von oben nach unten – je Ticket ein Code. */
-    fun decodePage(bmp: Bitmap): List<Scan> {
+    /** Ein Ticket auf einer Seite: der Code für den Einlass und weitere Codes (gleiche Nummer als Strichcode, Nebencodes). */
+    data class PageTicket(val main: Scan, val alts: List<Scan> = emptyList())
+
+    /** Alle Tickets einer Seite, von oben nach unten. */
+    fun decodePage(bmp: Bitmap): List<PageTicket> {
         val w = bmp.width
         val h = bmp.height
         val px = IntArray(w * h)
@@ -200,25 +203,22 @@ object Barcodes {
 
     /**
      * Wie [decodePage], aber auf rohen Pixeln (testbar ohne Android).
-     * 2D-Codes zuerst – auch kleine Data-Matrix-Codes in Kacheln, die ZXing auf der ganzen Seite übersieht.
-     * Gibt es welche, ist das der Einlasscode (Eventim druckt denselben Inhalt zusätzlich als Strichcode,
-     * daneben stehen Nebencodes wie Vorverkaufsnummern). Sonst Strichcodes, auch hochkant.
+     * 2D-Codes auch klein in Kacheln (die ZXing auf der ganzen Seite übersieht), dazu alle Strichcodes,
+     * bei Bedarf auch hochkant gedruckte.
      */
-    fun decodePixels(px: IntArray, w: Int, h: Int): List<Scan> {
+    fun decodePixels(px: IntArray, w: Int, h: Int): List<PageTicket> {
         val source = RGBLuminanceSource(w, h, px)
         val found = mutableListOf<Found>()
         found += findAll(source, hints2dHard, 0, 0)
         found += findTiles2d(source, w, h)
-        if (found.none { !isLink(it.scan.text) }) {
-            found += findAll(source, hints1d, 0, 0)
-            if (found.none { it.scan.format !in TWO_D }) {
-                // Hochkant gedruckte Strichcodes: um 90° gedreht erneut (y = Position am Seitenrand)
-                val rp = IntArray(w * h)
-                for (y in 0 until h) for (x in 0 until w) rp[x * h + (h - 1 - y)] = px[y * w + x]
-                findAll(RGBLuminanceSource(h, w, rp), hints1d, 0, 0).forEach { found += Found(it.scan, 0f) }
-            }
+        found += findAll(source, hints1d, 0, 0)
+        if (found.isEmpty()) {
+            // Hochkant gedruckte Strichcodes: um 90° gedreht erneut
+            val rp = IntArray(w * h)
+            for (y in 0 until h) for (x in 0 until w) rp[x * h + (h - 1 - y)] = px[y * w + x]
+            findAll(RGBLuminanceSource(h, w, rp), hints1d, 0, 0).forEach { found += Found(it.scan, 0f) }
         }
-        return pickTicketCodes(found)
+        return pickTickets(found)
     }
 
     private fun findAll(source: LuminanceSource, hints: Map<DecodeHintType, Any>, dx: Int, dy: Int): List<Found> {
@@ -262,23 +262,33 @@ object Barcodes {
     private fun isLink(t: String) = t.startsWith("http://", ignoreCase = true) || t.startsWith("https://", ignoreCase = true)
 
     /**
-     * Aus allen Funden einer Seite die Ticket-Codes wählen:
+     * Aus allen Funden einer Seite die Tickets bilden:
      * 2D vor Strichcode, Links nur wenn sonst nichts da ist, kurze Handelscodes (EAN/UPC) nur ohne Alternativen.
-     * Gleicher Inhalt in mehreren Formaten zählt einmal und wird als 2D-Code gezeigt.
+     * Hauptcode ist die 2D-Fassung; dieselbe Nummer als Strichcode bleibt als Alternative erhalten.
+     * Ist auf der Seite genau ein Ticket, kommen übrige Codes (z. B. Nummer vom Abriss) als Ausweichcodes dazu.
      */
-    fun pickTicketCodes(found: List<Found>): List<Scan> {
+    fun pickTickets(found: List<Found>): List<PageTicket> {
         if (found.isEmpty()) return emptyList()
         var pool = found.filterNot { isLink(it.scan.text) }.ifEmpty { found }
+        pool.filterNot { it.scan.format in RETAIL }.takeIf { it.isNotEmpty() }?.let { pool = it }
         val twoD = pool.filter { it.scan.format in TWO_D }.map { it.scan.text }.toSet()
-        if (twoD.isNotEmpty()) pool = pool.filter { it.scan.text in twoD }
-        else pool.filterNot { it.scan.format in RETAIL }.takeIf { it.isNotEmpty() }?.let { pool = it }
-        return pool.groupBy { it.scan.text }.values
+        val byText = pool.groupBy { it.scan.text }
+        val ticketTexts = if (twoD.isNotEmpty()) twoD else byText.keys
+        val order = compareBy<Found> { if (it.scan.format in TWO_D) 0 else 1 }.thenBy { it.y }
+        val tickets = byText.filterKeys { it in ticketTexts }.values
             .map { same ->
-                val best = same.minWith(compareBy<Found> { if (it.scan.format in TWO_D) 0 else 1 }.thenBy { it.y })
-                best.scan to same.minOf { it.y }
+                val sorted = same.sortedWith(order)
+                val variants = sorted.map { it.scan }.distinctBy { it.format }
+                PageTicket(variants.first(), variants.drop(1)) to same.minOf { it.y }
             }
             .sortedBy { it.second }
             .map { it.first }
+        if (tickets.size != 1) return tickets
+        val side = byText.filterKeys { it !in ticketTexts }.values
+            .map { same -> same.minWith(order).scan to same.minOf { it.y } }
+            .sortedBy { it.second }
+            .map { it.first }
+        return listOf(tickets[0].copy(alts = tickets[0].alts + side))
     }
 
     /** Inhalt so übernehmen, dass der Code später Byte für Byte gleich erzeugt wird (auch binäre Bahn-Tickets). */

@@ -1,0 +1,1 @@
+Nearby: open OakPass in a shop and the matching card is at the top (shops live from OpenStreetMap, can be switched on in settings). Shops of your cards can also trigger notifications. Card color from the logo: loading a logo adapts the color, and the logo colors are offered in the color picker.

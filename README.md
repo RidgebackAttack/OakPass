@@ -9,7 +9,9 @@ Kundenkarten, Mitgliedsausweise, Gutscheine und Tickets an einem Ort – offline
 - **PDF-Tickets** (z. B. Bahn, Konzert): Barcode wird gesucht, das PDF bleibt als Original erhalten
 - **Ticket-Updates** vom Aussteller (Gate, Gleis, Uhrzeit) mit Hinweis bei Änderungen
 - **Erinnerungen** vor dem Termin, vor Ablauf; abgelaufene Tickets wandern ins Archiv
-- **In der Nähe**: Hinweis, wenn man an einen Ort kommt, der bei einer Karte hinterlegt ist (Android-Ortung ohne Google)
+- **Hier in der Nähe**: Beim Öffnen in einem Geschäft steht die passende Karte oben – Filialen kommen live aus OpenStreetMap (optional)
+- **In der Nähe**: Hinweis, wenn man an einen Ort oder in eine Filiale einer Karte kommt (Android-Ortung ohne Google)
+- **Logos** direkt von der Website des Anbieters, Kartenfarbe passend zum Logo
 - **Vorzeigen**: volle Helligkeit, Bildschirm bleibt an, kontaktloses Bezahlen wird gesperrt, Barcode im Vollbild
 - Favoriten, Sammlungen, Suche, Sortierung, Fotos von Vorder- und Rückseite, Guthaben, PIN, Notizen
 - **Widget**, Verknüpfungen am App-Icon, Karte auf den Startbildschirm legen, Kachel in den Schnelleinstellungen

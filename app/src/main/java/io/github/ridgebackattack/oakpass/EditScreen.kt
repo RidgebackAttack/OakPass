@@ -144,10 +144,12 @@ fun EditScreen(nav: NavHostController, id: String) {
     // Logo: von der Website des Anbieters oder aus einem Bild
     var logoDialog by remember { mutableStateOf(false) }
     var logoLoading by remember { mutableStateOf(false) }
+    // Neues Logo: Kartenfarbe gleich passend dazu (lässt sich danach ändern)
     fun setLogo(name: String?) {
         if (name == null) return
-        c = c.copy(logo = name, color = c.color ?: Logos.dominantColor(ctx, name))
+        c = c.copy(logo = name, color = Logos.dominantColor(ctx, name) ?: c.color)
     }
+    val logoColors = remember(c.logo) { c.logo?.let { Logos.colors(ctx, it) } ?: emptyList() }
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { setLogo(Logos.fromImage(ctx, uri)) }
     }
@@ -235,7 +237,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             }
 
             SectionTitle(str(R.string.color))
-            ColorPicker(c.color) { c = c.copy(color = it) }
+            ColorPicker(c.color, logoColors) { c = c.copy(color = it) }
 
             SectionTitle(str(R.string.section_details))
             if (Categories.isTicket(c.category) || c.eventAt != null) {
@@ -350,7 +352,14 @@ private fun LogoDialog(initial: String, onLoad: (String) -> Unit, onDismiss: () 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColorPicker(selected: Int?, onSelect: (Int?) -> Unit) {
+private fun ColorPicker(selected: Int?, logoColors: List<Int>, onSelect: (Int?) -> Unit) {
+    if (logoColors.isNotEmpty()) {
+        Text(str(R.string.color_from_logo), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            logoColors.forEach { argb -> ColorDot(argb, selected == argb) { onSelect(argb) } }
+        }
+        Text(str(R.string.color_other), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
@@ -358,16 +367,19 @@ private fun ColorPicker(selected: Int?, onSelect: (Int?) -> Unit) {
                 .clickable { onSelect(null) },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Default.AutoAwesome, contentDescription = str(R.string.color_auto), modifier = Modifier.size(20.dp)) }
-        CardColors.palette.forEach { argb ->
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).background(Color(argb))
-                    .border(if (selected == argb) 3.dp else 1.dp, if (selected == argb) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .clickable { onSelect(argb) },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected == argb) Icon(Icons.Default.Check, contentDescription = null, tint = Color(CardColors.onColor(argb)), modifier = Modifier.size(20.dp))
-            }
-        }
+        CardColors.palette.forEach { argb -> ColorDot(argb, selected == argb) { onSelect(argb) } }
+    }
+}
+
+@Composable
+private fun ColorDot(argb: Int, chosen: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(Color(argb))
+            .border(if (chosen) 3.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = Color(CardColors.onColor(argb)), modifier = Modifier.size(20.dp))
     }
 }
 

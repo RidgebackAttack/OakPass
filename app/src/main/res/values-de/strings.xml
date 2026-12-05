@@ -250,6 +250,12 @@
     <string name="logo_info">OakPass lädt das Icon direkt von dieser Website – ohne Dienste Dritter. Ohne Logo wird das Symbol der Kategorie gezeigt.</string>
     <string name="logo_not_found">Auf dieser Website wurde kein passendes Logo gefunden</string>
     <string name="logo_bad_address">Ungültige Adresse</string>
+    <string name="section_nearby">Hier in der Nähe</string>
+    <string name="nearby_label">%1$s · %2$d m</string>
+    <string name="store_lookup">Filialen erkennen (OpenStreetMap)</string>
+    <string name="store_lookup_info">Öffnest du OakPass in einem Geschäft, steht die passende Karte oben. Dafür wird deine ungefähre Position (auf etwa 100 m gerundet) an den OpenStreetMap-Dienst Overpass geschickt, sonst nichts. Mit „Karten in der Nähe anzeigen“ werden zusätzlich die Filialen deiner Karten in der Umgebung (ca. 25 km) für Benachrichtigungen geladen.</string>
+    <string name="color_from_logo">Aus dem Logo</string>
+    <string name="color_other">Weitere Farben</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

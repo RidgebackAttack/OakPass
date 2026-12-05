@@ -23,6 +23,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (prefs.passUpdates && now() - prefs.lastPassCheck > 4 * HOUR) {
             runCatching { PassUpdater.updateAll(ctx) }
         }
+        if (prefs.nearby && prefs.storeLookup) runCatching { StoreArea.refreshFromLastKnown(ctx) }
         return Result.success()
     }
 

@@ -109,6 +109,17 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         usageTick++
     }
 
+    // Hier in der Nähe: beim Öffnen und bei jeder Rückkehr in die App live prüfen
+    val nearbyNow by StoresNow.suggestions.collectAsStateWithLifecycle()
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !archive) scope.launch { runCatching { StoresNow.check(ctx) } }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch { handleImport(ctx, nav, uris, null) }
     }
@@ -220,6 +231,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
             onRefresh = {
                 scope.launch {
                     refreshing = true
+                    launch { runCatching { StoresNow.check(ctx, force = true) } }
                     val n = runCatching { PassUpdater.updateAll(ctx) }.getOrDefault(0)
                     val res = if (prefs.configured) SyncManager.sync(ctx) else null
                     refreshing = false
@@ -248,6 +260,20 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                             groups.map { "g:$it" to it }
                         items(chips, key = { it.first }) { (k, label) ->
                             FilterChip(selected = filter == k, onClick = { filter = if (filter == k && k != "all") "all" else k }, label = { Text(label) })
+                        }
+                    }
+                }
+                val here = if (sectioned) nearbyNow.filter { n -> base.any { it.id == n.card.id } } else emptyList()
+                if (here.isNotEmpty()) {
+                    item(key = "h_near") { SectionTitle(str(R.string.section_nearby)) }
+                    items(here, key = { "n" + it.card.id }) { n ->
+                        val c = base.first { it.id == n.card.id }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") })
                         }
                     }
                 }

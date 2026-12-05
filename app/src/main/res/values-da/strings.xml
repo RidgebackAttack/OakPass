@@ -250,6 +250,12 @@
     <string name="logo_info">OakPass henter ikonet direkte fra denne hjemmeside – uden tredjepartstjenester. Uden logo vises kategoriens symbol.</string>
     <string name="logo_not_found">Der blev ikke fundet et passende logo på denne hjemmeside</string>
     <string name="logo_bad_address">Ugyldig adresse</string>
+    <string name="section_nearby">Her i nærheden</string>
+    <string name="nearby_label">%1$s · %2$d m</string>
+    <string name="store_lookup">Genkend butikker (OpenStreetMap)</string>
+    <string name="store_lookup_info">Når du åbner OakPass i en butik, vises det passende kort øverst. Din omtrentlige position (afrundet til ca. 100 m) sendes til OpenStreetMap-tjenesten Overpass, intet andet. Med „Vis kort i nærheden“ hentes desuden dine korts butikker i området (ca. 25 km) til notifikationer.</string>
+    <string name="color_from_logo">Fra logoet</string>
+    <string name="color_other">Andre farver</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

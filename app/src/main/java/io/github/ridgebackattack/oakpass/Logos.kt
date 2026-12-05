@@ -19,6 +19,7 @@ import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 /**
  * Logos für eigene Karten. Geladen wird direkt von der Website des Anbieters (App-Icon der Seite,
@@ -184,26 +185,48 @@ object Logos {
         return FileStore.save(ctx, out.toByteArray(), "png")
     }
 
-    /** Vorherrschende Farbe eines Logos (ohne Weiß, Schwarz und Durchsichtiges) – als Vorschlag für die Kartenfarbe. */
-    fun dominantColor(ctx: Context, name: String): Int? = runCatching {
-        val bmp = BitmapFactory.decodeFile(FileStore.file(ctx, name).absolutePath) ?: return null
-        val small = Bitmap.createScaledBitmap(bmp, 48, 48, true)
-        val counts = HashMap<Int, Int>()
+    /** Vorherrschende Farbe eines Logos – als Vorschlag für die Kartenfarbe. */
+    fun dominantColor(ctx: Context, name: String): Int? = colors(ctx, name, 1).firstOrNull()
+
+    /**
+     * Die kräftigsten Farben eines Logos (ohne Weiß, Schwarz, Grau und Durchsichtiges), häufigste zuerst.
+     * Je Farbgruppe wird der Mittelwert der echten Pixel genommen, damit der Ton genau stimmt.
+     */
+    fun colors(ctx: Context, name: String, max: Int = 3): List<Int> = runCatching {
+        val bmp = BitmapFactory.decodeFile(FileStore.file(ctx, name).absolutePath) ?: return emptyList()
+        val small = Bitmap.createScaledBitmap(bmp, 64, 64, true)
+        class Bucket { var n = 0; var r = 0L; var g = 0L; var b = 0L }
+        val buckets = HashMap<Int, Bucket>()
+        var counted = 0
         for (y in 0 until small.height) for (x in 0 until small.width) {
             val c = small.getPixel(x, y)
             if (Color.alpha(c) < 200) continue
             val r = Color.red(c)
             val g = Color.green(c)
             val b = Color.blue(c)
-            val max = maxOf(r, g, b)
-            val min = minOf(r, g, b)
-            if (max > 235 && min > 215) continue // fast weiß
-            if (max < 30) continue // fast schwarz
-            if (max - min < 25) continue // grau
-            val key = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
-            counts[key] = (counts[key] ?: 0) + 1
+            val hi = maxOf(r, g, b)
+            val lo = minOf(r, g, b)
+            if (hi > 235 && lo > 215) continue // fast weiß
+            if (hi < 35) continue // fast schwarz
+            if (hi - lo < 28) continue // grau
+            counted++
+            val key = ((r shr 5) shl 6) or ((g shr 5) shl 3) or (b shr 5)
+            val bk = buckets.getOrPut(key) { Bucket() }
+            bk.n++; bk.r += r; bk.g += g; bk.b += b
         }
-        val best = counts.maxByOrNull { it.value }?.takeIf { it.value >= 20 }?.key ?: return null
-        Color.rgb(((best shr 8) and 0xF) * 17, ((best shr 4) and 0xF) * 17, (best and 0xF) * 17)
-    }.getOrNull()
+        if (counted == 0) return emptyList()
+        val out = mutableListOf<Int>()
+        for (bk in buckets.values.sortedByDescending { it.n }) {
+            // Kleine Farbtupfer (unter 6 % der farbigen Fläche) zählen nicht
+            if (bk.n * 100 < counted * 6) break
+            val col = Color.rgb((bk.r / bk.n).toInt(), (bk.g / bk.n).toInt(), (bk.b / bk.n).toInt())
+            // Fast gleiche Farben nur einmal
+            if (out.none { similar(it, col) }) out += col
+            if (out.size >= max) break
+        }
+        out
+    }.getOrDefault(emptyList())
+
+    private fun similar(a: Int, b: Int): Boolean =
+        abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b)) < 60
 }

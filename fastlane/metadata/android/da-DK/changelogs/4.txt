@@ -1,0 +1,1 @@
+Her i nærheden: åbn OakPass i en butik, og det passende kort står øverst (butikker live fra OpenStreetMap, slås til i indstillingerne). Dine korts butikker kan også udløse notifikationer. Kortfarve fra logoet: når et logo hentes, tilpasses farven, og logoets farver kan vælges i farvevælgeren.

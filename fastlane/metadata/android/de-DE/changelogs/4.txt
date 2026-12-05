@@ -1,0 +1,1 @@
+Hier in der Nähe: Öffnest du OakPass in einem Geschäft, steht die passende Karte oben (Filialen live aus OpenStreetMap, in den Einstellungen einschaltbar). Filialen deiner Karten können auch Benachrichtigungen auslösen. Kartenfarbe aus dem Logo: Beim Laden eines Logos passt sich die Farbe an, die Logofarben stehen im Farbwähler zur Auswahl.

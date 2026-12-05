@@ -169,6 +169,7 @@ private fun NotificationSection() {
     var archive by remember { mutableStateOf(prefs.autoArchive) }
     var updates by remember { mutableStateOf(prefs.passUpdates) }
     var nearby by remember { mutableStateOf(prefs.nearby) }
+    var stores by remember { mutableStateOf(prefs.storeLookup) }
     var info by remember { mutableStateOf<String?>(null) }
 
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -177,6 +178,16 @@ private fun NotificationSection() {
     }
     val bgPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) { nearby = true; prefs.nearby = true; Nearby.register(ctx); info = null } else info = str(R.string.nearby_need_always)
+    }
+    fun storesOn() {
+        stores = true; prefs.storeLookup = true
+        scope.launch {
+            StoresNow.check(ctx, force = true)
+            Nearby.register(ctx)
+        }
+    }
+    val storePerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) storesOn() else info = str(R.string.location_denied)
     }
     val fgPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) info = str(R.string.location_denied)
@@ -204,6 +215,14 @@ private fun NotificationSection() {
             !Nearby.hasBackground(ctx) && Build.VERSION.SDK_INT >= 29 -> bgPerm.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
             else -> { nearby = true; prefs.nearby = true; Nearby.register(ctx) }
         }
+    }
+    LabeledSwitch(str(R.string.store_lookup), stores, str(R.string.store_lookup_info)) { on ->
+        if (!on) {
+            stores = false; prefs.storeLookup = false
+            StoresNow.suggestions.value = emptyList()
+            scope.launch { StoreArea.clear(ctx); Nearby.register(ctx) }
+        } else if (!Nearby.hasForeground(ctx)) storePerm.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        else storesOn()
     }
     info?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     if (!Notifications.allowed(ctx)) {

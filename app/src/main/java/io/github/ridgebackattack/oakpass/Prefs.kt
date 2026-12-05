@@ -112,6 +112,10 @@ class Prefs(ctx: Context) {
     var nearby: Boolean
         get() = b("nearby", false)
         set(v) = put("nearby", v)
+    /** Filialen über OpenStreetMap erkennen („Hier in der Nähe“). */
+    var storeLookup: Boolean
+        get() = b("storeLookup", false)
+        set(v) = put("storeLookup", v)
     /** Anzahl der angemeldeten Orte (zum Abmelden). */
     var nearbyCount: Int
         get() = sp.getInt("nearbyCount", 0)

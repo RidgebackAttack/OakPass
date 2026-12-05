@@ -24,7 +24,7 @@ import kotlin.coroutines.resume
  */
 object Nearby {
     private const val RADIUS_M = 150f
-    private const val MAX_ALERTS = 60
+    private const val MAX_ALERTS = 100
     const val EXTRA_CARD = "card"
     const val EXTRA_TEXT = "text"
 
@@ -51,10 +51,17 @@ object Nearby {
         for (i in 0 until previous) runCatching { lm.removeProximityAlert(intent(ctx, i, null, null)) }
         prefs.nearbyCount = 0
         if (!prefs.nearby || !hasForeground(ctx) || !hasBackground(ctx)) return
-        val targets = CardStore.visible().filter { it.active }.flatMap { c ->
+        val active = CardStore.visible().filter { it.active }
+        val own = active.flatMap { c ->
             c.places.map { Triple(c, it.lat to it.lon, it.label.ifBlank { null }) } +
                 (PassCache.get(ctx, c.pass)?.locations ?: emptyList()).map { Triple(c, it.lat to it.lon, it.text) }
-        }.take(MAX_ALERTS)
+        }
+        // Dazu Filialen aus OpenStreetMap (nächstgelegene zuerst)
+        val byId = active.associateBy { it.id }
+        val stores = if (prefs.storeLookup) StoreArea.entries(ctx).mapNotNull { e ->
+            byId[e.cardId]?.let { Triple(it, e.lat to e.lon, e.name) }
+        } else emptyList()
+        val targets = (own + stores).take(MAX_ALERTS)
         var n = 0
         for ((card, pos, text) in targets) {
             runCatching {

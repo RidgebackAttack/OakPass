@@ -22,8 +22,8 @@ data class Draft(
     val category: String = Categories.LOYALTY,
     val doc: String? = null,
     val front: String? = null,
-    /** Weitere gefundene Codes (z. B. mehrere Tickets in einem PDF). */
-    val more: Int = 0,
+    /** Weitere gefundene Codes (z. B. mehrere Tickets in einem PDF) – werden als Stapel mitgespeichert. */
+    val extras: List<Barcodes.Scan> = emptyList(),
     val note: String? = null,
 )
 
@@ -87,13 +87,16 @@ object Importer {
         if (passes.isEmpty()) return Outcome.Failed(str(R.string.import_no_pass))
         val ids = mutableListOf<String>()
         var updated = 0
+        // Mehrere Tickets in einer Datei (.pkpasses) liegen als Stapel zusammen
+        val bundleStack = if (passes.size > 1) "b:" + java.util.UUID.randomUUID().toString() else ""
         for (b in passes) {
             val pass = PkPass.parse(b, appLocale())
             val file = FileStore.save(ctx, b, "pkpass")
             val existing = CardStore.visible().firstOrNull {
                 it.isPass && it.passType == pass.passType && it.serial == pass.serial && pass.serial.isNotEmpty()
             }
-            val card = applyPass(existing ?: Card(category = pass.category), pass, file, existing?.let { PassCache.get(ctx, it.pass) })
+            val base = existing ?: Card(category = pass.category, stack = bundleStack)
+            val card = applyPass(base, pass, file, existing?.let { PassCache.get(ctx, it.pass) })
             if (existing != null) updated++
             ids += CardStore.save(card.copy(archived = if (existing == null) false else card.archived)).id
         }
@@ -117,7 +120,25 @@ object Importer {
             color = p.background ?: c.color,
             eventAt = p.relevantDate,
             expiresAt = p.expirationDate,
+            // Apple-Gruppierung (z. B. Hin- und Rückfahrt, mehrere Plätze) als Stapel
+            stack = p.grouping?.takeIf { it.isNotBlank() }?.let { "pk:${p.passType}:$it" } ?: c.stack,
         )
+    }
+
+    /** Karte speichern und weitere Codes derselben Quelle als Stapel dazulegen (gleiche Angaben, anderer Code). */
+    fun saveWithExtras(card: Card, extras: List<Barcodes.Scan>): Card {
+        if (extras.isEmpty()) return CardStore.save(card)
+        val stack = card.stack.ifBlank { "s:" + java.util.UUID.randomUUID().toString() }
+        val main = CardStore.save(card.copy(stack = stack))
+        extras.forEach { e ->
+            CardStore.save(
+                card.copy(
+                    id = java.util.UUID.randomUUID().toString(), stack = stack, number = e.text, format = e.format,
+                    encoding = e.encoding, altText = "", createdAt = now(), order = 0,
+                )
+            )
+        }
+        return main
     }
 
     fun fromImage(ctx: Context, bytes: ByteArray): Outcome {
@@ -129,7 +150,7 @@ object Importer {
             return Outcome.NeedsForm(Draft(front = name, category = Categories.OTHER, note = str(R.string.import_no_code_image)))
         }
         val s = scans.first()
-        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, more = scans.size - 1))
+        return Outcome.NeedsForm(Draft(number = s.text, format = s.format, encoding = s.encoding, extras = scans.drop(1)))
     }
 
     /** PDF-Ticket (z. B. Bahn, Konzert): Seiten nach Codes absuchen, PDF als Original behalten. */
@@ -168,7 +189,7 @@ object Importer {
                 encoding = s?.encoding ?: "",
                 category = Categories.TICKET,
                 doc = docName,
-                more = (distinct.size - 1).coerceAtLeast(0),
+                extras = distinct.drop(1),
                 note = if (s == null) str(R.string.import_no_code_pdf) else null,
             )
         )

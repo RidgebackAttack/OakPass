@@ -1,0 +1,5 @@
+• Stakke: billetter fra én booking vises som én flise; swipe til næste kode i fuld skærm.
+• Stempelkort, kuponer "indløst", saldo træk fra/indsæt med historik.
+• Beskyttede kort: kun efter fingeraftryk eller skærmlås, aldrig på låseskærmen.
+• Widgets: "Automatisk" viser dagens billet, ellers favoritten; ny widget med fire favoritter.
+• Egen rækkefølge (valgfri): Sortér → Egen rækkefølge.

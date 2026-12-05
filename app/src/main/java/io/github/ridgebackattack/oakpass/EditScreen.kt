@@ -103,7 +103,7 @@ fun EditScreen(nav: NavHostController, id: String) {
         )
     }
     val note = remember {
-        draft?.let { d -> listOfNotNull(d.note, if (d.more > 0) str(R.string.draft_more, d.more) else null).joinToString("\n").ifBlank { null } }
+        draft?.let { d -> listOfNotNull(d.note, if (d.extras.isNotEmpty()) str(R.string.draft_more, d.extras.size) else null).joinToString("\n").ifBlank { null } }
     }
     val snackbar = remember { SnackbarHostState() }
     val isPass = c.isPass
@@ -160,7 +160,13 @@ fun EditScreen(nav: NavHostController, id: String) {
     val codeError = if (!isPass && c.format != Barcodes.NONE) Barcodes.check(c.number, c.format, c.encoding) else null
     val canSave = (c.name.isNotBlank() || c.number.isNotBlank() || c.front != null) && codeError == null
     fun save() {
-        val saved = CardStore.save(c.copy(name = c.name.trim(), issuer = c.issuer.trim(), number = if (Barcodes.printable(c.number)) c.number.trim() else c.number))
+        var out = c.copy(name = c.name.trim(), issuer = c.issuer.trim(), number = if (Barcodes.printable(c.number)) c.number.trim() else c.number)
+        // Guthaben von Hand geändert: im Verlauf festhalten
+        if (existing != null && existing.balance != out.balance && out.balance.isNotBlank()) {
+            out = out.copy(balanceLog = (listOf(BalanceEntry(now(), out.balance)) + out.balanceLog).take(50))
+        }
+        if (out.stampGoal <= 0) out = out.copy(stamps = 0, stampGoal = 0)
+        val saved = if (isNew) Importer.saveWithExtras(out, draft?.extras ?: emptyList()) else CardStore.save(out)
         if (isNew) {
             nav.popBackStack()
             nav.navigate("card/${saved.id}")
@@ -261,7 +267,25 @@ fun EditScreen(nav: NavHostController, id: String) {
             OutlinedTextField(c.group, { c = c.copy(group = it) }, label = { Text(str(R.string.group)) }, singleLine = true,
                 supportingText = { Text(str(R.string.group_info)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(c.notes, { c = c.copy(notes = it) }, label = { Text(str(R.string.notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    if (c.stampGoal > 0) c.stampGoal.toString() else "",
+                    { v -> c = c.copy(stampGoal = v.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0) },
+                    label = { Text(str(R.string.stamp_goal)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = { Text(str(R.string.stamp_goal_info)) },
+                    modifier = Modifier.weight(1f),
+                )
+                if (c.stampGoal > 0) OutlinedTextField(
+                    c.stamps.toString(),
+                    { v -> c = c.copy(stamps = (v.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0).coerceAtMost(c.stampGoal)) },
+                    label = { Text(str(R.string.stamps_have)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f),
+                )
+            }
             LabeledSwitch(str(R.string.favorite), c.favorite) { c = c.copy(favorite = it) }
+            LabeledSwitch(str(R.string.card_locked), c.locked, str(R.string.card_locked_info)) { c = c.copy(locked = it) }
 
             SectionTitle(str(R.string.section_photos))
             Text(str(R.string.photos_info), style = MaterialTheme.typography.bodySmall)

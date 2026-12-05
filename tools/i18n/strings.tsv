@@ -62,7 +62,7 @@ import_no_pass	No ticket found in the file	Keine Tickets in der Datei gefunden	I
 import_unknown	Unknown file type	Unbekannter Dateityp	Ukendt filtype
 import_no_code_image	No barcode found – the image was added as the front side.	Kein Barcode gefunden – das Bild wurde als Vorderseite übernommen.	Ingen stregkode fundet – billedet er tilføjet som forside.
 import_no_code_pdf	No barcode found in the PDF – it is kept as the original document.	Kein Barcode im PDF gefunden – es bleibt als Original-Dokument erhalten.	Ingen stregkode fundet i PDF'en – den gemmes som originaldokument.
-draft_more	%1$d more codes found – the first one was used.	%1$d weitere Codes gefunden – der erste wurde übernommen.	%1$d yderligere koder fundet – den første er brugt.
+draft_more	%1$d more codes found – saved as a stack with this card.	%1$d weitere Codes gefunden – sie werden mit dieser Karte als Stapel gespeichert.	%1$d yderligere koder fundet – de gemmes som en stak med dette kort.
 pin_home	Add to home screen	Auf Startbildschirm	Føj til startskærm
 pin_unsupported	Your launcher does not support this	Dein Startbildschirm unterstützt das nicht	Din startskærm understøtter ikke dette
 update_pass	Update ticket	Ticket aktualisieren	Opdater billet
@@ -280,6 +280,45 @@ browser_keep_qr	Save as QR code instead	Stattdessen als QR-Code speichern	Gem so
 browser_google	This page only offers Google Wallet – OakPass cannot take that over.	Diese Seite bietet nur Google Wallet an – das kann OakPass nicht übernehmen.	Denne side tilbyder kun Google Wallet – det kan OakPass ikke overtage.
 browser_not_pass	The downloaded file is not a wallet card.	Die geladene Datei ist keine Wallet-Karte.	Den hentede fil er ikke et wallet-kort.
 place_on_map	Show on map	Auf der Karte zeigen	Vis på kortet
+stack_badge	×%1$d	×%1$d	×%1$d
+stack_count	%1$d in this stack	%1$d im Stapel	%1$d i stakken
+stack_with	Stack with…	Stapeln mit…	Stak med…
+stack_leave	Remove from stack	Aus Stapel lösen	Fjern fra stak
+stack_swipe	Swipe for the other codes	Wischen für die weiteren Codes	Swipe for de andre koder
+stamp_goal	Stamps for reward	Stempel bis Prämie	Stempler til belønning
+stamp_goal_info	Empty = no stamp card	Leer = keine Stempelkarte	Tom = intet stempelkort
+stamps_have	Stamps collected	Gesammelte Stempel	Indsamlede stempler
+stamps_count	%1$d / %2$d stamps	%1$d / %2$d Stempel	%1$d / %2$d stempler
+stamp_add	Add stamp	Stempel hinzufügen	Tilføj stempel
+stamp_remove	Remove stamp	Stempel entfernen	Fjern stempel
+stamps_full	Card full – reward earned!	Karte voll – Prämie verdient!	Kortet er fuldt – belønning optjent!
+reward_redeem	Reward redeemed – start over	Prämie eingelöst – neu beginnen	Belønning indløst – start forfra
+reward_done	Stamps reset	Stempel zurückgesetzt	Stempler nulstillet
+redeem	Mark as redeemed	Als eingelöst markieren	Markér som indløst
+redeemed_done	Redeemed and moved to the archive	Eingelöst und ins Archiv verschoben	Indløst og flyttet til arkivet
+redeemed_at	Redeemed on %1$s	Eingelöst am %1$s	Indløst den %1$s
+balance_change	Update balance	Guthaben ändern	Ændr saldo
+balance_now	Current: %1$s	Aktuell: %1$s	Aktuelt: %1$s
+balance_amount	Amount	Betrag	Beløb
+balance_no_number	The current balance is not a number – “Set” replaces it.	Das bisherige Guthaben ist keine Zahl – „Setzen“ ersetzt es.	Den nuværende saldo er ikke et tal – “Sæt” erstatter den.
+balance_spend	Spent	Abbuchen	Træk fra
+balance_add	Top up	Aufladen	Indsæt
+balance_set	Set	Setzen	Sæt
+card_locked	Protected card	Geschützte Karte	Beskyttet kort
+card_locked_info	Fingerprint, face or screen lock needed to show it. Never on the lock screen.	Zum Anzeigen Fingerabdruck, Gesicht oder Displaysperre nötig. Nie auf dem Sperrbildschirm.	Fingeraftryk, ansigt eller skærmlås kræves for at vise det. Aldrig på låseskærmen.
+card_locked_hint	Unlock to show	Zum Anzeigen entsperren	Lås op for at vise
+sort_custom	Custom order	Eigene Reihenfolge	Egen rækkefølge
+order_edit	Change order…	Reihenfolge ändern…	Ændr rækkefølge…
+order_title	Order	Reihenfolge	Rækkefølge
+order_info	Drag cards by the handle or move them with the arrows. Stacks move as a whole.	Karten am Griff ziehen oder mit den Pfeilen verschieben. Stapel wandern als Ganzes.	Træk kortene i håndtaget eller flyt dem med pilene. Stakke flyttes samlet.
+order_up	Move up	Nach oben	Flyt op
+order_down	Move down	Nach unten	Flyt ned
+order_drag	Drag	Ziehen	Træk
+widget_auto	Automatic	Automatisch	Automatisk
+widget_auto_info	Today’s ticket, otherwise your most used favourite	Ticket von heute, sonst der meistgenutzte Favorit	Dagens billet, ellers din mest brugte favorit
+widget_auto_empty	No card yet	Noch keine Karte	Intet kort endnu
+widget_fav_name	OakPass favourites	OakPass-Favoriten	OakPass-favoritter
+widget_fav_description	Four favourite cards on the home screen	Vier Lieblingskarten auf dem Startbildschirm	Fire favoritkort på startskærmen
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

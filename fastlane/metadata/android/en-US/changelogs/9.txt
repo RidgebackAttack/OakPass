@@ -1,0 +1,5 @@
+• Stacks: several tickets of one booking (or cards of your choice) show as one tile; swipe to the next code in full screen.
+• Stamp cards with a stamp counter, coupons "mark as redeemed", balance spend/top-up with history.
+• Protected cards: shown only after fingerprint or screen lock, never on the lock screen.
+• Widgets: "Automatic" shows today's ticket, otherwise your top favourite; new widget with four favourites.
+• Custom order (optional): Sort → Custom order → Change order.

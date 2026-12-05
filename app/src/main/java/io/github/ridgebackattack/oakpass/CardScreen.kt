@@ -47,6 +47,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LayersClear
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -124,10 +127,22 @@ fun CardScreen(nav: NavHostController, id: String) {
     var showPin by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var flipped by rememberSaveable(id) { mutableStateOf(false) }
+    var stackPicker by remember { mutableStateOf(false) }
+    var balanceDialog by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
+    val members = stackOf(card, all)
+
+    // Geschützte Karte: erst nach Fingerabdruck bzw. Bildschirmsperre zeigen
+    var unlocked by remember(id) { mutableStateOf(!card.locked || CardLock.isOpen(id)) }
+    val activity = remember { ctx.findActivity() as? androidx.fragment.app.FragmentActivity }
+    fun requestUnlock() {
+        val a = activity
+        if (a == null) unlocked = true else Auth.prompt(a, card.displayName) { CardLock.open(id); unlocked = true }
+    }
+    LaunchedEffect(id, card.locked) { if (!card.locked) unlocked = true else if (!unlocked) requestUnlock() }
 
     LaunchedEffect(id) { prefs.recordUse(id) }
-    ShowingCard(prefs)
+    if (unlocked) ShowingCard(prefs)
 
     Scaffold(
         topBar = {
@@ -135,6 +150,7 @@ fun CardScreen(nav: NavHostController, id: String) {
                 title = { Text(card.displayName, maxLines = 1) },
                 navigationIcon = { BackButton(nav) },
                 actions = {
+                    if (!unlocked) return@TopAppBar
                     IconButton(onClick = { CardStore.save(card.copy(favorite = !card.favorite)) }) {
                         Icon(
                             if (card.favorite) Icons.Default.Star else Icons.Default.StarBorder,
@@ -155,7 +171,7 @@ fun CardScreen(nav: NavHostController, id: String) {
                                 if (!Shortcuts.pin(ctx, card)) scope.launch { snackbar.showSnackbar(str(R.string.pin_unsupported)) }
                             },
                         )
-                        if (card.format != Barcodes.NONE && card.number.isNotEmpty()) {
+                        if (card.format != Barcodes.NONE && card.number.isNotEmpty() && !card.locked) {
                             val pinned = LockTicket.isPinned(ctx, card.id)
                             DropdownMenuItem(
                                 text = { Text(str(if (pinned) R.string.lock_unpin else R.string.lock_pin)) },
@@ -192,9 +208,21 @@ fun CardScreen(nav: NavHostController, id: String) {
                             },
                         )
                         DropdownMenuItem(
+                            text = { Text(str(R.string.stack_with)) }, leadingIcon = { Icon(Icons.Default.Layers, null) },
+                            onClick = { menu = false; stackPicker = true },
+                        )
+                        if (card.stack.isNotBlank()) DropdownMenuItem(
+                            text = { Text(str(R.string.stack_leave)) }, leadingIcon = { Icon(Icons.Default.LayersClear, null) },
+                            onClick = { menu = false; CardStore.save(card.copy(stack = "")) },
+                        )
+                        DropdownMenuItem(
                             text = { Text(str(if (card.archived) R.string.unarchive else R.string.do_archive)) },
                             leadingIcon = { Icon(if (card.archived) Icons.Default.Unarchive else Icons.Default.Archive, null) },
-                            onClick = { menu = false; CardStore.save(card.copy(archived = !card.archived)); if (!card.archived) nav.popBackStack() },
+                            onClick = {
+                                menu = false
+                                CardStore.save(card.copy(archived = !card.archived, redeemedAt = if (card.archived) null else card.redeemedAt))
+                                if (!card.archived) nav.popBackStack()
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text(str(R.string.delete)) }, leadingIcon = { Icon(Icons.Default.Delete, null) },
@@ -206,10 +234,17 @@ fun CardScreen(nav: NavHostController, id: String) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
+        if (!unlocked) {
+            LockedCard(card, Modifier.padding(pad)) { requestUnlock() }
+            return@Scaffold
+        }
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (members.size > 1) StackBar(members, card.id) { other ->
+                nav.navigate("card/${other.id}") { popUpTo("card/{id}") { inclusive = true } }
+            }
             FlipCard(
                 flipped = flipped,
                 onFlip = { flipped = !flipped },
@@ -220,6 +255,7 @@ fun CardScreen(nav: NavHostController, id: String) {
                         onTogglePin = { showPin = !showPin },
                         onCopy = { v -> copyText(ctx, v); scope.launch { snackbar.showSnackbar(str(R.string.copied)) } },
                         onPhoto = { photo = it },
+                        onBalance = { balanceDialog = true },
                     )
                 },
             )
@@ -235,6 +271,24 @@ fun CardScreen(nav: NavHostController, id: String) {
                 }
             }
             if (updating) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+
+            if (card.stampGoal > 0) StampControls(card) { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+            if (card.redeemedAt != null) {
+                Text(str(R.string.redeemed_at, formatDateTime(card.redeemedAt)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+            } else if (!card.archived && (card.category == Categories.COUPON || card.category == Categories.GIFTCARD)) {
+                OutlinedButton(
+                    onClick = {
+                        CardStore.save(card.copy(redeemedAt = now(), archived = true))
+                        MainActivity.messages.value = str(R.string.redeemed_done)
+                        nav.popBackStack()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.TaskAlt, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(R.string.redeem))
+                }
+            }
 
             if (card.doc != null && FileStore.exists(ctx, card.doc)) {
                 OutlinedButton(onClick = { openFile(ctx, card.doc) }, modifier = Modifier.fillMaxWidth()) {
@@ -255,7 +309,19 @@ fun CardScreen(nav: NavHostController, id: String) {
         }
     }
 
-    if (fullscreen) BarcodeFullscreen(card) { fullscreen = false }
+    if (fullscreen) BarcodeFullscreen(members.filter { it.format != Barcodes.NONE && it.number.isNotEmpty() }.ifEmpty { listOf(card) }, card.id) { fullscreen = false }
+    if (stackPicker) StackPicker(card, all) { target ->
+        stackPicker = false
+        if (target != null) {
+            val key = target.stack.ifBlank { card.stack }.ifBlank { "s:" + java.util.UUID.randomUUID().toString() }
+            CardStore.save(card.copy(stack = key))
+            if (target.stack != key) CardStore.save(target.copy(stack = key))
+        }
+    }
+    if (balanceDialog) BalanceDialog(card, onDismiss = { balanceDialog = false }) { balance, change ->
+        balanceDialog = false
+        CardStore.save(card.copy(balance = balance, balanceLog = (listOf(BalanceEntry(now(), balance, change)) + card.balanceLog).take(50)))
+    }
     photo?.let { PhotoFullscreen(it) { photo = null } }
     if (confirmDelete) ConfirmDialog(
         str(R.string.delete_title), str(R.string.delete_text, card.displayName), str(R.string.delete),
@@ -287,7 +353,10 @@ private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable ()
 
 /** Rückseite: Nummer, Guthaben, Gültigkeit, PIN, Notizen, Fotos, Orte und die Rückseite des Tickets. */
 @Composable
-private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () -> Unit, onCopy: (String) -> Unit, onPhoto: (String) -> Unit) {
+private fun CardBack(
+    card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () -> Unit, onCopy: (String) -> Unit, onPhoto: (String) -> Unit,
+    onBalance: () -> Unit,
+) {
     val ctx = LocalContext.current
     val bg = Color(pass?.background ?: CardColors.of(card))
     val fg = Color(pass?.foreground ?: CardColors.onColor(pass?.background ?: CardColors.of(card)))
@@ -303,13 +372,27 @@ private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val details = buildList {
                 if (card.number.isNotBlank() && Barcodes.printable(card.number)) add(str(R.string.card_number) to card.number)
-                if (card.balance.isNotBlank()) add(str(R.string.balance) to card.balance)
                 card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
                 card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
                 if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
                 if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
             }
             details.forEach { (l, v) -> DetailRow(l, v, mono = l == str(R.string.card_number)) { onCopy(v) } }
+            if (card.balance.isNotBlank() || card.category == Categories.GIFTCARD) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(str(R.string.balance), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(card.balance.ifBlank { "–" }, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    TextButton(onClick = onBalance) { Text(str(R.string.balance_change)) }
+                }
+                card.balanceLog.take(5).forEach { e ->
+                    Text(
+                        formatShort(e.at) + " · " + listOf(e.change, e.balance).filter { it.isNotBlank() }.joinToString(" → "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (card.pin.isNotBlank()) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -362,7 +445,7 @@ private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () 
                     LinkText(f.html ?: f.value)
                 }
             }
-            if (details.isEmpty() && card.pin.isBlank() && card.notes.isBlank() && photos.isEmpty() && places.isEmpty() && back.isEmpty()) {
+            if (details.isEmpty() && card.balance.isBlank() && card.pin.isBlank() && card.notes.isBlank() && photos.isEmpty() && places.isEmpty() && back.isEmpty()) {
                 Text(str(R.string.back_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

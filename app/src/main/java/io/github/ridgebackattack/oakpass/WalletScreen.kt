@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
@@ -135,25 +136,38 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val base = all.filter { !it.deleted && it.archived == archive }
     val q = query.trim()
     val matches = base.filter { c ->
-        (q.isEmpty() || listOf(c.name, c.issuer, c.notes, c.group, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
-            (Barcodes.printable(c.number) && c.number.contains(q, ignoreCase = true))) &&
+        (q.isEmpty() || listOf(c.name, c.issuer, c.group, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
+            (!c.locked && c.notes.contains(q, ignoreCase = true)) ||
+            (!c.locked && Barcodes.printable(c.number) && c.number.contains(q, ignoreCase = true))) &&
             when (filter) {
                 "all" -> true
                 "fav" -> c.favorite
                 else -> if (filter.startsWith("g:")) c.group == filter.removePrefix("g:") else c.category == filter
             }
     }
+    // Stapel (z. B. mehrere Tickets einer Buchung) erscheinen als eine Kachel
+    val stacks = matches.groupBy { stackKey(it) }
+    val reps = stacks.values.map { g ->
+        g.filter { (it.eventAt ?: Long.MAX_VALUE) > t - 6 * 3600_000L }.minWithOrNull(stackOrder) ?: g.minWith(stackOrder)
+    }
+    val counts = stacks.mapValues { it.value.size }
+    val favKeys = stacks.filterValues { g -> g.any { it.favorite } }.keys
+    fun uses(c: Card) = stacks[stackKey(c)].orEmpty().sumOf { usage[it.id]?.count ?: 0 }
+    fun last(c: Card) = stacks[stackKey(c)].orEmpty().maxOfOrNull { usage[it.id]?.last ?: 0L } ?: 0L
     val sorted = when (sort) {
-        "name" -> matches.sortedBy { it.displayName.lowercase() }
-        "recent" -> matches.sortedByDescending { usage[it.id]?.last ?: 0 }
-        "added" -> matches.sortedByDescending { it.createdAt }
-        else -> matches.sortedWith(compareByDescending<Card> { usage[it.id]?.count ?: 0 }.thenBy { it.displayName.lowercase() })
+        "name" -> reps.sortedBy { it.displayName.lowercase() }
+        "recent" -> reps.sortedByDescending { last(it) }
+        "added" -> reps.sortedByDescending { it.createdAt }
+        "custom" -> reps.sortedWith(compareBy<Card> { if (it.order > 0) it.order else Long.MAX_VALUE }.thenBy { it.displayName.lowercase() })
+        else -> reps.sortedWith(compareByDescending<Card> { uses(it) }.thenBy { it.displayName.lowercase() })
     }
     val sectioned = !archive && filter == "all" && q.isEmpty()
     val upcoming = if (sectioned) sorted.filter { c -> c.eventAt?.let { it > t - 6 * 3600_000L && it < t + 30L * 24 * 3600_000L } == true }
         .sortedBy { it.eventAt } else emptyList()
-    val favorites = if (sectioned) sorted.filter { it.favorite && it !in upcoming } else emptyList()
+    // Bei eigener Reihenfolge keine eigene Favoriten-Gruppe – die Liste soll genau so bleiben wie angeordnet
+    val favorites = if (sectioned && sort != "custom") sorted.filter { stackKey(it) in favKeys && it !in upcoming } else emptyList()
     val rest = sorted.filter { it !in upcoming && it !in favorites }
+    fun count(c: Card) = counts[stackKey(c)] ?: 1
     val categories = base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) }
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
@@ -185,11 +199,20 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                             listOf(
                                 "frequent" to R.string.sort_frequent, "recent" to R.string.sort_recent,
                                 "name" to R.string.sort_name, "added" to R.string.sort_added,
+                                "custom" to R.string.sort_custom,
                             ).forEach { (k, res) ->
                                 DropdownMenuItem(
                                     text = { Text(str(res)) },
                                     leadingIcon = { if (sort == k) Icon(Icons.Default.Check, contentDescription = null) },
                                     onClick = { sort = k; prefs.sortMode = k; sortMenu = false },
+                                )
+                            }
+                            if (sort == "custom" && !archive) {
+                                androidx.compose.material3.HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(str(R.string.order_edit)) },
+                                    leadingIcon = { Icon(Icons.Default.DragHandle, contentDescription = null) },
+                                    onClick = { sortMenu = false; nav.navigate("order") },
                                 )
                             }
                         }
@@ -265,7 +288,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         }
                     }
                 }
-                val here = if (sectioned) nearbyNow.filter { n -> base.any { it.id == n.card.id } } else emptyList()
+                val here = if (sectioned) nearbyNow.filter { n -> base.any { it.id == n.card.id } }.distinctBy { stackKey(it.card) } else emptyList()
                 if (here.isNotEmpty()) {
                     item(key = "h_near") { SectionTitle(str(R.string.section_nearby)) }
                     items(here, key = { "n" + it.card.id }) { n ->
@@ -275,22 +298,22 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                                 str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") })
+                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size)
                         }
                     }
                 }
                 if (upcoming.isNotEmpty()) {
                     item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
-                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
                 }
                 if (favorites.isNotEmpty()) {
                     item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
-                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
                 }
                 if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
                     item(key = "h_all") { SectionTitle(str(R.string.section_all)) }
                 }
-                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }) }
+                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c)) }
                 if (matches.isEmpty()) item(key = "none") {
                     Text(
                         str(R.string.no_matches), style = MaterialTheme.typography.bodyMedium,
@@ -401,3 +424,7 @@ private fun EmptyState(archive: Boolean, onAdd: () -> Unit) {
         }
     }
 }
+
+private fun stackKey(c: Card) = c.stack.ifBlank { "#" + c.id }
+
+private val stackOrder = compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }.thenBy { it.createdAt }.thenBy { it.id }

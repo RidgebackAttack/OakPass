@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.LocalActivity
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Loyalty
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
@@ -285,7 +287,26 @@ fun LogoBox(name: String?, size: androidx.compose.ui.unit.Dp, placeholder: (@Com
 
 /** Kachel in der Liste: Kartenfarbe, Logo bzw. Initialen, Name, Aussteller, Termin. */
 @Composable
-fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stackCount: Int = 1) {
+    if (stackCount > 1) {
+        // Stapel: zwei angedeutete Karten dahinter
+        val back = Color(CardColors.of(card))
+        Box(modifier.fillMaxWidth().padding(top = 10.dp)) {
+            Box(
+                Modifier.matchParentSize().padding(horizontal = 24.dp).offset(y = (-10).dp)
+                    .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp)).background(back.copy(alpha = 0.35f)),
+            )
+            Box(
+                Modifier.matchParentSize().padding(horizontal = 12.dp).offset(y = (-5).dp)
+                    .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp)).background(back.copy(alpha = 0.6f)),
+            )
+            CardTileBody(card, compact, onClick, Modifier, stackCount)
+        }
+    } else CardTileBody(card, compact, onClick, modifier, 1)
+}
+
+@Composable
+private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int) {
     val ctx = LocalContext.current
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
     val bg = Color(CardColors.of(card))
@@ -324,6 +345,11 @@ fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifi
                     ).joinToString(" · ")
                     if (line.isNotEmpty()) Text(line, color = sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (stackCount > 1) Text(
+                    str(R.string.stack_badge, stackCount), color = fg, style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(8.dp)).background(fg.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+                if (card.locked) Icon(Icons.Default.Lock, contentDescription = str(R.string.card_locked), tint = fg.copy(alpha = 0.9f), modifier = Modifier.padding(end = 4.dp).size(18.dp))
                 if (card.favorite) Icon(Icons.Default.Star, contentDescription = str(R.string.favorite), tint = fg.copy(alpha = 0.9f), modifier = Modifier.size(20.dp))
             }
             if (!compact) {
@@ -331,13 +357,17 @@ fun CardTile(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifi
                 Row(verticalAlignment = Alignment.Bottom) {
                     val primary = pass?.primary?.firstOrNull()
                     Column(Modifier.weight(1f)) {
-                        if (primary != null) {
+                        if (card.locked) {
+                            Text(str(R.string.card_locked), color = sub, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        } else if (primary != null) {
                             if (primary.label.isNotBlank()) Text(primary.label.uppercase(), color = sub, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             Text(primary.value, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else if (card.balance.isNotBlank()) {
                             Text(str(R.string.balance).uppercase(), color = sub, style = MaterialTheme.typography.labelSmall)
                             Text(card.balance, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-                        } else if (card.number.isNotBlank() && Barcodes.printable(card.number) && card.number.length <= 28) {
+                        } else if (card.stampGoal > 0) {
+                            Text(str(R.string.stamps_count, card.stamps, card.stampGoal), color = fg, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        } else if (!card.locked && card.number.isNotBlank() && Barcodes.printable(card.number) && card.number.length <= 28) {
                             Text(card.number, color = sub, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
                         }
                     }

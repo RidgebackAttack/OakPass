@@ -52,10 +52,21 @@ object CardStore {
         val old = state.value.firstOrNull { it.id == card.id }
         // Zeitstempel immer größer als der bisherige, auch wenn die Uhr zurückgestellt wurde
         val stamp = maxOf(now(), (old?.updatedAt ?: 0) + 1)
-        val c = card.copy(updatedAt = stamp)
+        // Neue Karten kommen in der eigenen Reihenfolge ans Ende
+        val order = if (old == null && card.order == 0L) (state.value.maxOfOrNull { it.order } ?: 0L) + 1 else card.order
+        val c = card.copy(updatedAt = stamp, order = order)
         replace(listOf(c))
         changed()
         return c
+    }
+
+    /** Mehrere bestehende Karten auf einmal speichern (z. B. neue Reihenfolge). */
+    fun saveAll(cards: List<Card>) {
+        if (cards.isEmpty()) return
+        val t = now()
+        val byId = state.value.associateBy { it.id }
+        replace(cards.map { c -> c.copy(updatedAt = maxOf(t, (byId[c.id]?.updatedAt ?: 0) + 1)) })
+        changed()
     }
 
     fun delete(id: String) {
@@ -106,6 +117,7 @@ object CardStore {
             delay(800)
             runCatching { Shortcuts.update(app) }
             runCatching { CardWidget.refreshAll(app) }
+            runCatching { FavoritesWidget.refreshAll(app) }
             runCatching { Nearby.register(app) }
         }
     }

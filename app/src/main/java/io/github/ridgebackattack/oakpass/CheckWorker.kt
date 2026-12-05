@@ -62,7 +62,7 @@ object Checks {
             if (prefs.eventReminder && ev != null) {
                 val key = "evt:${c.id}:$ev"
                 val start = ev - prefs.eventLead * 60_000L
-                if (prefs.lockTicket && c.format != Barcodes.NONE && c.number.isNotEmpty()) {
+                if (prefs.lockTicket && !c.locked && c.format != Barcodes.NONE && c.number.isNotEmpty()) {
                     // Ticket mit Barcode bleibt bis zwei Stunden nach Beginn stehen (auch auf dem Sperrbildschirm)
                     val inWindow = t >= start && t <= ev + 2 * HOUR
                     if (inWindow && "lockoff:${c.id}:$ev" !in notified) {
@@ -95,7 +95,7 @@ object Checks {
             }
         }
         // Sperrbildschirm: archivierte Karten abnehmen, angeheftete auffrischen
-        cards.filter { !it.active && it.id !in prefs.lockPinned }.forEach { LockTicket.hide(ctx, it.id) }
+        cards.filter { (!it.active || it.locked) && it.id !in prefs.lockPinned }.forEach { LockTicket.hide(ctx, it.id) }
         LockTicket.refreshPinned(ctx)
         // Alte Einträge vergessen (Karten, die es nicht mehr gibt)
         val ids = cards.map { it.id }.toSet()
@@ -106,6 +106,9 @@ object Checks {
         }
         if (notified != before) prefs.notified = notified
         FileStore.removeUnused(ctx)
+        // Automatische Widgets wechseln je nach Tageszeit (Ticket von heute, sonst Favorit)
+        runCatching { CardWidget.refreshAll(ctx) }
+        runCatching { FavoritesWidget.refreshAll(ctx) }
     }
 
     /** Ungültig gewordene Tickets und Karten, deren Termin bzw. Ablauf mehr als einen Tag zurückliegt. */

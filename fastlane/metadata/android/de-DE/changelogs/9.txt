@@ -1,0 +1,5 @@
+• Stapel: Tickets einer Buchung liegen als eine Kachel in der Liste, im Vollbild zum nächsten Code wischen.
+• Stempelkarten, Gutscheine „eingelöst“, Guthaben abbuchen/aufladen mit Verlauf.
+• Geschützte Karten: nur nach Fingerabdruck oder Displaysperre, nie auf dem Sperrbildschirm.
+• Widgets: „Automatisch“ zeigt das Ticket von heute, sonst den Favoriten; neues Widget mit vier Favoriten.
+• Eigene Reihenfolge (wahlweise): Sortieren → Eigene Reihenfolge.

@@ -1,6 +1,11 @@
 package io.github.ridgebackattack.oakpass
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,6 +69,7 @@ fun CardFront(card: Card, pass: Pass?, onBarcode: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (pass != null) PassBody(card, pass, col) else OwnBody(card, col)
+            StampRow(card, col.fg)
             if (card.format != Barcodes.NONE && card.number.isNotEmpty()) {
                 val footer = rememberPng(pass?.images?.get("footer"))
                 if (footer != null) Image(footer, contentDescription = null, modifier = Modifier.fillMaxWidth().height(22.dp), contentScale = ContentScale.Fit)
@@ -181,30 +187,52 @@ private fun FieldCell(label: String, value: String, col: PassColors, modifier: M
     }
 }
 
-/** Barcode im Vollbild auf Weiß; Strichcodes quer für mehr Breite. */
+/** Barcode im Vollbild auf Weiß; Strichcodes quer für mehr Breite. Bei Stapeln: wischen zum nächsten Ticket. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun BarcodeFullscreen(card: Card, onDismiss: () -> Unit) {
-    val bmp = remember(card) { Barcodes.render(card.number, card.format, card.encoding)?.asImageBitmap() } ?: return
+fun BarcodeFullscreen(cards: List<Card>, startId: String, onDismiss: () -> Unit) {
+    if (cards.isEmpty()) return
+    val start = cards.indexOfFirst { it.id == startId }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = start) { cards.size }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().background(Color.White).clickableNoRipple(onDismiss),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (Barcodes.isLinear(card.format)) {
-                Image(
-                    bmp, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
-                    modifier = Modifier.requiredSize(width = maxHeight * 0.82f, height = maxWidth * 0.45f).rotate(90f),
+        Box(Modifier.fillMaxSize().background(Color.White)) {
+            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                FullscreenCode(cards[page], onDismiss)
+            }
+            if (cards.size > 1) {
+                Text(
+                    "${pager.currentPage + 1} / ${cards.size}", color = Color.Black, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp),
                 )
-            } else {
-                val side = if (maxWidth < maxHeight) maxWidth * 0.9f else maxHeight * 0.8f
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(
-                        bmp, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
-                        modifier = Modifier.widthIn(max = side).fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height),
-                    )
-                    val caption = card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
-                    if (caption.isNotBlank()) Text(caption, color = Color.Black, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-                }
+                Text(
+                    str(R.string.stack_swipe), color = Color(0xFF555555), style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullscreenCode(card: Card, onDismiss: () -> Unit) {
+    val bmp = remember(card.id, card.number) { Barcodes.render(card.number, card.format, card.encoding)?.asImageBitmap() }
+    BoxWithConstraints(Modifier.fillMaxSize().clickableNoRipple(onDismiss), contentAlignment = Alignment.Center) {
+        if (bmp == null) {
+            Text(card.displayName, color = Color.Black)
+        } else if (Barcodes.isLinear(card.format)) {
+            Image(
+                bmp, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None,
+                modifier = Modifier.requiredSize(width = maxHeight * 0.82f, height = maxWidth * 0.45f).rotate(90f),
+            )
+        } else {
+            val side = if (maxWidth < maxHeight) maxWidth * 0.9f else maxHeight * 0.8f
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    bmp, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
+                    modifier = Modifier.widthIn(max = side).fillMaxWidth().aspectRatio(bmp.width.toFloat() / bmp.height),
+                )
+                val caption = card.altText.ifBlank { if (Barcodes.printable(card.number)) card.number else "" }
+                if (caption.isNotBlank()) Text(caption, color = Color.Black, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
             }
         }
     }

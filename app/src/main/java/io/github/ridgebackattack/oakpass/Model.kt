@@ -50,6 +50,19 @@ data class Card(
     val passModified: String = "",
     /** Orte, an denen die Karte angeboten wird (eigene; Orte aus dem Ticket kommen zusätzlich aus der .pkpass). */
     val places: List<Place> = emptyList(),
+    /** Ticketgruppe: Karten mit gleichem Wert liegen als Stapel zusammen (z. B. vier Konzertkarten). */
+    val stack: String = "",
+    /** Platz in der eigenen Reihenfolge (kleiner = weiter oben). */
+    val order: Long = 0,
+    /** Stempelkarte: gesammelte Stempel und Stempel bis zur Prämie (0 = keine Stempelkarte). */
+    val stamps: Int = 0,
+    val stampGoal: Int = 0,
+    /** Gutschein eingelöst (Zeitpunkt). */
+    val redeemedAt: Long? = null,
+    /** Verlauf des Guthabens, neueste zuerst. */
+    val balanceLog: List<BalanceEntry> = emptyList(),
+    /** Geschützt: öffnet sich nur nach Fingerabdruck bzw. Bildschirmsperre. */
+    val locked: Boolean = false,
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {
@@ -62,6 +75,28 @@ data class Card(
 
 @Serializable
 data class Place(val lat: Double, val lon: Double, val label: String = "")
+
+/** Eintrag im Guthaben-Verlauf: neuer Stand und die Änderung (z. B. „−12,50“). */
+@Serializable
+data class BalanceEntry(val at: Long, val balance: String, val change: String = "")
+
+/** Karten mit gleichem [Card.stack] zu Stapeln zusammenfassen; der erste vertritt den Stapel. */
+fun collapseStacks(cards: List<Card>): List<Pair<Card, Int>> {
+    val seen = HashMap<String, Int>()
+    val out = mutableListOf<Pair<Card, Int>>()
+    for (c in cards) {
+        if (c.stack.isBlank()) { out += c to 1; continue }
+        val i = seen[c.stack]
+        if (i == null) { seen[c.stack] = out.size; out += c to 1 } else out[i] = out[i].first to out[i].second + 1
+    }
+    return out
+}
+
+/** Alle Karten eines Stapels in fester Reihenfolge. */
+fun stackOf(card: Card, all: List<Card>): List<Card> =
+    if (card.stack.isBlank()) listOf(card)
+    else all.filter { !it.deleted && it.stack == card.stack && it.archived == card.archived }
+        .sortedWith(compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }.thenBy { it.createdAt }.thenBy { it.id })
 
 object Categories {
     const val LOYALTY = "loyalty"

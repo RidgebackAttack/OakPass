@@ -58,6 +58,7 @@ object LockTicket {
 
     /** Zeigt bzw. aktualisiert die Benachrichtigung (ohne erneuten Ton). [key] merkt sich „ausgeblendet“. */
     fun show(ctx: Context, card: Card, key: String) {
+        if (card.locked) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -116,7 +117,8 @@ object LockTicket {
         val p = Prefs(ctx)
         for (id in p.lockPinned) {
             val c = CardStore.get(id)
-            if (c == null || !c.active) unpin(ctx, id) else show(ctx, c, "pin:$id")
+            // Geschützte Karten nie offen auf dem Sperrbildschirm
+            if (c == null || !c.active || c.locked) unpin(ctx, id) else show(ctx, c, "pin:$id")
         }
     }
 }

@@ -112,6 +112,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         backgroundSince = now()
+        // Geschützte Karten beim Verlassen der App wieder verschließen (nicht beim Entsperr-Dialog selbst)
+        if (!isChangingConfigurations) CardLock.closeAll()
     }
 
     fun applySecureFlag() {
@@ -218,6 +220,7 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
             "browser?url={url}",
             arguments = listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" }),
         ) { WalletBrowserScreen(nav, it.arguments?.getString("url") ?: "") }
+        composable("order") { OrderScreen(nav) }
         composable("settings") { SettingsScreen(nav, null) }
         composable("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
     }

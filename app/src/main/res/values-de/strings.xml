@@ -256,6 +256,19 @@
     <string name="store_lookup_info">Öffnest du OakPass in einem Geschäft, steht die passende Karte oben. Dafür wird deine ungefähre Position (auf etwa 100 m gerundet) an den OpenStreetMap-Dienst Overpass geschickt, sonst nichts. Mit „Karten in der Nähe anzeigen“ werden zusätzlich die Filialen deiner Karten in der Umgebung (ca. 25 km) für Benachrichtigungen geladen.</string>
     <string name="color_from_logo">Aus dem Logo</string>
     <string name="color_other">Weitere Farben</string>
+    <string name="flip_hint">Zur Seite wischen dreht die Karte um</string>
+    <string name="flip_hint_back">Rückseite</string>
+    <string name="front_side">Vorderseite</string>
+    <string name="back_side">Rückseite</string>
+    <string name="back_empty">Keine weiteren Angaben – Notizen, Fotos oder Orte über Bearbeiten hinzufügen.</string>
+    <string name="lock_ticket">Ticket auf dem Sperrbildschirm</string>
+    <string name="lock_ticket_info">Tickets mit Barcode bleiben ab der Erinnerung bis zwei Stunden nach Beginn als Benachrichtigung mit dem Code stehen – vorzeigen ohne Entsperren. Wer dein Handy in der Hand hat, sieht den Code auf dem Sperrbildschirm.</string>
+    <string name="lock_pin">Auf Sperrbildschirm legen</string>
+    <string name="lock_unpin">Vom Sperrbildschirm nehmen</string>
+    <string name="lock_hide">Ausblenden</string>
+    <string name="lock_pinned_done">Die Karte liegt jetzt auf dem Sperrbildschirm</string>
+    <string name="inbox_title">Eingangsordner</string>
+    <string name="inbox_info">Lege .pkpass-Dateien, PDF-Tickets oder Bilder mit Barcode in den Ordner „%1$s“ deiner Nextcloud (z. B. vom PC aus). OakPass übernimmt sie beim nächsten Abgleich und löscht sie dort. Was sich nicht lesen lässt, landet in „Fehler“.</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
@@ -271,5 +284,9 @@
     <plurals name="pl_updated">
         <item quantity="one">%1$d Ticket aktualisiert</item>
         <item quantity="other">%1$d Tickets aktualisiert</item>
+    </plurals>
+    <plurals name="pl_inbox">
+        <item quantity="one">%1$d Karte aus dem Eingang übernommen</item>
+        <item quantity="other">%1$d Karten aus dem Eingang übernommen</item>
     </plurals>
 </resources>

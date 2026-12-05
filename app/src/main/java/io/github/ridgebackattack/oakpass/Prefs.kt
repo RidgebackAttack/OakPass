@@ -100,6 +100,14 @@ class Prefs(ctx: Context) {
     var eventLead: Int
         get() = sp.getInt("eventLead", 120)
         set(v) = sp.edit().putInt("eventLead", v).apply()
+    /** Ticket rund um den Termin als stehende Benachrichtigung mit Barcode (Sperrbildschirm). */
+    var lockTicket: Boolean
+        get() = b("lockTicket", true)
+        set(v) = put("lockTicket", v)
+    /** Von Hand auf den Sperrbildschirm gelegte Karten. */
+    var lockPinned: Set<String>
+        get() = sp.getStringSet("lockPinned", emptySet())?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("lockPinned", v).apply()
     var expiryReminder: Boolean
         get() = b("expiryReminder", true)
         set(v) = put("expiryReminder", v)

@@ -78,6 +78,10 @@ class WebDavClient(baseUrl: String, user: String, password: String) : Dav {
     }
 
     override fun head(path: String): Int = exec(req(path).head().build()).code
+
+    /** Verschieben ohne Überschreiben; gelingt nur einem Gerät, wenn mehrere gleichzeitig zugreifen. */
+    fun move(from: String, to: String): Int =
+        exec(req(from).method("MOVE", null).header("Destination", "$base/${encodePath(to)}").header("Overwrite", "F").build()).code
     override fun delete(path: String): Int = exec(req(path).delete().build()).code
 
     override fun put(path: String, data: ByteArray, type: String, ifMatch: String?, ifNoneMatch: Boolean): Int {
@@ -192,6 +196,8 @@ object SyncManager {
             crypt.finish()
             val up = if (remoteChanged) (merged.toSet() - r.toSet()).size else 0
             val files = syncFiles(ctx, dav, prefs, crypt, merged.filter { !it.deleted }.flatMap { it.files })
+            // Eingangsordner abarbeiten (Dateien, die man am PC in die Nextcloud gelegt hat)
+            val fromInbox = (dav as? WebDavClient)?.let { runCatching { Inbox.process(ctx, it) }.onFailure { e -> DebugLog.error("Eingang", e) }.getOrDefault(0) } ?: 0
             if (prefs.reuploadFiles) prefs.reuploadFiles = false
             if (changed.isNotEmpty()) {
                 PassCache.clear()
@@ -199,7 +205,8 @@ object SyncManager {
             }
             val n = merged.count { !it.deleted }
             return str(R.string.sync_ok, plural(R.plurals.pl_cards, n)) +
-                " (" + str(R.string.sync_log_details, changed.size, up, files.second, files.first) + ")"
+                " (" + str(R.string.sync_log_details, changed.size, up, files.second, files.first) + ")" +
+                (if (fromInbox > 0) " · " + plural(R.plurals.pl_inbox, fromInbox) else "")
         }
         throw IOException(str(R.string.sync_conflict))
     }

@@ -166,6 +166,7 @@ private fun NotificationSection() {
     var event by remember { mutableStateOf(prefs.eventReminder) }
     var lead by remember { mutableStateOf(prefs.eventLead) }
     var expiry by remember { mutableStateOf(prefs.expiryReminder) }
+    var lockTicket by remember { mutableStateOf(prefs.lockTicket) }
     var archive by remember { mutableStateOf(prefs.autoArchive) }
     var updates by remember { mutableStateOf(prefs.passUpdates) }
     var nearby by remember { mutableStateOf(prefs.nearby) }
@@ -201,6 +202,7 @@ private fun NotificationSection() {
         listOf(30, 60, 120, 240, 1440).map { it.toString() to if (it < 60) "$it min" else if (it < 1440) "${it / 60} h" else str(R.string.one_day) },
         lead.toString(),
     ) { lead = it.toInt(); prefs.eventLead = lead }
+    if (event) LabeledSwitch(str(R.string.lock_ticket), lockTicket, str(R.string.lock_ticket_info)) { lockTicket = it; prefs.lockTicket = it }
     LabeledSwitch(str(R.string.expiry_reminder), expiry, str(R.string.expiry_reminder_info)) { expiry = it; prefs.expiryReminder = it }
     LabeledSwitch(str(R.string.pass_updates), updates, str(R.string.pass_updates_info)) { updates = it; prefs.passUpdates = it }
     LabeledSwitch(str(R.string.auto_archive), archive, str(R.string.auto_archive_info)) { archive = it; prefs.autoArchive = it }
@@ -366,6 +368,8 @@ private fun SyncSection() {
     if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
     if (status.isNotBlank()) Text(str(R.string.last_sync, status), style = MaterialTheme.typography.bodyMedium)
     Text(str(R.string.sync_auto_info), style = MaterialTheme.typography.bodySmall)
+    SectionTitle(str(R.string.inbox_title))
+    Text(str(R.string.inbox_info, if (folder.isBlank()) Inbox.DIR else "$folder/${Inbox.DIR}"), style = MaterialTheme.typography.bodySmall)
     val log = remember(status) { SyncLog.entries(ctx).take(8) }
     if (log.size > 1) {
         SectionTitle(str(R.string.sync_log))

@@ -61,7 +61,15 @@ object Checks {
             val ev = c.eventAt
             if (prefs.eventReminder && ev != null) {
                 val key = "evt:${c.id}:$ev"
-                if (key !in notified && t >= ev - prefs.eventLead * 60_000L && t <= ev + HOUR) {
+                val start = ev - prefs.eventLead * 60_000L
+                if (prefs.lockTicket && c.format != Barcodes.NONE && c.number.isNotEmpty()) {
+                    // Ticket mit Barcode bleibt bis zwei Stunden nach Beginn stehen (auch auf dem Sperrbildschirm)
+                    val inWindow = t >= start && t <= ev + 2 * HOUR
+                    if (inWindow && "lockoff:${c.id}:$ev" !in notified) {
+                        LockTicket.show(ctx, c, key)
+                        notified += key
+                    } else if (!inWindow && key in notified && c.id !in prefs.lockPinned) LockTicket.hide(ctx, c.id)
+                } else if (key !in notified && t >= start && t <= ev + HOUR) {
                     val pass = PassCache.get(ctx, c.pass)
                     val text = pass?.locations?.firstNotNullOfOrNull { it.text } ?: str(R.string.notif_event_text, df.format(Date(ev)))
                     Notifications.show(ctx, Notifications.CH_TICKETS, key.hashCode(), c.displayName, text, c.id)
@@ -86,6 +94,9 @@ object Checks {
                 }
             }
         }
+        // Sperrbildschirm: archivierte Karten abnehmen, angeheftete auffrischen
+        cards.filter { !it.active && it.id !in prefs.lockPinned }.forEach { LockTicket.hide(ctx, it.id) }
+        LockTicket.refreshPinned(ctx)
         // Alte Einträge vergessen (Karten, die es nicht mehr gibt)
         val ids = cards.map { it.id }.toSet()
         val bucket = t / (6 * HOUR)

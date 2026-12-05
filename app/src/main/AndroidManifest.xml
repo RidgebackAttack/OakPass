@@ -104,6 +104,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".LockTicketReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>

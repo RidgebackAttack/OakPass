@@ -256,6 +256,19 @@
     <string name="store_lookup_info">Når du åbner OakPass i en butik, vises det passende kort øverst. Din omtrentlige position (afrundet til ca. 100 m) sendes til OpenStreetMap-tjenesten Overpass, intet andet. Med „Vis kort i nærheden“ hentes desuden dine korts butikker i området (ca. 25 km) til notifikationer.</string>
     <string name="color_from_logo">Fra logoet</string>
     <string name="color_other">Andre farver</string>
+    <string name="flip_hint">Stryg til siden for at vende kortet</string>
+    <string name="flip_hint_back">Bagside</string>
+    <string name="front_side">Forside</string>
+    <string name="back_side">Bagside</string>
+    <string name="back_empty">Ingen yderligere oplysninger – tilføj noter, fotos eller steder via Rediger.</string>
+    <string name="lock_ticket">Billet på låseskærmen</string>
+    <string name="lock_ticket_info">Billetter med stregkode bliver stående som notifikation med koden fra påmindelsen til to timer efter start – vis den uden at låse op. Alle, der har din telefon, kan se koden på låseskærmen.</string>
+    <string name="lock_pin">Vis på låseskærmen</string>
+    <string name="lock_unpin">Fjern fra låseskærmen</string>
+    <string name="lock_hide">Skjul</string>
+    <string name="lock_pinned_done">Kortet ligger nu på låseskærmen</string>
+    <string name="inbox_title">Indbakkemappe</string>
+    <string name="inbox_info">Læg .pkpass-filer, PDF-billetter eller billeder med stregkode i mappen „%1$s“ i din Nextcloud (f.eks. fra din pc). OakPass importerer dem ved næste synkronisering og sletter dem derefter. Filer, der ikke kan læses, havner i „Fehler“.</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>
@@ -271,5 +284,9 @@
     <plurals name="pl_updated">
         <item quantity="one">%1$d billet opdateret</item>
         <item quantity="other">%1$d billetter opdateret</item>
+    </plurals>
+    <plurals name="pl_inbox">
+        <item quantity="one">%1$d kort hentet fra indbakken</item>
+        <item quantity="other">%1$d kort hentet fra indbakken</item>
     </plurals>
 </resources>

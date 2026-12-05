@@ -1,0 +1,1 @@
+Karte umdrehen: Zur Seite wischen zeigt die Rückseite mit Nummer, Notizen, Fotos, Orten und der Rückseite des Tickets. Ticket auf dem Sperrbildschirm: Rund um den Termin bleibt der Barcode als Benachrichtigung stehen; jede Karte lässt sich auch von Hand dorthin legen. Eingangsordner: .pkpass, PDF-Tickets und Bilder im Nextcloud-Ordner „Eingang“ werden beim Abgleich übernommen.

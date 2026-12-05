@@ -1,0 +1,1 @@
+Flip the card: swipe sideways to see the back with number, notes, photos, places and the ticket's back side. Ticket on the lock screen: around the date the barcode stays as a notification; any card can also be put there manually. Inbox folder: .pkpass files, PDF tickets and images in the Nextcloud folder „Eingang“ are imported during sync.

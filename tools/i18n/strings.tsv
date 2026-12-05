@@ -254,6 +254,19 @@ store_lookup	Recognise shops (OpenStreetMap)	Filialen erkennen (OpenStreetMap)	G
 store_lookup_info	When you open OakPass in a shop, the matching card appears at the top. Your approximate position (to about 100 m) is sent to the OpenStreetMap service Overpass, nothing else. With „Show cards nearby“, the shops of your cards in the area (about 25 km) are also loaded for notifications.	Öffnest du OakPass in einem Geschäft, steht die passende Karte oben. Dafür wird deine ungefähre Position (auf etwa 100 m gerundet) an den OpenStreetMap-Dienst Overpass geschickt, sonst nichts. Mit „Karten in der Nähe anzeigen“ werden zusätzlich die Filialen deiner Karten in der Umgebung (ca. 25 km) für Benachrichtigungen geladen.	Når du åbner OakPass i en butik, vises det passende kort øverst. Din omtrentlige position (afrundet til ca. 100 m) sendes til OpenStreetMap-tjenesten Overpass, intet andet. Med „Vis kort i nærheden“ hentes desuden dine korts butikker i området (ca. 25 km) til notifikationer.
 color_from_logo	From the logo	Aus dem Logo	Fra logoet
 color_other	Other colors	Weitere Farben	Andre farver
+flip_hint	Swipe sideways to turn the card	Zur Seite wischen dreht die Karte um	Stryg til siden for at vende kortet
+flip_hint_back	Back side	Rückseite	Bagside
+front_side	Front	Vorderseite	Forside
+back_side	Back	Rückseite	Bagside
+back_empty	No further details – add notes, photos or places via Edit.	Keine weiteren Angaben – Notizen, Fotos oder Orte über Bearbeiten hinzufügen.	Ingen yderligere oplysninger – tilføj noter, fotos eller steder via Rediger.
+lock_ticket	Ticket on the lock screen	Ticket auf dem Sperrbildschirm	Billet på låseskærmen
+lock_ticket_info	Tickets with a barcode stay as a notification with the code from the reminder until two hours after the start – show it without unlocking. Anyone with your phone can see the code on the lock screen.	Tickets mit Barcode bleiben ab der Erinnerung bis zwei Stunden nach Beginn als Benachrichtigung mit dem Code stehen – vorzeigen ohne Entsperren. Wer dein Handy in der Hand hat, sieht den Code auf dem Sperrbildschirm.	Billetter med stregkode bliver stående som notifikation med koden fra påmindelsen til to timer efter start – vis den uden at låse op. Alle, der har din telefon, kan se koden på låseskærmen.
+lock_pin	Show on lock screen	Auf Sperrbildschirm legen	Vis på låseskærmen
+lock_unpin	Remove from lock screen	Vom Sperrbildschirm nehmen	Fjern fra låseskærmen
+lock_hide	Hide	Ausblenden	Skjul
+lock_pinned_done	The card is now on the lock screen	Die Karte liegt jetzt auf dem Sperrbildschirm	Kortet ligger nu på låseskærmen
+inbox_title	Inbox folder	Eingangsordner	Indbakkemappe
+inbox_info	Put .pkpass files, PDF tickets or images with a barcode into the folder „%1$s“ in your Nextcloud (e.g. from your PC). OakPass imports them at the next sync and then deletes them there. Files that cannot be read end up in „Fehler“.	Lege .pkpass-Dateien, PDF-Tickets oder Bilder mit Barcode in den Ordner „%1$s“ deiner Nextcloud (z. B. vom PC aus). OakPass übernimmt sie beim nächsten Abgleich und löscht sie dort. Was sich nicht lesen lässt, landet in „Fehler“.	Læg .pkpass-filer, PDF-billetter eller billeder med stregkode i mappen „%1$s“ i din Nextcloud (f.eks. fra din pc). OakPass importerer dem ved næste synkronisering og sletter dem derefter. Filer, der ikke kan læses, havner i „Fehler“.
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil
@@ -262,3 +275,5 @@ pl_imported#one	%1$d ticket saved	%1$d Ticket gespeichert	%1$d billet gemt
 pl_imported#other	%1$d tickets saved	%1$d Tickets gespeichert	%1$d billetter gemt
 pl_updated#one	%1$d ticket updated	%1$d Ticket aktualisiert	%1$d billet opdateret
 pl_updated#other	%1$d tickets updated	%1$d Tickets aktualisiert	%1$d billetter opdateret
+pl_inbox#one	%1$d card taken from the inbox	%1$d Karte aus dem Eingang übernommen	%1$d kort hentet fra indbakken
+pl_inbox#other	%1$d cards taken from the inbox	%1$d Karten aus dem Eingang übernommen	%1$d kort hentet fra indbakken

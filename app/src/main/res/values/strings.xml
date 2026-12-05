@@ -256,6 +256,19 @@
     <string name="store_lookup_info">When you open OakPass in a shop, the matching card appears at the top. Your approximate position (to about 100 m) is sent to the OpenStreetMap service Overpass, nothing else. With „Show cards nearby“, the shops of your cards in the area (about 25 km) are also loaded for notifications.</string>
     <string name="color_from_logo">From the logo</string>
     <string name="color_other">Other colors</string>
+    <string name="flip_hint">Swipe sideways to turn the card</string>
+    <string name="flip_hint_back">Back side</string>
+    <string name="front_side">Front</string>
+    <string name="back_side">Back</string>
+    <string name="back_empty">No further details – add notes, photos or places via Edit.</string>
+    <string name="lock_ticket">Ticket on the lock screen</string>
+    <string name="lock_ticket_info">Tickets with a barcode stay as a notification with the code from the reminder until two hours after the start – show it without unlocking. Anyone with your phone can see the code on the lock screen.</string>
+    <string name="lock_pin">Show on lock screen</string>
+    <string name="lock_unpin">Remove from lock screen</string>
+    <string name="lock_hide">Hide</string>
+    <string name="lock_pinned_done">The card is now on the lock screen</string>
+    <string name="inbox_title">Inbox folder</string>
+    <string name="inbox_info">Put .pkpass files, PDF tickets or images with a barcode into the folder „%1$s“ in your Nextcloud (e.g. from your PC). OakPass imports them at the next sync and then deletes them there. Files that cannot be read end up in „Fehler“.</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
@@ -271,5 +284,9 @@
     <plurals name="pl_updated">
         <item quantity="one">%1$d ticket updated</item>
         <item quantity="other">%1$d tickets updated</item>
+    </plurals>
+    <plurals name="pl_inbox">
+        <item quantity="one">%1$d card taken from the inbox</item>
+        <item quantity="other">%1$d cards taken from the inbox</item>
     </plurals>
 </resources>

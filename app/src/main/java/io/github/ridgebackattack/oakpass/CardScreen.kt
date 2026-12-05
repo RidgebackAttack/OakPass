@@ -7,6 +7,23 @@ import android.content.Intent
 import android.nfc.NfcAdapter
 import android.view.WindowManager
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.FlipToBack
+import androidx.compose.material.icons.filled.FlipToFront
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.abs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +47,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -38,7 +56,6 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -106,6 +123,7 @@ fun CardScreen(nav: NavHostController, id: String) {
     var confirmDelete by remember { mutableStateOf(false) }
     var showPin by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
+    var flipped by rememberSaveable(id) { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(id) { prefs.recordUse(id) }
@@ -137,6 +155,22 @@ fun CardScreen(nav: NavHostController, id: String) {
                                 if (!Shortcuts.pin(ctx, card)) scope.launch { snackbar.showSnackbar(str(R.string.pin_unsupported)) }
                             },
                         )
+                        if (card.format != Barcodes.NONE && card.number.isNotEmpty()) {
+                            val pinned = LockTicket.isPinned(ctx, card.id)
+                            DropdownMenuItem(
+                                text = { Text(str(if (pinned) R.string.lock_unpin else R.string.lock_pin)) },
+                                leadingIcon = { Icon(Icons.Default.ScreenLockPortrait, null) },
+                                onClick = {
+                                    menu = false
+                                    if (pinned) LockTicket.unpin(ctx, card.id)
+                                    else if (!Notifications.allowed(ctx)) scope.launch { snackbar.showSnackbar(str(R.string.notif_blocked)) }
+                                    else {
+                                        LockTicket.pin(ctx, card)
+                                        scope.launch { snackbar.showSnackbar(str(R.string.lock_pinned_done)) }
+                                    }
+                                },
+                            )
+                        }
                         if (pass?.canUpdate == true) DropdownMenuItem(
                             text = { Text(str(R.string.update_pass)) }, leadingIcon = { Icon(Icons.Default.Refresh, null) },
                             onClick = {
@@ -174,92 +208,39 @@ fun CardScreen(nav: NavHostController, id: String) {
     ) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CardFront(card, pass) { fullscreen = true }
-            if (updating) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
-
-            // Fotos der Karte
-            val photos = listOfNotNull(card.front, card.back)
-            if (photos.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                photos.forEach { name ->
-                    val img = rememberFileImage(name, 900)
-                    if (img != null) Image(
-                        img, contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.weight(1f).aspectRatio(1.586f).clip(RoundedCornerShape(12.dp)).clickable { photo = name },
+            FlipCard(
+                flipped = flipped,
+                onFlip = { flipped = !flipped },
+                front = { CardFront(card, pass) { fullscreen = true } },
+                back = {
+                    CardBack(
+                        card, pass, showPin,
+                        onTogglePin = { showPin = !showPin },
+                        onCopy = { v -> copyText(ctx, v); scope.launch { snackbar.showSnackbar(str(R.string.copied)) } },
+                        onPhoto = { photo = it },
                     )
+                },
+            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(
+                    str(if (flipped) R.string.flip_hint_back else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { flipped = !flipped }) {
+                    Icon(if (flipped) Icons.Default.FlipToFront else Icons.Default.FlipToBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(str(if (flipped) R.string.front_side else R.string.back_side))
                 }
-                if (photos.size == 1) Spacer(Modifier.weight(1f))
             }
+            if (updating) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
 
             if (card.doc != null && FileStore.exists(ctx, card.doc)) {
                 OutlinedButton(onClick = { openFile(ctx, card.doc) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(str(R.string.open_original))
-                }
-            }
-
-            // Angaben (eigene Karte) bzw. Rückseite (Ticket)
-            val details = buildList {
-                if (card.number.isNotBlank() && Barcodes.printable(card.number)) add(str(R.string.card_number) to card.number)
-                if (card.balance.isNotBlank()) add(str(R.string.balance) to card.balance)
-                card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
-                card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
-                if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
-                if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
-            }
-            val back = pass?.back ?: emptyList()
-            if (details.isNotEmpty() || back.isNotEmpty() || card.notes.isNotBlank() || card.pin.isNotBlank()) {
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        details.forEach { (l, v) ->
-                            DetailRow(l, v, mono = l == str(R.string.card_number)) {
-                                copyText(ctx, v)
-                                scope.launch { snackbar.showSnackbar(str(R.string.copied)) }
-                            }
-                        }
-                        if (card.pin.isNotBlank()) {
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(str(R.string.pin), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(if (showPin) card.pin else "••••", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
-                                }
-                                IconButton(onClick = { showPin = !showPin }) {
-                                    Icon(if (showPin) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = str(R.string.pin_show))
-                                }
-                            }
-                        }
-                        if (card.notes.isNotBlank()) {
-                            Text(str(R.string.notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            LinkText(card.notes)
-                        }
-                        if (back.isNotEmpty() && (details.isNotEmpty() || card.notes.isNotBlank())) HorizontalDivider()
-                        back.forEach { f ->
-                            if (f.label.isNotBlank()) Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            LinkText(f.value)
-                        }
-                    }
-                }
-            }
-
-            if (card.places.isNotEmpty() || (pass?.locations?.isNotEmpty() == true)) {
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(str(R.string.places), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        (card.places.map { it.label.ifBlank { "%.5f, %.5f".format(it.lat, it.lon) } to (it.lat to it.lon) } +
-                            (pass?.locations ?: emptyList()).map { (it.text ?: "%.5f, %.5f".format(it.lat, it.lon)) to (it.lat to it.lon) })
-                            .forEach { (label, pos) ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { openMap(ctx, pos.first, pos.second, label) }.padding(vertical = 4.dp),
-                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(label, style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                    }
                 }
             }
 
@@ -281,6 +262,111 @@ fun CardScreen(nav: NavHostController, id: String) {
         onConfirm = { CardStore.delete(card.id); nav.popBackStack() },
         onDismiss = { confirmDelete = false },
     )
+}
+
+/** Karte mit Vorder- und Rückseite: zur Seite wischen oder Knopf dreht sie um. */
+@Composable
+private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable () -> Unit, back: @Composable () -> Unit) {
+    val rotation by animateFloatAsState(if (flipped) 180f else 0f, animationSpec = tween(450), label = "flip")
+    val density = LocalDensity.current.density
+    var drag by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxWidth()
+            .graphicsLayer { rotationY = rotation; cameraDistance = 14f * density }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = { if (abs(drag) > 60 * density) onFlip() },
+                ) { change, amount -> drag += amount; change.consume() }
+            },
+    ) {
+        if (rotation <= 90f) front()
+        else Box(Modifier.graphicsLayer { rotationY = 180f }) { back() }
+    }
+}
+
+/** Rückseite: Nummer, Guthaben, Gültigkeit, PIN, Notizen, Fotos, Orte und die Rückseite des Tickets. */
+@Composable
+private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () -> Unit, onCopy: (String) -> Unit, onPhoto: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val bg = Color(pass?.background ?: CardColors.of(card))
+    val fg = Color(pass?.foreground ?: CardColors.onColor(pass?.background ?: CardColors.of(card)))
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(2.dp, bg, shape),
+    ) {
+        Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(card.displayName, color = fg, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+            Icon(categoryIcon(card), contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val details = buildList {
+                if (card.number.isNotBlank() && Barcodes.printable(card.number)) add(str(R.string.card_number) to card.number)
+                if (card.balance.isNotBlank()) add(str(R.string.balance) to card.balance)
+                card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
+                card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
+                if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
+                if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
+            }
+            details.forEach { (l, v) -> DetailRow(l, v, mono = l == str(R.string.card_number)) { onCopy(v) } }
+            if (card.pin.isNotBlank()) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(str(R.string.pin), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (showPin) card.pin else "••••", style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                    }
+                    IconButton(onClick = onTogglePin) {
+                        Icon(if (showPin) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = str(R.string.pin_show))
+                    }
+                }
+            }
+            if (card.notes.isNotBlank()) {
+                Text(str(R.string.notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinkText(card.notes)
+            }
+            val photos = listOfNotNull(card.front, card.back)
+            if (photos.isNotEmpty()) {
+                Text(str(R.string.section_photos), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    photos.forEach { name ->
+                        val img = rememberFileImage(name, 900)
+                        if (img != null) Image(
+                            img, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.weight(1f).aspectRatio(1.586f).clip(RoundedCornerShape(12.dp)).clickable { onPhoto(name) },
+                        )
+                    }
+                    if (photos.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            val places = card.places.map { it.label.ifBlank { "%.5f, %.5f".format(it.lat, it.lon) } to (it.lat to it.lon) } +
+                (pass?.locations ?: emptyList()).map { (it.text ?: "%.5f, %.5f".format(it.lat, it.lon)) to (it.lat to it.lon) }
+            if (places.isNotEmpty()) {
+                Text(str(R.string.places), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                places.forEach { (label, pos) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { openMap(ctx, pos.first, pos.second, label) }.padding(vertical = 4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            val back = pass?.back ?: emptyList()
+            if (back.isNotEmpty()) {
+                if (details.isNotEmpty() || card.notes.isNotBlank() || photos.isNotEmpty() || places.isNotEmpty()) HorizontalDivider()
+                back.forEach { f ->
+                    if (f.label.isNotBlank()) Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LinkText(f.value)
+                }
+            }
+            if (details.isEmpty() && card.pin.isBlank() && card.notes.isBlank() && photos.isEmpty() && places.isEmpty() && back.isEmpty()) {
+                Text(str(R.string.back_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 /** Beim Vorzeigen: Bildschirm hell und an, kontaktloses Bezahlen gesperrt (je nach Einstellung). */

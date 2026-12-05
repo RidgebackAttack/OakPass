@@ -1,0 +1,1 @@
+Vend kortet: stryg til siden for at se bagsiden med nummer, noter, fotos, steder og billettens bagside. Billet på låseskærmen: omkring tidspunktet bliver stregkoden stående som notifikation; ethvert kort kan også lægges der manuelt. Indbakkemappe: .pkpass-filer, PDF-billetter og billeder i Nextcloud-mappen „Eingang“ hentes ved synkronisering.

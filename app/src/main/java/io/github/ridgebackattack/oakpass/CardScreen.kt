@@ -339,8 +339,8 @@ private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () 
                     if (photos.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            val places = card.places.map { it.label.ifBlank { "%.5f, %.5f".format(it.lat, it.lon) } to (it.lat to it.lon) } +
-                (pass?.locations ?: emptyList()).map { (it.text ?: "%.5f, %.5f".format(it.lat, it.lon)) to (it.lat to it.lon) }
+            val places = card.places.map { it.label.ifBlank { str(R.string.place_on_map) } to (it.lat to it.lon) } +
+                (pass?.locations ?: emptyList()).map { (it.text?.takeIf { t -> t.isNotBlank() } ?: str(R.string.place_on_map)) to (it.lat to it.lon) }
             if (places.isNotEmpty()) {
                 Text(str(R.string.places), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 places.forEach { (label, pos) ->
@@ -359,7 +359,7 @@ private fun CardBack(card: Card, pass: Pass?, showPin: Boolean, onTogglePin: () 
                 if (details.isNotEmpty() || card.notes.isNotBlank() || photos.isNotEmpty() || places.isNotEmpty()) HorizontalDivider()
                 back.forEach { f ->
                     if (f.label.isNotBlank()) Text(f.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LinkText(f.value)
+                    LinkText(f.html ?: f.value)
                 }
             }
             if (details.isEmpty() && card.pin.isBlank() && card.notes.isBlank() && photos.isEmpty() && places.isEmpty() && back.isEmpty()) {
@@ -425,25 +425,43 @@ private fun DetailRow(label: String, value: String, mono: Boolean, onCopy: () ->
 fun LinkText(text: String) {
     val color = MaterialTheme.colorScheme.primary
     val annotated = remember(text, color) {
+        val style = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
         val pattern = Regex("""(https?://[^\s<>"]+)|([\w.+-]+@[\w-]+\.[\w.-]+)|((?<![\w/.-])(?:\+|00|0)\d[\d /]{6,}\d(?![\w:-])(?!\.\d))""")
-        buildAnnotatedString {
+        // Schlichter Text: Adressen, Mails und Telefonnummern als Links
+        fun androidx.compose.ui.text.AnnotatedString.Builder.plain(t: String) {
             var last = 0
-            for (m in pattern.findAll(text)) {
-                append(text.substring(last, m.range.first))
+            for (m in pattern.findAll(t)) {
+                append(t.substring(last, m.range.first))
                 val v = m.value
                 val url = when {
                     m.groups[1] != null -> v
                     m.groups[2] != null -> "mailto:$v"
                     else -> "tel:" + v.filter { it.isDigit() || it == '+' }
                 }
-                withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline)))) { append(v) }
+                withLink(LinkAnnotation.Url(url, style)) { append(v) }
                 last = m.range.last + 1
             }
-            append(text.substring(last))
+            append(t.substring(last))
+        }
+        buildAnnotatedString {
+            // HTML-Links des Ausstellers (<a href="…">Text</a>) als echte Links, übriges HTML als Text
+            val anchor = Regex("""<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a\s*>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            var last = 0
+            for (m in anchor.findAll(text)) {
+                plain(PkPass.htmlSegment(text.substring(last, m.range.first)))
+                val href = m.groupValues[1].trim()
+                val label = PkPass.htmlToText(m.groupValues[2]).ifBlank { href.substringAfter(':') }
+                if (href.startsWith("http", true) || href.startsWith("tel:", true) || href.startsWith("mailto:", true)) {
+                    withLink(LinkAnnotation.Url(href, style)) { append(label) }
+                } else append(label)
+                last = m.range.last + 1
+            }
+            plain(PkPass.htmlSegment(text.substring(last)).trimEnd())
         }
     }
     Text(annotated, style = MaterialTheme.typography.bodyMedium)
 }
+
 
 fun openFile(ctx: Context, name: String) {
     val f = FileStore.file(ctx, name)

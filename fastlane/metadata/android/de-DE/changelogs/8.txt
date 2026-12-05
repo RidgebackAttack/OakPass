@@ -1,0 +1,1 @@
+Rückseite von Tickets: Links des Ausstellers (z. B. Telefonnummern und Webseiten beim ADAC) erscheinen als saubere Links statt als HTML-Text. Orte ohne Namen heißen „Auf der Karte zeigen“.

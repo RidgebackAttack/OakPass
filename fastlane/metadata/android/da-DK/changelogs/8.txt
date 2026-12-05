@@ -1,0 +1,1 @@
+Billetters bagside: udstederens links (f.eks. telefonnumre og hjemmesider) vises som rene links i stedet for HTML-tekst. Steder uden navn hedder „Vis på kortet“.

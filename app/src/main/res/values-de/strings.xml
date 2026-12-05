@@ -281,6 +281,7 @@
     <string name="browser_keep_qr">Stattdessen als QR-Code speichern</string>
     <string name="browser_google">Diese Seite bietet nur Google Wallet an – das kann OakPass nicht übernehmen.</string>
     <string name="browser_not_pass">Die geladene Datei ist keine Wallet-Karte.</string>
+    <string name="place_on_map">Auf der Karte zeigen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

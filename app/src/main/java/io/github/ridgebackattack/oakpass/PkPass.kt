@@ -31,6 +31,8 @@ class PassField(
     val alignment: String?,
     /** Rohwert (vor dem Formatieren), um Änderungen zu erkennen. */
     val raw: String,
+    /** Wert mit HTML-Links (<a href>), wenn der Aussteller welche mitschickt – für die Rückseite. */
+    val html: String? = null,
 )
 
 class PassLocation(val lat: Double, val lon: Double, val text: String?)
@@ -133,15 +135,19 @@ object PkPass {
 
         fun fields(name: String): List<PassField> = (body[name] as? JsonArray)?.mapNotNull { el ->
             val o = el as? JsonObject ?: return@mapNotNull null
-            val rawValue = o["attributedValue"]?.let { primitiveText(it) }?.let { stripTags(it) }
+            val rawValue = o["attributedValue"]?.let { primitiveText(it) }
                 ?: o["value"]?.let { primitiveText(it) } ?: return@mapNotNull null
+            // Manche Aussteller schicken HTML (auch als &lt;a href…&gt;) – Links behalten, Rest als Text
+            val text = decodeEntities(tr(rawValue) ?: rawValue)
+            val html = if (htmlTag.containsMatchIn(text)) text else null
             PassField(
                 key = o.str("key") ?: "",
-                label = tr(o.str("label")) ?: "",
-                value = formatValue(o, tr(rawValue) ?: rawValue, locale, zone),
+                label = decodeEntities(tr(o.str("label")) ?: ""),
+                value = formatValue(o, if (html != null) htmlToText(html) else text, locale, zone),
                 changeMessage = tr(o.str("changeMessage")),
                 alignment = o.str("textAlignment"),
                 raw = rawValue,
+                html = html,
             )
         } ?: emptyList()
 
@@ -200,7 +206,25 @@ object PkPass {
 
     private fun primitiveText(e: JsonElement): String? = (e as? JsonPrimitive)?.contentOrNull
 
-    private fun stripTags(s: String) = s.replace(Regex("<[^>]+>"), "")
+    private val htmlTag = Regex("""<\s*/?\s*(a|br|b|i|u|p|span|div|strong|em)\b[^>]*>""", RegexOption.IGNORE_CASE)
+
+    /** HTML-Zeichen wie &lt; &amp; &#228; in Text umwandeln. */
+    fun decodeEntities(s: String): String {
+        if (!s.contains('&')) return s
+        return s.replace(Regex("&#(\\d+);")) { m -> m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value }
+            .replace(Regex("&#[xX]([0-9a-fA-F]+);")) { m -> m.groupValues[1].toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value }
+            .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+            .replace("&#39;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+    }
+
+    /** HTML als schlichter Text: Zeilenumbrüche behalten, Tags entfernen. */
+    fun htmlToText(s: String): String = htmlSegment(s).trim()
+
+    /** Wie [htmlToText], aber ohne Leerzeichen am Rand abzuschneiden (für Textstücke zwischen Links). */
+    fun htmlSegment(s: String): String = s
+        .replace(Regex("<\\s*br\\s*/?\\s*>", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("</\\s*(p|div)\\s*>", RegexOption.IGNORE_CASE), "\n")
+        .replace(Regex("<[^>]+>"), "")
 
     fun pickLanguage(available: List<String>, locale: Locale): String? {
         if (available.isEmpty()) return null

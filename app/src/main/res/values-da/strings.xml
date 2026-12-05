@@ -281,6 +281,7 @@
     <string name="browser_keep_qr">Gem som QR-kode i stedet</string>
     <string name="browser_google">Denne side tilbyder kun Google Wallet – det kan OakPass ikke overtage.</string>
     <string name="browser_not_pass">Den hentede fil er ikke et wallet-kort.</string>
+    <string name="place_on_map">Vis på kortet</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

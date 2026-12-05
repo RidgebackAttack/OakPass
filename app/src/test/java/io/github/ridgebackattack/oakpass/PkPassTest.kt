@@ -39,7 +39,10 @@ class PkPassTest {
             ],
             "secondaryFields": [{"key": "dep", "label": "Abfahrt", "value": "2026-12-24T18:30:00+01:00", "dateStyle": "PKDateStyleNone", "timeStyle": "PKDateStyleShort"}],
             "auxiliaryFields": [{"key": "price", "label": "Preis", "value": 49.9, "currencyCode": "EUR"}],
-            "backFields": [{"key": "info", "label": "Info", "value": "Siehe https://example.org"}]
+            "backFields": [
+              {"key": "info", "label": "Info", "value": "Siehe https://example.org"},
+              {"key": "help", "label": "Hilfe", "value": "Panne: <a href=\"tel:+498920204000\">089 20 20 40 00</a><br>Mehr: &lt;a href=&quot;https://example.org/x&quot;&gt;Hier&lt;/a&gt;"}
+            ]
           }
         }
     """.trimIndent()
@@ -86,6 +89,15 @@ class PkPassTest {
         assertEquals(1, p.locations.size)
         assertEquals(3, p.images["logo"]?.size)
         assertEquals(Categories.TRAVEL, p.category)
+    }
+
+    @Test
+    fun keepsLinksFromHtml() {
+        val p = PkPass.parse(sample(), Locale.GERMAN)
+        val help = p.back.first { it.key == "help" }
+        assertEquals("Panne: 089 20 20 40 00\nMehr: Hier", help.value)
+        assertTrue(help.html!!.contains("<a href=\"https://example.org/x\">"))
+        assertNull(p.back.first { it.key == "info" }.html)
     }
 
     @Test

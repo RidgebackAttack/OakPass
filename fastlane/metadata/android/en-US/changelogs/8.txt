@@ -1,0 +1,1 @@
+Ticket backs: issuer links (e.g. phone numbers and web pages) appear as clean links instead of HTML text. Places without a name read „Show on map“.

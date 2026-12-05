@@ -279,6 +279,7 @@ browser_info	Follow the steps on the page (e.g. „continue“ or sign in). As s
 browser_keep_qr	Save as QR code instead	Stattdessen als QR-Code speichern	Gem som QR-kode i stedet
 browser_google	This page only offers Google Wallet – OakPass cannot take that over.	Diese Seite bietet nur Google Wallet an – das kann OakPass nicht übernehmen.	Denne side tilbyder kun Google Wallet – det kan OakPass ikke overtage.
 browser_not_pass	The downloaded file is not a wallet card.	Die geladene Datei ist keine Wallet-Karte.	Den hentede fil er ikke et wallet-kort.
+place_on_map	Show on map	Auf der Karte zeigen	Vis på kortet
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

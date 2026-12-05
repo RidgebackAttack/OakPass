@@ -357,6 +357,13 @@
     <string name="share_pkpass_own">Wallet-Pass (.pkpass, Test)</string>
     <string name="share_pkpass_own_info">Ohne Apple-Signatur: Apple Wallet lehnt ab, andere Apps vielleicht nicht</string>
     <string name="share_text">Nummer als Text</string>
+    <string name="share_this">Dieses Ticket</string>
+    <string name="share_all">Alle %1$d</string>
+    <string name="share_all_pdf_info">Eine Datei: Angaben, Codes und Originalseite für jedes Ticket</string>
+    <string name="share_images">Als Bilder</string>
+    <string name="share_all_pkpass_files">Eine Datei je Ticket – Google Wallet fügt sie einzeln hinzu</string>
+    <string name="share_pkpasses">Alle in einer Pass-Datei (.pkpasses)</string>
+    <string name="share_pkpasses_info">Apples Sammelformat; nicht jede App öffnet es</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

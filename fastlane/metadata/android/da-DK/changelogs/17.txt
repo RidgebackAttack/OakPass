@@ -1,0 +1,2 @@
+• Del en hel stak: vælg "Alle" i delemenuen – som én PDF, som billeder, som én pkpass pr. billet eller som én .pkpasses-fil.
+• Egne pkpass-billetter i en stak er markeret som hørende sammen.

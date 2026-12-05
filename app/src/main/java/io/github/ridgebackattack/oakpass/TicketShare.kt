@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,15 +118,75 @@ object TicketShare {
 
     /** Fertige Datei über das Teilen-Menü von Android weitergeben (auf dem Hauptthread aufrufen). */
     fun send(ctx: Context, export: Export) {
-        val (file, mime) = export
-        val intent = Intent(Intent.ACTION_SEND).setType(mime)
-            .putExtra(Intent.EXTRA_STREAM, FileStore.uri(ctx, file))
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val uris = export.files.map { FileStore.uri(ctx, it) }
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }
+        intent.setType(export.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Leserechte für alle Dateien weiterreichen
+        val clip = android.content.ClipData.newRawUri(null, uris[0])
+        uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
+        intent.clipData = clip
         ctx.startActivity(Intent.createChooser(intent, str(R.string.share)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    /** Datei zum Weitergeben mit ihrem Typ. */
-    data class Export(val file: File, val mime: String)
+    /** Datei(en) zum Weitergeben mit ihrem Typ. */
+    data class Export(val files: List<File>, val mime: String) {
+        constructor(file: File, mime: String) : this(listOf(file), mime)
+    }
+
+    /** Mehrere Einzel-Exporte zu einem zusammenfassen (z. B. alle Tickets eines Stapels). */
+    private fun many(list: List<Export>): Export? =
+        if (list.isEmpty()) null else Export(list.flatMap { it.files }, list.first().mime)
+
+    /** Stapelname ohne „Ticket n“ für gemeinsame Dateien. */
+    private fun stackFileName(card: Card, ext: String): String =
+        card.displayName.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().ifBlank { "OakPass" } + " (alle).$ext"
+
+    fun allOriginalPasses(ctx: Context, members: List<Card>): Export? = many(members.mapNotNull { originalPass(ctx, it, members) })
+
+    fun allImages(ctx: Context, members: List<Card>): Export? = many(members.map { image(ctx, it, members) })
+
+    fun allOwnPasses(ctx: Context, members: List<Card>): Export? = many(members.mapNotNull { ownPass(ctx, it, members) })
+
+    /** Alle Tickets in einer .pkpasses-Datei (Apples Sammelformat: ZIP mit den einzelnen .pkpass). */
+    fun ownPassBundle(ctx: Context, card: Card, members: List<Card>): Export? {
+        val singles = members.mapNotNull { m ->
+            if (m.pass != null) originalPass(ctx, m, members) else ownPass(ctx, m, members)
+        }.flatMap { it.files }
+        if (singles.isEmpty()) return null
+        val f = File(exportDir(ctx), stackFileName(card, "pkpasses"))
+        ZipOutputStream(f.outputStream()).use { zip ->
+            singles.forEachIndexed { i, file ->
+                zip.putNextEntry(ZipEntry("ticket${i + 1}.pkpass")); zip.write(file.readBytes()); zip.closeEntry()
+            }
+        }
+        return Export(f, "application/vnd.apple.pkpasses")
+    }
+
+    /** Alle Tickets in einem PDF: je Ticket die Angaben-Seite und die Originalseite. */
+    fun allPdf(ctx: Context, card: Card, members: List<Card>): Export {
+        val doc = PdfDocument()
+        var n = 1
+        return try {
+            for (m in members) {
+                val info = sheet(ctx, m, members, 1240)
+                addImagePage(doc, info, 595, 842, n++)
+                info.recycle()
+                originalPage(ctx, m, members)?.let { page ->
+                    addImagePage(doc, page, 595, 842, n++)
+                    page.recycle()
+                }
+            }
+            val f = File(exportDir(ctx), stackFileName(card, "pdf"))
+            f.outputStream().use { doc.writeTo(it) }
+            Export(f, "application/pdf")
+        } finally {
+            doc.close()
+        }
+    }
 
     /** Originale pkpass-Datei des Herausgebers (Signatur bleibt gültig). */
     fun originalPass(ctx: Context, card: Card, members: List<Card>): Export? {
@@ -317,6 +380,8 @@ object TicketShare {
 
     fun canExportPass(card: Card) = card.pass == null && passCode(card) != null
 
+    fun canExportAllPasses(members: List<Card>) = members.any { canExportPass(it) }
+
     /** Eigene pkpass-Datei bauen: pass.json, Bilder, manifest.json – ohne Signatur (die kann nur Apple vergeben). */
     fun ownPass(ctx: Context, card: Card, members: List<Card>): Export? {
         val code = passCode(card) ?: return null
@@ -366,6 +431,8 @@ object TicketShare {
             put("teamIdentifier", "OAKPASS")
             put("organizationName", card.issuer.ifBlank { card.displayName })
             put("description", card.displayName)
+            // Tickets eines Stapels gehören zusammen (Wallet-Apps zeigen sie gruppiert)
+            if (members.size > 1 && card.stack.isNotBlank()) put("groupingIdentifier", card.stack)
             put("logoText", card.displayName)
             put("backgroundColor", rgb(bg))
             put("foregroundColor", rgb(fg))
@@ -422,6 +489,7 @@ fun ShareSheet(card: Card, members: List<Card>, onDismiss: () -> Unit) {
             else MainActivity.messages.value = str(R.string.share_failed)
         }
     }
+    var all by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             val index = members.indexOfFirst { it.id == card.id }
@@ -430,6 +498,39 @@ fun ShareSheet(card: Card, members: List<Card>, onDismiss: () -> Unit) {
                 supportingContent = { Text(if (members.size > 1 && index >= 0) card.displayName + " · " + memberTitle(members, index) else card.displayName) },
             )
             HorizontalDivider()
+            if (members.size > 1) {
+                androidx.compose.foundation.layout.Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.FilterChip(
+                        selected = !all, onClick = { all = false },
+                        label = { Text(if (index >= 0) memberName(members, index) else str(R.string.share_this)) },
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = all, onClick = { all = true },
+                        label = { Text(str(R.string.share_all, members.size)) },
+                    )
+                }
+            }
+            if (all) {
+                ShareOption(Icons.Default.PictureAsPdf, str(R.string.share_pdf), str(R.string.share_all_pdf_info)) {
+                    run { TicketShare.allPdf(it, card, members) }
+                }
+                ShareOption(Icons.Default.Image, str(R.string.share_images), str(R.string.share_image_info)) {
+                    run { TicketShare.allImages(it, members) }
+                }
+                if (members.any { it.pass != null }) ShareOption(Icons.Default.ConfirmationNumber, str(R.string.share_pkpass_original), str(R.string.share_all_pkpass_files)) {
+                    run { TicketShare.allOriginalPasses(it, members) }
+                }
+                if (TicketShare.canExportAllPasses(members)) ShareOption(Icons.Default.Science, str(R.string.share_pkpass_own), str(R.string.share_all_pkpass_files)) {
+                    run { TicketShare.allOwnPasses(it, members) }
+                }
+                if (TicketShare.canExportAllPasses(members) || members.any { it.pass != null }) ShareOption(Icons.Default.Inventory2, str(R.string.share_pkpasses), str(R.string.share_pkpasses_info)) {
+                    run { TicketShare.ownPassBundle(it, card, members) }
+                }
+                return@Column
+            }
             ShareOption(Icons.Default.PictureAsPdf, str(R.string.share_pdf), str(if (card.doc?.endsWith(".pdf") == true) R.string.share_pdf_info_original else R.string.share_pdf_info)) {
                 run { TicketShare.pdf(it, card, members) }
             }

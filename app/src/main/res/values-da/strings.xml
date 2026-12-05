@@ -357,6 +357,13 @@
     <string name="share_pkpass_own">Wallet-pas (.pkpass, test)</string>
     <string name="share_pkpass_own_info">Uden Apple-signatur: Apple Wallet afviser det, andre apps måske ikke</string>
     <string name="share_text">Nummer som tekst</string>
+    <string name="share_this">Denne billet</string>
+    <string name="share_all">Alle %1$d</string>
+    <string name="share_all_pdf_info">Én fil: oplysninger, koder og originalside for hver billet</string>
+    <string name="share_images">Som billeder</string>
+    <string name="share_all_pkpass_files">Én fil pr. billet – Google Wallet tilføjer dem enkeltvis</string>
+    <string name="share_pkpasses">Alle i én pas-fil (.pkpasses)</string>
+    <string name="share_pkpasses_info">Apples samleformat; ikke alle apps åbner det</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

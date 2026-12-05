@@ -1,0 +1,2 @@
+• Share a whole stack: pick "All" in the share menu – as one PDF, as images, as one pkpass per ticket or as one .pkpasses file.
+• Own pkpass tickets of a stack are marked as belonging together.

@@ -355,6 +355,13 @@ share_pkpass_original_info	Signed by the issuer – opens in Apple Wallet and Go
 share_pkpass_own	Wallet pass (.pkpass, test)	Wallet-Pass (.pkpass, Test)	Wallet-pas (.pkpass, test)
 share_pkpass_own_info	Without Apple signature: Apple Wallet refuses it; other apps may accept it	Ohne Apple-Signatur: Apple Wallet lehnt ab, andere Apps vielleicht nicht	Uden Apple-signatur: Apple Wallet afviser det, andre apps måske ikke
 share_text	Number as text	Nummer als Text	Nummer som tekst
+share_this	This ticket	Dieses Ticket	Denne billet
+share_all	All %1$d	Alle %1$d	Alle %1$d
+share_all_pdf_info	One file: details, codes and original page for every ticket	Eine Datei: Angaben, Codes und Originalseite für jedes Ticket	Én fil: oplysninger, koder og originalside for hver billet
+share_images	As images	Als Bilder	Som billeder
+share_all_pkpass_files	One file per ticket – Google Wallet adds them one by one	Eine Datei je Ticket – Google Wallet fügt sie einzeln hinzu	Én fil pr. billet – Google Wallet tilføjer dem enkeltvis
+share_pkpasses	All in one pass file (.pkpasses)	Alle in einer Pass-Datei (.pkpasses)	Alle i én pas-fil (.pkpasses)
+share_pkpasses_info	Apple's bundle format; not every app opens it	Apples Sammelformat; nicht jede App öffnet es	Apples samleformat; ikke alle apps åbner det
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

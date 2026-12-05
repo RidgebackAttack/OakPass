@@ -67,6 +67,11 @@ data class Card(
     val seat: String = "",
     /** Weitere Codes vom selben Ticket: gleiche Nummer in anderer Form (z. B. Strichcode) oder Ausweichcodes. */
     val alts: List<AltCode> = emptyList(),
+    /** Veranstaltungsort (z. B. „Stage Theater des Westens“) und Anschrift. */
+    val venue: String = "",
+    val venueAddress: String = "",
+    /** Seite im angehängten PDF, zu der dieses Ticket gehört (0-basiert, -1 = unbekannt). */
+    val docPage: Int = -1,
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {
@@ -81,6 +86,10 @@ data class Card(
 data class Place(val lat: Double, val lon: Double, val label: String = "")
 
 /** Eintrag im Guthaben-Verlauf: neuer Stand und die Änderung (z. B. „−12,50“). */
+/** Ort als eine Zeile, z. B. für Kalender und Karten-App. */
+val Card.venueLine: String
+    get() = listOf(venue, venueAddress).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+
 /** Zusätzlicher Code einer Karte. */
 @Serializable
 data class AltCode(val number: String, val format: String, val encoding: String = "")

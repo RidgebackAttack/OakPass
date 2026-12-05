@@ -127,4 +127,15 @@ class TicketImportTest {
         assertEquals(at(2027, 1, 9, 19, 30), TicketText.eventTime("Einlass 19.30 Uhr am 09.01.2027", now))
         assertEquals(at(2027, 2, 2), TicketText.eventTime("Gültig am 02.02.27", now))
     }
+
+    @Test
+    fun venueFromTicketText() {
+        assertEquals("Stage Theater des Westens" to "Kantstraße 12, 10623 Berlin", TicketText.venue(eventimText))
+        // Nur die Anschrift des Veranstalters (Firma) ist kein Veranstaltungsort
+        assertEquals(null, TicketText.venue("Stage Entertainment Produktionsges. mbH\nKehrwieder 6\n20457 Hamburg\nVeranstalter:"))
+        assertEquals(
+            "Tivoli Koncertsal" to "Vesterbrogade 3, 1620 København V",
+            TicketText.venue("Tivoli Koncertsal\nVesterbrogade 3\n1620 København V"),
+        )
+    }
 }

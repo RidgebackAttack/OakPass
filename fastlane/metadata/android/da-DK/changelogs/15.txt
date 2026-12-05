@@ -1,0 +1,3 @@
+• Spillested med adresse: hentes fra PDF-billetter (Android 15+) og wallet-pas; tryk for at åbne kortappen.
+• "Føj til kalender": begivenhed med sted og pladser i kalenderappen.
+• Del en enkelt billet: som PDF (med original billetside), som billede, som originalt pkpass eller som eget pkpass (test, uden Apple-signatur).

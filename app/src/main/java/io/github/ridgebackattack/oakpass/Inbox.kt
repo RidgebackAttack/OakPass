@@ -59,6 +59,7 @@ object Inbox {
                     Card(
                         name = d.name.ifBlank { title }, number = d.number, format = d.format, encoding = d.encoding,
                         category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts, eventAt = d.eventAt,
+                        venue = d.venue, venueAddress = d.venueAddress, docPage = d.docPage,
                     ),
                     d.extras,
                 )

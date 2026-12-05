@@ -131,4 +131,31 @@ object TicketText {
         val coming = candidates.filter { (at, timed) -> (if (timed) at else at + 24 * 3600_000L - 1) > now }
         return (coming.filter { it.second }.ifEmpty { coming }).minOfOrNull { it.first }
     }
+
+    // --- Veranstaltungsort -----------------------------------------------------------------------
+
+    private val postcodeLine = Regex("""^(?:[A-Z]{1,2}-)?\d{4,5}\s+\p{L}[\p{L} .\-/()]{1,40}$""")
+    private val streetLine = Regex("""^\p{L}[\p{L} .'\-]{1,50}\s\d{1,4}\s?[a-zA-Z]?(?:\s?[-–]\s?\d{1,4}[a-zA-Z]?)?(?:,.*)?$""")
+    private val company = Regex("""(?i)(\bgmbh\b|\bmbh\b|\bag\b|\bkg\b|\be\.\s?v\.|\bltd\b|\binc\b|\baps\b|\ba/s\b|\bug\b|produktionsges|gesellschaft)""")
+    private val notVenue = Regex("""(?i)veranstalter|organi[sz]er|arrangør|rechnung|invoice|kunde|customer|käufer|buyer|besteller|lieferadresse""")
+
+    /**
+     * Veranstaltungsort aus dem Text: Name, darunter Straße mit Hausnummer, darunter Postleitzahl und Ort.
+     * Firmenanschriften (GmbH …) und Blöcke beim Wort „Veranstalter“ oder „Kunde“ werden übersprungen.
+     */
+    fun venue(text: String): Pair<String, String>? {
+        val lines = text.split(Regex("""[\r\n]+""")).map { it.trim().replace(Regex("""\s+"""), " ") }.filter { it.isNotEmpty() }
+        for (i in 2 until lines.size) {
+            if (!postcodeLine.matches(lines[i])) continue
+            val street = lines[i - 1]
+            val name = lines[i - 2]
+            if (!streetLine.matches(street)) continue
+            if (name.length !in 3..60 || !name.any { it.isLetter() } || name.endsWith(":")) continue
+            if (listOf(name, street, lines[i]).any { company.containsMatchIn(it) }) continue
+            val around = listOfNotNull(lines.getOrNull(i - 3), lines.getOrNull(i + 1), name)
+            if (around.any { notVenue.containsMatchIn(it) }) continue
+            return name to "$street, ${lines[i]}"
+        }
+        return null
+    }
 }

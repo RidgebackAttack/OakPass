@@ -1,0 +1,3 @@
+• Veranstaltungsort mit Anschrift: aus PDF-Tickets (ab Android 15) und Wallet-Pässen übernommen, antippen öffnet die Karten-App.
+• „In Kalender eintragen“: Termin mit Ort und Sitzplätzen in die Kalender-App übernehmen.
+• Einzelnes Ticket teilen: als PDF (mit Original-Ticketseite), als Bild, als Original-pkpass oder als eigener pkpass (Test, ohne Apple-Signatur).

@@ -1,0 +1,3 @@
+• Venue with address: taken from PDF tickets (Android 15+) and wallet passes; tap to open your maps app.
+• "Add to calendar": event with venue and seats in your calendar app.
+• Share a single ticket: as PDF (with original ticket page), as image, as original pkpass or as own pkpass (test, no Apple signature).

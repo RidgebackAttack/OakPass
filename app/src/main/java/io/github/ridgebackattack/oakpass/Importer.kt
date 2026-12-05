@@ -25,6 +25,11 @@ data class Draft(
     val front: String? = null,
     /** Termin (aus dem PDF-Text, ab Android 15). */
     val eventAt: Long? = null,
+    /** Veranstaltungsort und Anschrift (aus dem PDF-Text, ab Android 15). */
+    val venue: String = "",
+    val venueAddress: String = "",
+    /** Seite des ersten Tickets im PDF. */
+    val docPage: Int = -1,
     /** Sitzplatz des ersten Tickets (aus dem PDF-Text, ab Android 15). */
     val seat: String = "",
     /** Weitere Codes des ersten Tickets (gleiche Nummer als Strichcode, Ausweichcodes). */
@@ -35,7 +40,7 @@ data class Draft(
 )
 
 /** Ein Ticket-Code mit Sitzplatz (falls bekannt) und weiteren Codes desselben Tickets. */
-data class TicketCode(val scan: Barcodes.Scan, val seat: String = "", val alts: List<AltCode> = emptyList())
+data class TicketCode(val scan: Barcodes.Scan, val seat: String = "", val alts: List<AltCode> = emptyList(), val page: Int = -1)
 
 fun Barcodes.Scan.toAlt() = AltCode(text, format, encoding)
 
@@ -137,7 +142,20 @@ object Importer {
             expiresAt = p.expirationDate,
             // Apple-Gruppierung (z. B. Hin- und Rückfahrt, mehrere Plätze) als Stapel
             stack = p.grouping?.takeIf { it.isNotBlank() }?.let { "pk:${p.passType}:$it" } ?: c.stack,
-        )
+        ).let { card ->
+            if (card.venue.isNotBlank() || p.style == "boardingPass") card
+            else passVenue(p)?.let { (name, address) -> card.copy(venue = name, venueAddress = address) } ?: card
+        }
+    }
+
+    private val venueLabel = Regex("""(?i)\b(venue|location|veranstaltungsort|spielstätte|spielort|ort|sted|spillested|lieu|address|adresse)\b""")
+
+    /** Ort aus einem Feld des Passes („Venue“, „Ort“, „Spielstätte“ …): erste Zeile Name, Rest Anschrift. */
+    internal fun passVenue(p: Pass): Pair<String, String>? {
+        val f = p.allFields.firstOrNull { f -> f.value.isNotBlank() && (venueLabel.containsMatchIn(f.label) || venueLabel.containsMatchIn(f.key)) }
+            ?: return null
+        val parts = f.value.split(Regex("""\s*[\r\n]+\s*""")).filter { it.isNotBlank() }
+        return parts.first().take(80) to parts.drop(1).joinToString(", ").take(160)
     }
 
     /** Karte speichern und weitere Codes derselben Quelle als Stapel dazulegen (gleiche Angaben, anderer Code), in Seitenreihenfolge. */
@@ -150,7 +168,8 @@ object Importer {
             CardStore.save(
                 card.copy(
                     id = java.util.UUID.randomUUID().toString(), stack = stack, number = e.scan.text, format = e.scan.format,
-                    encoding = e.scan.encoding, altText = "", seat = e.seat, alts = e.alts, createdAt = base + i + 1, order = 0,
+                    encoding = e.scan.encoding, altText = "", seat = e.seat, alts = e.alts, docPage = e.page,
+                    createdAt = base + i + 1, order = 0,
                 )
             )
         }
@@ -206,7 +225,7 @@ object Importer {
                             val codes = Barcodes.decodePage(bmp)
                             bmp.recycle()
                             // Sitzplatz nur, wenn die Seite eindeutig ein Ticket ist
-                            codes.forEach { tickets += TicketCode(it.main, if (codes.size == 1) seat else "", it.alts.map { a -> a.toAlt() }) }
+                            codes.forEach { tickets += TicketCode(it.main, if (codes.size == 1) seat else "", it.alts.map { a -> a.toAlt() }, i) }
                         }
                     }
                 }
@@ -216,6 +235,7 @@ object Importer {
             progress.value = null
         }
         val distinct = tickets.distinctBy { it.scan.text }
+        val place = runCatching { TicketText.venue(firstText) }.getOrNull()
         val first = distinct.firstOrNull()
         return Outcome.NeedsForm(
             Draft(
@@ -223,6 +243,9 @@ object Importer {
                 // Titel und Termin aus dem Text der ersten Seite (ab Android 15)
                 name = runCatching { TicketText.title(firstText) }.getOrNull() ?: "",
                 eventAt = runCatching { TicketText.eventTime(firstText, now()) }.getOrNull(),
+                venue = place?.first ?: "",
+                venueAddress = place?.second ?: "",
+                docPage = first?.page ?: -1,
                 format = first?.scan?.format ?: Barcodes.NONE,
                 encoding = first?.scan?.encoding ?: "",
                 category = Categories.TICKET,

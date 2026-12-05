@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Place
@@ -129,6 +130,7 @@ fun CardScreen(nav: NavHostController, id: String) {
     var photo by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmDeleteStack by remember { mutableStateOf(false) }
+    var shareSheet by remember { mutableStateOf(false) }
     var showPin by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     var flipped by rememberSaveable(id) { mutableStateOf(false) }
@@ -167,7 +169,11 @@ fun CardScreen(nav: NavHostController, id: String) {
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
                             text = { Text(str(R.string.share)) }, leadingIcon = { Icon(Icons.Default.Share, null) },
-                            onClick = { menu = false; share(ctx, card) },
+                            onClick = { menu = false; shareSheet = true },
+                        )
+                        if (card.eventAt != null) DropdownMenuItem(
+                            text = { Text(str(R.string.calendar_add)) }, leadingIcon = { Icon(Icons.Default.Event, null) },
+                            onClick = { menu = false; TicketShare.addToCalendar(ctx, card, members) },
                         )
                         DropdownMenuItem(
                             text = { Text(str(R.string.pin_home)) }, leadingIcon = { Icon(Icons.Default.AddToHomeScreen, null) },
@@ -332,6 +338,7 @@ fun CardScreen(nav: NavHostController, id: String) {
         CardStore.save(card.copy(balance = balance, balanceLog = (listOf(BalanceEntry(now(), balance, change)) + card.balanceLog).take(50)))
     }
     photo?.let { PhotoFullscreen(it) { photo = null } }
+    if (shareSheet) ShareSheet(card, members) { shareSheet = false }
     if (confirmDeleteStack) ConfirmDialog(
         str(R.string.stack_delete), plural(R.plurals.pl_stack_delete_text, members.size), str(R.string.delete),
         onConfirm = { CardStore.deleteMany(CardStore.stackMembers(card).map { it.id }) },
@@ -438,6 +445,22 @@ private fun CardBack(
                         )
                     }
                     if (photos.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            if (card.venueLine.isNotBlank()) {
+                Text(str(R.string.venue), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().clickable { TicketShare.openVenue(ctx, card) }.padding(vertical = 4.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        if (card.venue.isNotBlank()) Text(card.venue, style = MaterialTheme.typography.bodyMedium)
+                        if (card.venueAddress.isNotBlank()) Text(
+                            card.venueAddress, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             val places = card.places.map { it.label.ifBlank { str(R.string.place_on_map) } to (it.lat to it.lon) } +

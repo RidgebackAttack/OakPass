@@ -98,6 +98,7 @@ fun EditScreen(nav: NavHostController, id: String) {
                 Card(
                     name = d.name, number = d.number, format = d.format, encoding = d.encoding,
                     category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts, eventAt = d.eventAt,
+                        venue = d.venue, venueAddress = d.venueAddress, docPage = d.docPage,
                 )
             } ?: Card()
         )
@@ -264,6 +265,16 @@ fun EditScreen(nav: NavHostController, id: String) {
                 OutlinedTextField(
                     c.seat, { c = c.copy(seat = it) }, label = { Text(str(R.string.seat)) },
                     supportingText = { Text(str(R.string.seat_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (Categories.isTicket(c.category) || c.venue.isNotBlank() || c.venueAddress.isNotBlank()) {
+                OutlinedTextField(
+                    c.venue, { c = c.copy(venue = it) }, label = { Text(str(R.string.venue)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    c.venueAddress, { c = c.copy(venueAddress = it) }, label = { Text(str(R.string.venue_address)) },
+                    supportingText = { Text(str(R.string.venue_address_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

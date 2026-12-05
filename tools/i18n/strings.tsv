@@ -336,6 +336,25 @@ open	Open	Öffnen	Åbn
 fav_add	Add to favourites	Zu Favoriten	Tilføj til favoritter
 fav_remove	Remove from favourites	Aus Favoriten entfernen	Fjern fra favoritter
 stack_dissolve	Split stack	Stapel auflösen	Opløs stak
+venue	Venue	Veranstaltungsort	Spillested
+venue_address	Address	Anschrift	Adresse
+venue_address_hint	e.g. Kantstraße 12, 10623 Berlin	z. B. Kantstraße 12, 10623 Berlin	f.eks. Vesterbrogade 3, 1620 København V
+calendar_add	Add to calendar	In Kalender eintragen	Føj til kalender
+calendar_in_oakpass	Tickets are in OakPass.	Tickets liegen in OakPass.	Billetterne ligger i OakPass.
+no_calendar	No calendar app found	Keine Kalender-App gefunden	Ingen kalenderapp fundet
+ticket_label	Ticket	Ticket	Billet
+share_footer	Shared from OakPass	Geteilt aus OakPass	Delt fra OakPass
+share_failed	Could not create the file	Datei konnte nicht erstellt werden	Filen kunne ikke oprettes
+share_pdf	As PDF	Als PDF	Som PDF
+share_pdf_info	All details and codes on one page	Alle Angaben und Codes auf einer Seite	Alle oplysninger og koder på én side
+share_pdf_info_original	All details and codes, plus the original ticket page	Alle Angaben und Codes, dazu die Original-Ticketseite	Alle oplysninger og koder samt den originale billetside
+share_image	As image	Als Bild	Som billede
+share_image_info	All details and codes, e.g. for messengers	Alle Angaben und Codes, z. B. für Messenger	Alle oplysninger og koder, f.eks. til beskeder
+share_pkpass_original	Original wallet pass (.pkpass)	Original-Wallet-Pass (.pkpass)	Originalt wallet-pas (.pkpass)
+share_pkpass_original_info	Signed by the issuer – opens in Apple Wallet and Google Wallet	Vom Herausgeber signiert – öffnet in Apple Wallet und Google Wallet	Signeret af udstederen – åbner i Apple Wallet og Google Wallet
+share_pkpass_own	Wallet pass (.pkpass, test)	Wallet-Pass (.pkpass, Test)	Wallet-pas (.pkpass, test)
+share_pkpass_own_info	Without Apple signature: Apple Wallet refuses it; other apps may accept it	Ohne Apple-Signatur: Apple Wallet lehnt ab, andere Apps vielleicht nicht	Uden Apple-signatur: Apple Wallet afviser det, andre apps måske ikke
+share_text	Number as text	Nummer als Text	Nummer som tekst
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

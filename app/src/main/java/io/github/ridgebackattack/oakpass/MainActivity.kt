@@ -59,6 +59,7 @@ import kotlinx.coroutines.withContext
 sealed class Incoming {
     data class OpenCard(val id: String) : Incoming()
     data class Import(val uris: List<Uri>, val mime: String?) : Incoming()
+    data class Link(val url: String) : Incoming()
 }
 
 class MainActivity : FragmentActivity() {
@@ -121,6 +122,10 @@ class MainActivity : FragmentActivity() {
     private fun readIntent(i: Intent?) {
         i ?: return
         i.getStringExtra(EXTRA_CARD)?.let { incoming.value = Incoming.OpenCard(it); return }
+        // Geteilter Text mit Link (z. B. „Zur Wallet hinzufügen“-Link aus Mail oder Browser)
+        if (i.action == Intent.ACTION_SEND && i.type?.startsWith("text/") == true) {
+            i.getStringExtra(Intent.EXTRA_TEXT)?.let { WalletLinks.extractUrl(it) }?.let { incoming.value = Incoming.Link(it); return }
+        }
         val uris = when (i.action) {
             Intent.ACTION_VIEW -> listOfNotNull(i.data)
             Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java))
@@ -180,6 +185,10 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
                 handleImport(ctx, nav, p.uris, p.mime)
                 incoming.value = null
             }
+            is Incoming.Link -> {
+                incoming.value = null
+                handleLink(ctx, nav, p.url)
+            }
             null -> {}
         }
     }
@@ -236,5 +245,27 @@ suspend fun handleImport(ctx: android.content.Context, nav: NavHostController, u
             }
             error != null -> MainActivity.messages.value = error
         }
+    }
+}
+
+/** Link abrufen (als iPhone) und das Ergebnis wie einen Datei-Import behandeln. */
+suspend fun handleLink(ctx: android.content.Context, nav: NavHostController, url: String) {
+    withContext(Dispatchers.Main) { MainActivity.messages.value = str(R.string.link_loading) }
+    val r = WalletLinks.load(ctx, url)
+    withContext(Dispatchers.Main) { showOutcome(nav, r) }
+}
+
+fun showOutcome(nav: NavHostController, r: Importer.Outcome) {
+    when (r) {
+        is Importer.Outcome.Saved -> {
+            MainActivity.messages.value = if (r.ids.size > 1) plural(R.plurals.pl_imported, r.ids.size)
+            else str(if (r.updated > 0) R.string.import_updated else R.string.import_saved)
+            if (r.ids.size == 1) nav.navigate("card/${r.ids.first()}")
+        }
+        is Importer.Outcome.NeedsForm -> {
+            Drafts.pending = r.draft
+            nav.navigate("edit/new")
+        }
+        is Importer.Outcome.Failed -> MainActivity.messages.value = r.message
     }
 }

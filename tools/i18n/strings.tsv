@@ -267,6 +267,14 @@ lock_hide	Hide	Ausblenden	Skjul
 lock_pinned_done	The card is now on the lock screen	Die Karte liegt jetzt auf dem Sperrbildschirm	Kortet ligger nu på låseskærmen
 inbox_title	Inbox folder	Eingangsordner	Indbakkemappe
 inbox_info	Put .pkpass files, PDF tickets or images with a barcode into the folder „%1$s“ in your Nextcloud (e.g. from your PC). OakPass imports them at the next sync and then deletes them there. Files that cannot be read end up in „Fehler“.	Lege .pkpass-Dateien, PDF-Tickets oder Bilder mit Barcode in den Ordner „%1$s“ deiner Nextcloud (z. B. vom PC aus). OakPass übernimmt sie beim nächsten Abgleich und löscht sie dort. Was sich nicht lesen lässt, landet in „Fehler“.	Læg .pkpass-filer, PDF-billetter eller billeder med stregkode i mappen „%1$s“ i din Nextcloud (f.eks. fra din pc). OakPass importerer dem ved næste synkronisering og sletter dem derefter. Filer, der ikke kan læses, havner i „Fehler“.
+add_link	Insert link	Link einfügen	Indsæt link
+add_link_info	„Add to Wallet“ link from a website or mail	„Zur Wallet hinzufügen“-Link von Website oder Mail	„Føj til Wallet“-link fra hjemmeside eller mail
+link_field	Link (https://…)	Link (https://…)	Link (https://…)
+link_info	OakPass opens the link like an iPhone, so the issuer delivers the Apple Wallet version of the card. Tip: you can also simply scan a QR code shown on the PC with the OakPass scanner.	OakPass ruft den Link wie ein iPhone ab, damit der Anbieter die Apple-Wallet-Version der Karte liefert. Tipp: Einen QR-Code am PC kannst du auch einfach mit dem OakPass-Scanner scannen.	OakPass åbner linket som en iPhone, så udstederen leverer Apple Wallet-versionen af kortet. Tip: En QR-kode på pc'en kan du også bare scanne med OakPass-scanneren.
+link_loading	Loading card …	Karte wird geladen …	Henter kort …
+link_no_pass	No wallet card found behind this link	Hinter diesem Link wurde keine Wallet-Karte gefunden	Der blev ikke fundet et wallet-kort bag dette link
+link_fallback_qr	No wallet card found behind the link – the QR code was taken over as it is.	Hinter dem Link steckt keine Wallet-Karte – der QR-Code wurde so übernommen.	Der var intet wallet-kort bag linket – QR-koden er overtaget, som den er.
+share_target_link	Add to OakPass	Zu OakPass hinzufügen	Føj til OakPass
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

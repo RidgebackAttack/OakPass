@@ -1,0 +1,1 @@
+Wallet-links: OakPass åbner QR-koder og links fra „Føj til Wallet“-sider (f.eks. medlemskort) som en iPhone og henter Apple Wallet-kortet. Scan bare QR-koden på pc'en, del et link eller brug Tilføj → Indsæt link.

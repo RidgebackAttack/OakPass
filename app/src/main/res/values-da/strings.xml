@@ -269,6 +269,14 @@
     <string name="lock_pinned_done">Kortet ligger nu på låseskærmen</string>
     <string name="inbox_title">Indbakkemappe</string>
     <string name="inbox_info">Læg .pkpass-filer, PDF-billetter eller billeder med stregkode i mappen „%1$s“ i din Nextcloud (f.eks. fra din pc). OakPass importerer dem ved næste synkronisering og sletter dem derefter. Filer, der ikke kan læses, havner i „Fehler“.</string>
+    <string name="add_link">Indsæt link</string>
+    <string name="add_link_info">„Føj til Wallet“-link fra hjemmeside eller mail</string>
+    <string name="link_field">Link (https://…)</string>
+    <string name="link_info">OakPass åbner linket som en iPhone, så udstederen leverer Apple Wallet-versionen af kortet. Tip: En QR-kode på pc\'en kan du også bare scanne med OakPass-scanneren.</string>
+    <string name="link_loading">Henter kort …</string>
+    <string name="link_no_pass">Der blev ikke fundet et wallet-kort bag dette link</string>
+    <string name="link_fallback_qr">Der var intet wallet-kort bag linket – QR-koden er overtaget, som den er.</string>
+    <string name="share_target_link">Føj til OakPass</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

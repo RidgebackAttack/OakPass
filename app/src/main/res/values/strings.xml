@@ -269,6 +269,14 @@
     <string name="lock_pinned_done">The card is now on the lock screen</string>
     <string name="inbox_title">Inbox folder</string>
     <string name="inbox_info">Put .pkpass files, PDF tickets or images with a barcode into the folder „%1$s“ in your Nextcloud (e.g. from your PC). OakPass imports them at the next sync and then deletes them there. Files that cannot be read end up in „Fehler“.</string>
+    <string name="add_link">Insert link</string>
+    <string name="add_link_info">„Add to Wallet“ link from a website or mail</string>
+    <string name="link_field">Link (https://…)</string>
+    <string name="link_info">OakPass opens the link like an iPhone, so the issuer delivers the Apple Wallet version of the card. Tip: you can also simply scan a QR code shown on the PC with the OakPass scanner.</string>
+    <string name="link_loading">Loading card …</string>
+    <string name="link_no_pass">No wallet card found behind this link</string>
+    <string name="link_fallback_qr">No wallet card found behind the link – the QR code was taken over as it is.</string>
+    <string name="share_target_link">Add to OakPass</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

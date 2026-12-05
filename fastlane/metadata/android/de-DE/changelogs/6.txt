@@ -1,0 +1,1 @@
+Wallet-Links: QR-Codes und Links von „Zur Wallet hinzufügen“-Seiten (z. B. ADAC-Mitgliedskarte) ruft OakPass wie ein iPhone ab und übernimmt die Apple-Wallet-Karte. Einfach den QR-Code am PC scannen, einen Link teilen oder unter Hinzufügen → Link einfügen.

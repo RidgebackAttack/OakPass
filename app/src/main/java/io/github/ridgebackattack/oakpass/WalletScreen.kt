@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
@@ -90,6 +91,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     var sortMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
+    var linkDialog by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var usageTick by remember { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
@@ -299,6 +301,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         }
     }
 
+    if (linkDialog) LinkDialog(onLoad = { url -> scope.launch { handleLink(ctx, nav, url) } }, onDismiss = { linkDialog = false })
+
     if (addSheet) {
         ModalBottomSheet(onDismissRequest = { addSheet = false }) {
             Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
@@ -315,6 +319,9 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         )
                     )
                 }
+                AddOption(Icons.Default.Link, str(R.string.add_link), str(R.string.add_link_info)) {
+                    addSheet = false; linkDialog = true
+                }
                 AddOption(Icons.Default.Image, str(R.string.add_image), str(R.string.add_image_info)) {
                     addSheet = false
                     imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -325,6 +332,37 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
             }
         }
     }
+}
+
+@Composable
+private fun LinkDialog(onLoad: (String) -> Unit, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    // Link aus der Zwischenablage vorschlagen
+    val clip = remember {
+        runCatching {
+            ctx.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.text?.toString()
+        }.getOrNull()?.let { WalletLinks.extractUrl(it) } ?: ""
+    }
+    var url by remember { mutableStateOf(clip) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.add_link)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    url, { url = it }, label = { Text(str(R.string.link_field)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(str(R.string.link_info), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(enabled = WalletLinks.extractUrl(url) != null, onClick = {
+                onDismiss(); WalletLinks.extractUrl(url)?.let(onLoad)
+            }) { Text(str(R.string.logo_load)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
 }
 
 @Composable

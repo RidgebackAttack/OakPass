@@ -46,10 +46,10 @@ object Importer {
     private const val MAX_BYTES = 40 * 1024 * 1024
 
     suspend fun fromUri(ctx: Context, uri: Uri, mime: String? = null): Outcome = withContext(Dispatchers.IO) {
+        // Link aus dem Browser (nur https): wie ein iPhone abrufen, damit die Apple-Wallet-Datei kommt
+        if (uri.scheme == "https") return@withContext WalletLinks.load(ctx, uri.toString())
+        if (uri.scheme == "http") return@withContext Outcome.Failed(str(R.string.import_failed))
         val bytes = runCatching {
-            // Link aus dem Browser (nur https): Ticket herunterladen
-            if (uri.scheme == "https") return@runCatching download(uri.toString())
-            if (uri.scheme == "http") throw IOException(str(R.string.import_failed))
             ctx.contentResolver.openInputStream(uri)?.use { input ->
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
@@ -64,16 +64,6 @@ object Importer {
         }.getOrElse { return@withContext Outcome.Failed(it.message ?: str(R.string.import_failed)) }
             ?: return@withContext Outcome.Failed(str(R.string.import_failed))
         fromBytes(ctx, bytes, mime)
-    }
-
-    private fun download(url: String): ByteArray {
-        val http = okhttp3.OkHttpClient.Builder().callTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
-        http.newCall(okhttp3.Request.Builder().url(url).header("User-Agent", "OakPass (Android)").build()).execute().use { r ->
-            if (!r.isSuccessful) throw IOException(httpMessage(r.code))
-            val len = r.body.contentLength()
-            if (len > MAX_BYTES) throw IOException(str(R.string.import_too_large))
-            return r.body.bytes()
-        }
     }
 
     fun fromBytes(ctx: Context, bytes: ByteArray, mime: String? = null): Outcome = try {

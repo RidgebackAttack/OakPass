@@ -269,6 +269,14 @@
     <string name="lock_pinned_done">Die Karte liegt jetzt auf dem Sperrbildschirm</string>
     <string name="inbox_title">Eingangsordner</string>
     <string name="inbox_info">Lege .pkpass-Dateien, PDF-Tickets oder Bilder mit Barcode in den Ordner „%1$s“ deiner Nextcloud (z. B. vom PC aus). OakPass übernimmt sie beim nächsten Abgleich und löscht sie dort. Was sich nicht lesen lässt, landet in „Fehler“.</string>
+    <string name="add_link">Link einfügen</string>
+    <string name="add_link_info">„Zur Wallet hinzufügen“-Link von Website oder Mail</string>
+    <string name="link_field">Link (https://…)</string>
+    <string name="link_info">OakPass ruft den Link wie ein iPhone ab, damit der Anbieter die Apple-Wallet-Version der Karte liefert. Tipp: Einen QR-Code am PC kannst du auch einfach mit dem OakPass-Scanner scannen.</string>
+    <string name="link_loading">Karte wird geladen …</string>
+    <string name="link_no_pass">Hinter diesem Link wurde keine Wallet-Karte gefunden</string>
+    <string name="link_fallback_qr">Hinter dem Link steckt keine Wallet-Karte – der QR-Code wurde so übernommen.</string>
+    <string name="share_target_link">Zu OakPass hinzufügen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

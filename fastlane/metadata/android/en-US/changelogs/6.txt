@@ -1,0 +1,1 @@
+Wallet links: OakPass opens QR codes and links from „Add to Wallet“ pages (e.g. club membership cards) like an iPhone and imports the Apple Wallet card. Just scan the QR code on the PC, share a link, or use Add → Insert link.

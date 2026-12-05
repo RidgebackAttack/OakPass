@@ -88,9 +88,29 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
     var torch by remember { mutableStateOf(false) }
     val done = remember { AtomicBoolean(false) }
 
+    var linkLoading by remember { mutableStateOf(false) }
+
     fun finish(s: Barcodes.Scan) {
         if (!done.compareAndSet(false, true)) return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        // QR-Code mit Link (z. B. „Mitgliedskarte zur Wallet hinzufügen“ am PC): erst als Wallet-Karte versuchen
+        if (!fill && WalletLinks.isLink(s.text)) {
+            linkLoading = true
+            scope.launch {
+                val r = WalletLinks.load(ctx, s.text.trim())
+                linkLoading = false
+                if (r is Importer.Outcome.Failed) {
+                    // Kein Ticket hinter dem Link: als gewöhnlichen QR-Code übernehmen
+                    Drafts.pending = Draft(number = s.text, format = s.format, encoding = s.encoding, category = guessCategory(s), note = str(R.string.link_fallback_qr))
+                    nav.popBackStack()
+                    nav.navigate("edit/new")
+                } else {
+                    nav.popBackStack()
+                    showOutcome(nav, r)
+                }
+            }
+            return
+        }
         if (fill) {
             Drafts.scanned = s
             nav.popBackStack()
@@ -206,6 +226,12 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp))
+        if (linkLoading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(color = Color.White)
+                Text(str(R.string.link_loading), color = Color.White, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 

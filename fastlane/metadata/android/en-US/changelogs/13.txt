@@ -1,0 +1,1 @@
+• PDF tickets: the title is now found even when Android puts a number right in front of it (e.g. Eventim).

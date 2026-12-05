@@ -1,0 +1,1 @@
+• PDF-Tickets: Titel wird jetzt auch erkannt, wenn Android eine Nummer direkt davor setzt (z. B. bei Eventim).

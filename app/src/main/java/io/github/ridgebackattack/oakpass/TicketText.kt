@@ -61,14 +61,23 @@ object TicketText {
         "of", "the", "and", "a", "on", "at", "to", "for", "og", "i", "på", "med", "til", "af", "en", "et",
     )
 
-    /** Veranstaltungstitel: erste Zeile in Großbuchstaben mit mehreren Wörtern (ohne Ziffern und Formular-Begriffe). */
+    /**
+     * Veranstaltungstitel: erste Zeile in Großbuchstaben mit mehreren Wörtern (ohne Formular-Begriffe).
+     * Androids PDF-Text hängt mitunter Nummern direkt davor („37473315953WEIHNACHTEN …“) – Zahlen am Rand fallen weg.
+     */
     fun title(text: String): String? {
         for (raw in text.split(Regex("""[\r\n]+"""))) {
-            val line = raw.trim().replace(Regex("""\s+"""), " ")
-            if (line.length !in 6..70 || line.any { it.isDigit() }) continue
+            val spaced = raw.replace('\u00A0', ' ')
+                .replace(Regex("""(?<=\d)(?=\p{L})|(?<=\p{L})(?=\d)"""), " ")
+                .trim().replace(Regex("""\s+"""), " ")
+            val words = spaced.split(' ').toMutableList()
+            while (words.isNotEmpty() && words.first().none { it.isLetter() } && words.first() != "&") words.removeAt(0)
+            while (words.isNotEmpty() && words.last().none { it.isLetter() } && words.last() != "&") words.removeAt(words.lastIndex)
+            val line = words.joinToString(" ")
+            if (line.length !in 6..70) continue
             val letters = line.filter { it.isLetter() }
             if (letters.length < 5 || letters != letters.uppercase()) continue
-            if (line.split(' ').count { w -> w.any { it.isLetter() } } < 2) continue
+            if (words.count { w -> w.any { it.isLetter() } } < 2) continue
             if (boilerplate.any { line.contains(it, ignoreCase = true) }) continue
             return niceCase(line)
         }

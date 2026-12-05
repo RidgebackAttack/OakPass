@@ -14,8 +14,8 @@ android {
         targetSdk = 37
         // Feste Version (F-Droid liest sie von hier). Für jedes Release erhöhen und eine
         // Änderungsnotiz unter fastlane/metadata/android/*/changelogs/<versionCode>.txt anlegen.
-        versionCode = 12
-        versionName = "0.6.3"
+        versionCode = 13
+        versionName = "0.6.4"
     }
 
     // Release-Signatur: Schlüssel wird im CI aus app/release.jks.enc entschlüsselt (Passwort = Secret SIGNING_PASSWORD).

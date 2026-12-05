@@ -87,15 +87,17 @@ class TicketImportTest {
         assertEquals(emptyList<Pair<TicketText.Kind, String>>(), TicketText.seat("Bitte nehmen Sie Platz nehmen rechtzeitig"))
     }
 
-    // Text einer Eventim-Seite in Leserichtung (Name und Anschrift weggelassen)
+    // Text einer Eventim-Seite, wie Androids PDF-Engine (pdfium) ihn liefert – Name weggelassen
     private val eventimText = listOf(
-        "Dieses Ticket ist nur gültig als kompletter DIN A4-Ausdruck.", "TICKETDIRECT", "BUCHUNGSDATEN",
-        "Seite:", "Ticketnummer:", "Auftragsnummer:", "Buchung:", "Zahlweise:", "TICKETDIRECT-Code:",
-        "1 von 5", "1 von 5", "841220633", "10.11.2026 18:26", "PayPal",
-        "Stage Theater des Westens", "Kantstraße 12", "10623 Berlin", "Peter Plate & Ulf Leo Sommer präsentieren",
-        "WEIHNACHTEN MIT BIBI & TINA", "Das Musical", "Parkett links", "Reihe", "17", "Platz", "14", "Price 2", "Full Price",
-        "Dienstag", "29.Dez.26", "15:30", "101126 1826", "DL12198", "NUTZUNGS- UND ANWENDUNGSHINWEISE", "FALTANLEITUNG",
-        "1. FALTE DAS TICKET MITTIG", "10357", "€ 59,49",
+        "Dieses Ticket ist nur gültig als kompletter DIN A4-Ausdruck.", "BUCHUNGSDATEN", "1 von 5", "1 von 5", "841220633",
+        "10.11.2026 18:26", "PayPal", "Seite:", "Ticketnummer:", "Auftragsnummer:", "Buchung:", "Zahlweise:", "TICKETDIRECT-Code:",
+        " Faltmarke 1", " Faltmarke 2", "NUTZUNGS- UND ANWENDUNGSHINWEISE",
+        "Damit sich der Einlass für dich reibungslos vollzieht, beachte bitte folgende", "€ 59,49", "10357", "FALTANLEITUNG",
+        "1. FALTE DAS TICKET MITTIG", "2. FALTE DAS TICKET ERNEUT", "3. FERTIG!",
+        "Kaufe TICKETDIRECT nur über autorisierte Online-Plattformen und Vertriebspartner", "37473315953",
+        "37473315953WEIHNACHTEN MIT BIBI & TINA", "Das Musical", "Parkett links", "Price 2", "Full Price", "Dienstag", "29.Dez.26",
+        "15:30 ", "Reihe", "17", "Platz", "14", "Stage Theater des Westens", "Kantstraße 12", "10623 Berlin",
+        "Peter Plate & Ulf Leo Sommer präsentieren", "101126 1826 DL12198", "0632795490 0632795490", "156116405601",
     ).joinToString("\r\n")
 
     private fun at(y: Int, m: Int, d: Int, h: Int = 0, min: Int = 0) =
@@ -104,7 +106,9 @@ class TicketImportTest {
     @Test
     fun titleFromEventimPage() {
         assertEquals("Weihnachten mit Bibi & Tina", TicketText.title(eventimText))
+        assertEquals(listOf(TicketText.Kind.ROW to "17", TicketText.Kind.SEAT to "14"), TicketText.seat(eventimText))
         assertEquals(null, TicketText.title("Kundenkarte\nNummer 12345"))
+        assertEquals("Abba 50 Jahre", TicketText.title("E-TICKET\nABBA 50 JAHRE 2026"))
     }
 
     @Test

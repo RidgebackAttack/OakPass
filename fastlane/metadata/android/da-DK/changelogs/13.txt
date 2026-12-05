@@ -1,0 +1,1 @@
+• PDF-billetter: titlen findes nu også, når Android sætter et nummer lige foran (f.eks. Eventim).

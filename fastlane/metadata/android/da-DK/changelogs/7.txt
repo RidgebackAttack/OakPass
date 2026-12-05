@@ -1,0 +1,1 @@
+Indbygget browser til wallet-links: kræver en side samtykke eller login, åbner OakPass den som en iPhone. Så snart siden udleverer Apple Wallet-kortet, hentes det. Cookies slettes ved lukning.

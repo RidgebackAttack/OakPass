@@ -275,8 +275,12 @@
     <string name="link_info">OakPass ruft den Link wie ein iPhone ab, damit der Anbieter die Apple-Wallet-Version der Karte liefert. Tipp: Einen QR-Code am PC kannst du auch einfach mit dem OakPass-Scanner scannen.</string>
     <string name="link_loading">Karte wird geladen …</string>
     <string name="link_no_pass">Hinter diesem Link wurde keine Wallet-Karte gefunden</string>
-    <string name="link_fallback_qr">Hinter dem Link steckt keine Wallet-Karte – der QR-Code wurde so übernommen.</string>
     <string name="share_target_link">Zu OakPass hinzufügen</string>
+    <string name="browser_title">Karte abrufen</string>
+    <string name="browser_info">Folge den Schritten auf der Seite (z. B. „weiter“ oder Anmelden). Sobald die Seite die Karte für Apple Wallet ausgibt, übernimmt OakPass sie automatisch. Werbe-Einwilligungen sind freiwillig.</string>
+    <string name="browser_keep_qr">Stattdessen als QR-Code speichern</string>
+    <string name="browser_google">Diese Seite bietet nur Google Wallet an – das kann OakPass nicht übernehmen.</string>
+    <string name="browser_not_pass">Die geladene Datei ist keine Wallet-Karte.</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

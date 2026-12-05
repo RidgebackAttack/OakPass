@@ -273,8 +273,12 @@ link_field	Link (https://…)	Link (https://…)	Link (https://…)
 link_info	OakPass opens the link like an iPhone, so the issuer delivers the Apple Wallet version of the card. Tip: you can also simply scan a QR code shown on the PC with the OakPass scanner.	OakPass ruft den Link wie ein iPhone ab, damit der Anbieter die Apple-Wallet-Version der Karte liefert. Tipp: Einen QR-Code am PC kannst du auch einfach mit dem OakPass-Scanner scannen.	OakPass åbner linket som en iPhone, så udstederen leverer Apple Wallet-versionen af kortet. Tip: En QR-kode på pc'en kan du også bare scanne med OakPass-scanneren.
 link_loading	Loading card …	Karte wird geladen …	Henter kort …
 link_no_pass	No wallet card found behind this link	Hinter diesem Link wurde keine Wallet-Karte gefunden	Der blev ikke fundet et wallet-kort bag dette link
-link_fallback_qr	No wallet card found behind the link – the QR code was taken over as it is.	Hinter dem Link steckt keine Wallet-Karte – der QR-Code wurde so übernommen.	Der var intet wallet-kort bag linket – QR-koden er overtaget, som den er.
 share_target_link	Add to OakPass	Zu OakPass hinzufügen	Føj til OakPass
+browser_title	Get card	Karte abrufen	Hent kort
+browser_info	Follow the steps on the page (e.g. „continue“ or sign in). As soon as the page offers the card for Apple Wallet, OakPass takes it over automatically. Advertising consents are voluntary.	Folge den Schritten auf der Seite (z. B. „weiter“ oder Anmelden). Sobald die Seite die Karte für Apple Wallet ausgibt, übernimmt OakPass sie automatisch. Werbe-Einwilligungen sind freiwillig.	Følg trinnene på siden (f.eks. „videre“ eller log ind). Så snart siden udleverer kortet til Apple Wallet, overtager OakPass det automatisk. Samtykke til reklame er frivilligt.
+browser_keep_qr	Save as QR code instead	Stattdessen als QR-Code speichern	Gem som QR-kode i stedet
+browser_google	This page only offers Google Wallet – OakPass cannot take that over.	Diese Seite bietet nur Google Wallet an – das kann OakPass nicht übernehmen.	Denne side tilbyder kun Google Wallet – det kan OakPass ikke overtage.
+browser_not_pass	The downloaded file is not a wallet card.	Die geladene Datei ist keine Wallet-Karte.	Den hentede fil er ikke et wallet-kort.
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

@@ -214,6 +214,10 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
             "scan?fill={fill}",
             arguments = listOf(navArgument("fill") { type = NavType.StringType; defaultValue = "0" }),
         ) { ScanScreen(nav, fill = it.arguments?.getString("fill") == "1") }
+        composable(
+            "browser?url={url}",
+            arguments = listOf(navArgument("url") { type = NavType.StringType; defaultValue = "" }),
+        ) { WalletBrowserScreen(nav, it.arguments?.getString("url") ?: "") }
         composable("settings") { SettingsScreen(nav, null) }
         composable("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
     }
@@ -252,7 +256,13 @@ suspend fun handleImport(ctx: android.content.Context, nav: NavHostController, u
 suspend fun handleLink(ctx: android.content.Context, nav: NavHostController, url: String) {
     withContext(Dispatchers.Main) { MainActivity.messages.value = str(R.string.link_loading) }
     val r = WalletLinks.load(ctx, url)
-    withContext(Dispatchers.Main) { showOutcome(nav, r) }
+    withContext(Dispatchers.Main) {
+        if (r is Importer.Outcome.Failed) {
+            // Seite braucht Zustimmung, Anmeldung oder JavaScript: im eingebauten Browser öffnen
+            MainActivity.messages.value = null
+            nav.navigate("browser?url=" + Uri.encode(url))
+        } else showOutcome(nav, r)
+    }
 }
 
 fun showOutcome(nav: NavHostController, r: Importer.Outcome) {

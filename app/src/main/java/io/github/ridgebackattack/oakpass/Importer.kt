@@ -32,6 +32,8 @@ object Drafts {
     @Volatile var pending: Draft? = null
     /** Ergebnis, wenn der Scanner aus dem Formular heraus geöffnet wurde. */
     @Volatile var scanned: Barcodes.Scan? = null
+    /** QR-Code mit Link, der im eingebauten Browser geöffnet wird – falls man ihn doch so speichern will. */
+    @Volatile var linkFallback: Barcodes.Scan? = null
 }
 
 object Importer {

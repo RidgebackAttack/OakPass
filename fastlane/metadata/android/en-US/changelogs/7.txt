@@ -1,0 +1,1 @@
+Built-in browser for wallet links: if a page needs a consent or sign-in (e.g. ADAC), OakPass opens it as an iPhone. As soon as the page delivers the Apple Wallet card, it is imported. Cookies are deleted on close.

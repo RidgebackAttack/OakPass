@@ -1,0 +1,1 @@
+Eingebauter Browser für Wallet-Links: Braucht eine Seite eine Zustimmung oder Anmeldung (z. B. ADAC), öffnet OakPass sie als iPhone. Sobald die Seite die Apple-Wallet-Karte ausgibt, wird sie übernommen. Cookies werden beim Schließen gelöscht.

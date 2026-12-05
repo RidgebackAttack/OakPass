@@ -100,10 +100,10 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
                 val r = WalletLinks.load(ctx, s.text.trim())
                 linkLoading = false
                 if (r is Importer.Outcome.Failed) {
-                    // Kein Ticket hinter dem Link: als gewöhnlichen QR-Code übernehmen
-                    Drafts.pending = Draft(number = s.text, format = s.format, encoding = s.encoding, category = guessCategory(s), note = str(R.string.link_fallback_qr))
+                    // Seite braucht Zustimmung, Anmeldung oder JavaScript: im eingebauten Browser öffnen
+                    Drafts.linkFallback = s
                     nav.popBackStack()
-                    nav.navigate("edit/new")
+                    nav.navigate("browser?url=" + android.net.Uri.encode(s.text.trim()))
                 } else {
                     nav.popBackStack()
                     showOutcome(nav, r)

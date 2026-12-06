@@ -61,6 +61,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -498,7 +500,7 @@ private fun EmptyIllustration(modifier: Modifier) {
         val cy = size.height / 2
         listOf(-14f, -5f, 4f).forEachIndexed { i, angle ->
             val lift = if (i == 2) dy else dy * 0.4f * i
-            androidx.compose.ui.graphics.drawscope.rotate(angle, androidx.compose.ui.geometry.Offset(cx, cy)) {
+            rotate(angle, androidx.compose.ui.geometry.Offset(cx, cy)) {
                 drawRoundRect(
                     colors[i], topLeft = androidx.compose.ui.geometry.Offset(cx - w / 2, cy - h / 2 + lift - (2 - i) * 6f),
                     size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r,

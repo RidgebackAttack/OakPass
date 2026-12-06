@@ -368,6 +368,7 @@
     <string name="cd_today">Heute, %1$s</string>
     <string name="cd_tomorrow">Morgen, %1$s</string>
     <string name="cd_running">Läuft</string>
+    <string name="flip_hint_stack">Seitlich wischen zum Umdrehen, hoch oder runter für das nächste Ticket</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

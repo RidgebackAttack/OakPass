@@ -366,6 +366,7 @@ section_next	Up next	Als Nächstes	Næste
 cd_today	Today, %1$s	Heute, %1$s	I dag, %1$s
 cd_tomorrow	Tomorrow, %1$s	Morgen, %1$s	I morgen, %1$s
 cd_running	Now	Läuft	Nu
+flip_hint_stack	Swipe sideways to flip, up or down for the next ticket	Seitlich wischen zum Umdrehen, hoch oder runter für das nächste Ticket	Swipe til siden for at vende, op eller ned for næste billet
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

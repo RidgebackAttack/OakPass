@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.FlipToBack
@@ -270,6 +271,26 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                 forward = members.indexOfFirst { it.id == other.id } > members.indexOfFirst { it.id == card.id }
                 id = other.id
             }
+            // Im Stapel: auf dem Ticket nach oben wischen = nächstes, nach unten = voriges
+            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val index = members.indexOfFirst { it.id == card.id }
+            fun go(step: Int) {
+                val target = members.getOrNull(index + step) ?: return
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                forward = step > 0
+                id = target.id
+            }
+            val swipe = if (members.size > 1) Modifier.pointerInput(card.id, members.size) {
+                var dy = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dy = 0f },
+                    onDragEnd = {
+                        val limit = 56.dp.toPx()
+                        if (dy < -limit) go(1) else if (dy > limit) go(-1)
+                    },
+                ) { change, amount -> dy += amount; change.consume() }
+            } else Modifier
+            Box(swipe) {
             PageFlip(card.id, forward) { shownId ->
             val shown = all.firstOrNull { it.id == shownId && !it.deleted } ?: card
             val shownPass = remember(shown.pass) { PassCache.get(ctx, shown.pass) }
@@ -291,9 +312,10 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                 },
             )
             }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
-                    str(if (flipped) R.string.flip_hint_back else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
+                    str(if (flipped) R.string.flip_hint_back else if (members.size > 1) R.string.flip_hint_stack else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { flipped = !flipped }) {

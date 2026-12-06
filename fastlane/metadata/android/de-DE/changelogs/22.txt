@@ -1,0 +1,1 @@
+• Stapel: auf dem Ticket nach oben wischen blättert zum nächsten, nach unten zum vorigen Ticket.

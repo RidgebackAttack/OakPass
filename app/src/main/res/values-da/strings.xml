@@ -368,6 +368,7 @@
     <string name="cd_today">I dag, %1$s</string>
     <string name="cd_tomorrow">I morgen, %1$s</string>
     <string name="cd_running">Nu</string>
+    <string name="flip_hint_stack">Swipe til siden for at vende, op eller ned for næste billet</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

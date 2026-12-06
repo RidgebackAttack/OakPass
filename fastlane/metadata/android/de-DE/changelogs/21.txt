@@ -1,0 +1,2 @@
+• Kartenansicht: Hintergrund übernimmt die Farbe der Karte deutlich stärker und blendet beim Wechsel sanft über.
+• Stapel: Wechsel zwischen Tickets als Umblättern – vorwärts klappt das Ticket nach oben weg, rückwärts von oben herunter.

@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -110,17 +111,20 @@ fun Context.findActivity(): Activity? {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CardScreen(nav: NavHostController, id: String) {
+fun CardScreen(nav: NavHostController, routeId: String) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { Prefs(ctx) }
     val all by CardStore.all.collectAsStateWithLifecycle()
+    // Im Stapel wechselt die Ansicht das Ticket selbst (mit Blätter-Animation) statt neu zu navigieren
+    var id by rememberSaveable(routeId) { mutableStateOf(routeId) }
+    var forward by remember { mutableStateOf(true) }
     val card = all.firstOrNull { it.id == id && !it.deleted }
     if (card == null) {
         // Gelöscht (auch über Sync): einmal zurück – nur wenn diese Karte noch oben liegt
         LaunchedEffect(Unit) {
             val top = nav.currentBackStackEntry
-            if (top?.destination?.route == "card/{id}" && top.arguments?.getString("id") == id) nav.popBackStack()
+            if (top?.destination?.route == "card/{id}" && top.arguments?.getString("id") == routeId) nav.popBackStack()
         }
         return
     }
@@ -263,18 +267,22 @@ fun CardScreen(nav: NavHostController, id: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (members.size > 1) StackBar(members, card.id) { other ->
-                nav.navigate("card/${other.id}") { popUpTo("card/{id}") { inclusive = true } }
+                forward = members.indexOfFirst { it.id == other.id } > members.indexOfFirst { it.id == card.id }
+                id = other.id
             }
+            PageFlip(card.id, forward) { shownId ->
+            val shown = all.firstOrNull { it.id == shownId && !it.deleted } ?: card
+            val shownPass = remember(shown.pass) { PassCache.get(ctx, shown.pass) }
             FlipCard(
                 flipped = flipped,
                 onFlip = { flipped = !flipped },
                 front = {
-                    val i = members.indexOfFirst { it.id == card.id }
-                    CardFront(card, pass, if (members.size > 1 && i >= 0) memberTitle(members, i).substringBefore(" · ") else null) { fullscreen = true }
+                    val i = members.indexOfFirst { it.id == shown.id }
+                    CardFront(shown, shownPass, if (members.size > 1 && i >= 0) memberTitle(members, i).substringBefore(" · ") else null) { fullscreen = true }
                 },
                 back = {
                     CardBack(
-                        card, pass, showPin,
+                        shown, shownPass, showPin,
                         onTogglePin = { showPin = !showPin },
                         onCopy = { v -> copyText(ctx, v); scope.launch { snackbar.showSnackbar(str(R.string.copied)) } },
                         onPhoto = { photo = it },
@@ -282,6 +290,7 @@ fun CardScreen(nav: NavHostController, id: String) {
                     )
                 },
             )
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
                     str(if (flipped) R.string.flip_hint_back else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
@@ -650,4 +659,49 @@ fun share(ctx: Context, card: Card) {
 fun copyText(ctx: Context, text: String) {
     val cm = ctx.getSystemService(android.content.ClipboardManager::class.java) ?: return
     cm.setPrimaryClip(android.content.ClipData.newPlainText("OakPass", text))
+}
+
+/**
+ * Umblättern im Stapel: vorwärts klappt das alte Ticket nach oben weg und gibt das neue frei,
+ * rückwärts klappt das vorige Ticket von oben herunter.
+ */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+@Composable
+private fun PageFlip(key: String, forward: Boolean, content: @Composable (String) -> Unit) {
+    androidx.compose.animation.AnimatedContent(
+        targetState = key,
+        transitionSpec = {
+            androidx.compose.animation.ContentTransform(
+                androidx.compose.animation.fadeIn(tween(1)),
+                androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished,
+                targetContentZIndex = if (forward) -1f else 1f,
+                sizeTransform = androidx.compose.animation.SizeTransform(clip = false),
+            )
+        },
+        label = "page",
+    ) { target ->
+        val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
+        // 0 = liegt flach und sichtbar, 1 = weggeklappt bzw. noch nicht da
+        val p by transition.animateFloat(
+            transitionSpec = { tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing) }, label = "flip",
+        ) { s -> if (s == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
+        val density = LocalDensity.current.density
+        Box(
+            Modifier.graphicsLayer {
+                cameraDistance = 16f * density
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                val flips = (forward && exiting) || (!forward && !exiting)
+                if (flips) {
+                    // Blatt klappt um die Oberkante nach oben weg bzw. von oben herunter
+                    rotationX = -95f * p
+                    alpha = (1f - p * 1.4f).coerceIn(0f, 1f)
+                } else {
+                    // Blatt darunter: kommt leicht aus der Tiefe bzw. sinkt zurück
+                    val s = 1f - 0.06f * p
+                    scaleX = s; scaleY = s
+                    alpha = 1f - 0.5f * p
+                }
+            },
+        ) { content(target) }
+    }
 }

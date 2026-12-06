@@ -1,0 +1,2 @@
+• Card view: background takes on the card colour more strongly and blends smoothly when switching.
+• Stacks: switching tickets now flips like pages – forward flips up and away, backward flips down from the top.

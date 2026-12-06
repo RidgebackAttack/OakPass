@@ -110,14 +110,16 @@ val NOTCH_RADIUS = 12.dp
 fun OakBackdrop(modifier: Modifier = Modifier, tint: Color? = null) {
     val cs = androidx.compose.material3.MaterialTheme.colorScheme
     val dark = cs.background.luminance() < 0.4f
-    val base = if (tint != null) androidx.compose.ui.graphics.lerp(cs.background, tint, if (dark) 0.10f else 0.08f) else cs.background
+    // In der Kartenansicht übernehmen Himmel, Hügel und Bäume deutlich die Kartenfarbe
+    val base = if (tint != null) androidx.compose.ui.graphics.lerp(cs.background, tint, if (dark) 0.16f else 0.14f) else cs.background
+    val green = if (tint != null) androidx.compose.ui.graphics.lerp(cs.primary, tint, 0.7f) else cs.primary
     fun mix(c: Color, f: Float) = androidx.compose.ui.graphics.lerp(base, c, f)
-    val sky = mix(cs.primaryContainer, if (dark) 0.10f else 0.25f)
+    val sky = if (tint != null) mix(tint, if (dark) 0.18f else 0.30f) else mix(cs.primaryContainer, if (dark) 0.10f else 0.25f)
     val sun = mix(Oak.sun, if (dark) 0.16f else 0.38f)
-    val farHill = mix(cs.primary, if (dark) 0.10f else 0.13f)
-    val farTree = mix(cs.primary, if (dark) 0.15f else 0.20f)
-    val nearHill = mix(cs.primary, if (dark) 0.22f else 0.30f)
-    val nearTree = mix(cs.primary, if (dark) 0.30f else 0.42f)
+    val farHill = mix(green, if (dark) 0.12f else 0.16f)
+    val farTree = mix(green, if (dark) 0.18f else 0.24f)
+    val nearHill = mix(green, if (dark) 0.26f else 0.34f)
+    val nearTree = mix(green, if (dark) 0.34f else 0.46f)
     val trail = mix(Oak.path, if (dark) 0.22f else 0.70f)
     androidx.compose.foundation.Canvas(modifier) {
         val w = size.width
@@ -164,8 +166,10 @@ fun OakBackdrop(modifier: Modifier = Modifier, tint: Color? = null) {
 /** Bildschirm mit OakTrails-Hintergrund; der Scaffold darin braucht containerColor = Transparent. */
 @Composable
 fun OakBackground(tint: Color? = null, content: @Composable () -> Unit) {
+    // Farbwechsel (z. B. anderes Ticket im Stapel) sanft überblenden
+    val animated = tint?.let { androidx.compose.animation.animateColorAsState(it, androidx.compose.animation.core.tween(450), label = "tint").value }
     Box(Modifier.fillMaxSize()) {
-        OakBackdrop(Modifier.matchParentSize(), tint)
+        OakBackdrop(Modifier.matchParentSize(), animated)
         content()
     }
 }

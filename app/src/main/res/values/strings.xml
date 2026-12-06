@@ -364,6 +364,10 @@
     <string name="share_all_pkpass_files">One file per ticket – Google Wallet adds them one by one</string>
     <string name="share_pkpasses">All in one pass file (.pkpasses)</string>
     <string name="share_pkpasses_info">Apple\'s bundle format; not every app opens it</string>
+    <string name="section_next">Up next</string>
+    <string name="cd_today">Today, %1$s</string>
+    <string name="cd_tomorrow">Tomorrow, %1$s</string>
+    <string name="cd_running">Now</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
@@ -391,5 +395,9 @@
     <plurals name="pl_stack_delete_text">
         <item quantity="one">%1$d card will be deleted on all devices.</item>
         <item quantity="other">All %1$d cards in this stack will be deleted on all devices.</item>
+    </plurals>
+    <plurals name="pl_cd_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
     </plurals>
 </resources>

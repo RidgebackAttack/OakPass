@@ -364,6 +364,10 @@
     <string name="share_all_pkpass_files">Én fil pr. billet – Google Wallet tilføjer dem enkeltvis</string>
     <string name="share_pkpasses">Alle i én pas-fil (.pkpasses)</string>
     <string name="share_pkpasses_info">Apples samleformat; ikke alle apps åbner det</string>
+    <string name="section_next">Næste</string>
+    <string name="cd_today">I dag, %1$s</string>
+    <string name="cd_tomorrow">I morgen, %1$s</string>
+    <string name="cd_running">Nu</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>
@@ -391,5 +395,9 @@
     <plurals name="pl_stack_delete_text">
         <item quantity="one">%1$d kort slettes på alle enheder.</item>
         <item quantity="other">Alle %1$d kort i stakken slettes på alle enheder.</item>
+    </plurals>
+    <plurals name="pl_cd_days">
+        <item quantity="one">om %1$d dag</item>
+        <item quantity="other">om %1$d dage</item>
     </plurals>
 </resources>

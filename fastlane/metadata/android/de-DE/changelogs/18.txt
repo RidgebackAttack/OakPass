@@ -1,0 +1,4 @@
+• Übersicht mit Tiefe: Karten mit Farbverlauf, Glanz und weichem Schatten, Stapel als gefächerte Karten.
+• „Als Nächstes“: das nächste Ticket groß mit Countdown, weitere Termine mit „in 3 Tagen“ usw.
+• Animationen: Kacheln blenden sanft ein, Karten öffnen sich aus der Liste heraus.
+• Neue Illustration, wenn noch keine Karten da sind.

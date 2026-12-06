@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -168,6 +169,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val favorites = if (sectioned && sort != "custom") sorted.filter { stackKey(it) in favKeys && it !in upcoming } else emptyList()
     val rest = sorted.filter { it !in upcoming && it !in favorites }
     fun count(c: Card) = counts[stackKey(c)] ?: 1
+    // Bereits eingeblendete Kacheln (Animation nur beim ersten Erscheinen)
+    val seen = remember { mutableSetOf<String>() }
     // Lange drücken: Optionen für Karte bzw. ganzen Stapel
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var actionCard by remember { mutableStateOf<Card?>(null) }
@@ -319,17 +322,45 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                     }
                 }
                 if (upcoming.isNotEmpty()) {
-                    item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
-                    items(upcoming, key = { "u" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
+                    // Nächstes Ticket groß mit Countdown, weitere Termine darunter
+                    val next = upcoming.first()
+                    item(key = "h_next") { SectionTitle(str(R.string.section_next)) }
+                    item(key = "hero" + next.id) {
+                        Appear("hero" + next.id, 0, seen, Modifier.animateItem()) {
+                            CardTile(
+                                next, compact, onClick = { nav.navigate("card/${next.id}") }, stackCount = count(next),
+                                onLongClick = { longPress(next) }, badge = next.eventAt?.let { countdown(it) }, hero = true,
+                            )
+                        }
+                    }
+                    if (upcoming.size > 1) {
+                        item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
+                        itemsIndexed(upcoming.drop(1), key = { _, c -> "u" + c.id }) { i, c ->
+                            Appear("u" + c.id, i + 1, seen, Modifier.animateItem()) {
+                                CardTile(
+                                    c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c),
+                                    onLongClick = { longPress(c) }, badge = c.eventAt?.let { countdown(it) },
+                                )
+                            }
+                        }
+                    }
                 }
                 if (favorites.isNotEmpty()) {
                     item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
-                    items(favorites, key = { "f" + it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
+                    itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
+                        Appear("f" + c.id, upcoming.size + i, seen, Modifier.animateItem()) {
+                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                        }
+                    }
                 }
                 if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
                     item(key = "h_all") { SectionTitle(str(R.string.section_all)) }
                 }
-                items(rest, key = { it.id }) { c -> CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }) }
+                itemsIndexed(rest, key = { _, c -> c.id }) { i, c ->
+                    Appear(c.id, upcoming.size + favorites.size + i, seen, Modifier.animateItem()) {
+                        CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                    }
+                }
                 if (matches.isEmpty()) item(key = "none") {
                     Text(
                         str(R.string.no_matches), style = MaterialTheme.typography.bodyMedium,
@@ -419,7 +450,8 @@ private fun EmptyState(archive: Boolean, onAdd: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         item {
             Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(160.dp))
+                EmptyIllustration(Modifier.size(width = 220.dp, height = 170.dp))
+                Spacer(Modifier.height(20.dp))
                 Text(
                     str(if (archive) R.string.archive_empty else R.string.empty_title),
                     style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
@@ -444,3 +476,46 @@ private fun EmptyState(archive: Boolean, onAdd: () -> Unit) {
 private fun stackKey(c: Card) = c.stack.ifBlank { "#" + c.id }
 
 private val stackOrder = compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }.thenBy { it.createdAt }.thenBy { it.id }
+
+/** Drei gefächerte Karten, die sanft schweben – für die leere Übersicht. */
+@Composable
+private fun EmptyIllustration(modifier: Modifier) {
+    val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "float")
+    val dy by float.animateFloat(
+        initialValue = -6f, targetValue = 6f, label = "dy",
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(2200, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+    )
+    val colors = listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.primary)
+    val on = MaterialTheme.colorScheme.onPrimary
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width * 0.72f
+        val h = w / 1.6f
+        val r = androidx.compose.ui.geometry.CornerRadius(h * 0.12f)
+        val cx = size.width / 2
+        val cy = size.height / 2
+        listOf(-14f, -5f, 4f).forEachIndexed { i, angle ->
+            val lift = if (i == 2) dy else dy * 0.4f * i
+            androidx.compose.ui.graphics.drawscope.rotate(angle, androidx.compose.ui.geometry.Offset(cx, cy)) {
+                drawRoundRect(
+                    colors[i], topLeft = androidx.compose.ui.geometry.Offset(cx - w / 2, cy - h / 2 + lift - (2 - i) * 6f),
+                    size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r,
+                )
+            }
+        }
+        // Vorderste Karte: Chip und angedeuteter Strichcode
+        val left = cx - w / 2
+        val top = cy - h / 2 + dy
+        drawRoundRect(on.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(left + w * 0.08f, top + h * 0.16f), androidx.compose.ui.geometry.Size(w * 0.16f, h * 0.18f), androidx.compose.ui.geometry.CornerRadius(6f))
+        drawRoundRect(on.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(left + w * 0.30f, top + h * 0.19f), androidx.compose.ui.geometry.Size(w * 0.42f, h * 0.07f), androidx.compose.ui.geometry.CornerRadius(8f))
+        val bars = listOf(3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 3, 1, 2, 1, 3, 1, 2)
+        var x = left + w * 0.08f
+        val unit = w * 0.84f / bars.sum() / 1.6f
+        bars.forEachIndexed { i, b ->
+            if (i % 2 == 0) drawRect(on.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(x, top + h * 0.56f), androidx.compose.ui.geometry.Size(b * unit, h * 0.28f))
+            x += b * unit * 1.6f
+        }
+    }
+}

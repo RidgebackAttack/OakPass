@@ -213,7 +213,16 @@ fun AppNav(incoming: MutableStateFlow<Incoming?>) {
     ) {
         composable("wallet") { WalletScreen(nav, archive = false) }
         composable("archive") { WalletScreen(nav, archive = true) }
-        composable("card/{id}") { CardScreen(nav, it.arguments?.getString("id") ?: "") }
+        // Karte öffnet sich aus der Liste heraus (vergrößern + einblenden)
+        composable(
+            "card/{id}",
+            enterTransition = {
+                fadeIn(tween(240)) + androidx.compose.animation.scaleIn(tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 0.92f)
+            },
+            popExitTransition = {
+                fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(220), targetScale = 0.94f)
+            },
+        ) { CardScreen(nav, it.arguments?.getString("id") ?: "") }
         composable("edit/{id}") { EditScreen(nav, it.arguments?.getString("id") ?: "new") }
         composable(
             "scan?fill={fill}",

@@ -68,6 +68,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -291,27 +296,68 @@ fun LogoBox(name: String?, size: androidx.compose.ui.unit.Dp, placeholder: (@Com
 fun CardTile(
     card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, stackCount: Int = 1,
     onLongClick: (() -> Unit)? = null,
+    /** Hinweis unten rechts, z. B. Countdown „in 23 Tagen“. */
+    badge: String? = null,
+    /** Große Karte (nächstes Ticket oben in der Übersicht). */
+    hero: Boolean = false,
 ) {
+    val small = compact && !hero
     if (stackCount > 1) {
-        // Stapel: zwei angedeutete Karten dahinter
+        // Stapel: zwei leicht gefächerte Karten dahinter
         val back = Color(CardColors.of(card))
-        Box(modifier.fillMaxWidth().padding(top = 10.dp)) {
+        val shape = RoundedCornerShape(if (small) 14.dp else 20.dp)
+        Box(modifier.fillMaxWidth().padding(top = 12.dp)) {
             Box(
-                Modifier.matchParentSize().padding(horizontal = 24.dp).offset(y = (-10).dp)
-                    .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp)).background(back.copy(alpha = 0.35f)),
+                Modifier.matchParentSize().padding(horizontal = 20.dp).offset(y = (-12).dp)
+                    .graphicsLayer { rotationZ = -2.2f }
+                    .shadow(2.dp, shape).clip(shape).background(lerp(back, Color.Black, 0.28f)),
             )
             Box(
-                Modifier.matchParentSize().padding(horizontal = 12.dp).offset(y = (-5).dp)
-                    .clip(RoundedCornerShape(if (compact) 14.dp else 20.dp)).background(back.copy(alpha = 0.6f)),
+                Modifier.matchParentSize().padding(horizontal = 10.dp).offset(y = (-6).dp)
+                    .graphicsLayer { rotationZ = 1.4f }
+                    .shadow(3.dp, shape).clip(shape).background(lerp(back, Color.Black, 0.14f)),
             )
-            CardTileBody(card, compact, onClick, Modifier, stackCount, onLongClick)
+            CardTileBody(card, small, onClick, Modifier, stackCount, onLongClick, badge, hero)
         }
-    } else CardTileBody(card, compact, onClick, modifier, 1, onLongClick)
+    } else CardTileBody(card, small, onClick, modifier, 1, onLongClick, badge, hero)
+}
+
+/** Countdown bis zu einem Termin: „Heute, 15:30“, „Morgen, 15:30“, „in 23 Tagen“, „Läuft“. */
+fun countdown(at: Long, now: Long = now()): String {
+    if (at <= now) return str(R.string.cd_running)
+    fun day(t: Long) = java.util.Calendar.getInstance().apply {
+        timeInMillis = t
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val days = ((day(at) - day(now) + 12 * 3600_000L) / (24 * 3600_000L)).toInt()
+    val time = DateFormat.getTimeInstance(DateFormat.SHORT, appLocale()).format(Date(at))
+    return when (days) {
+        0 -> str(R.string.cd_today, time)
+        1 -> str(R.string.cd_tomorrow, time)
+        else -> plural(R.plurals.pl_cd_days, days)
+    }
+}
+
+/** Element blendet beim ersten Erscheinen sanft ein (leicht gestaffelt); beim Zurückscrollen nicht erneut. */
+@Composable
+fun Appear(key: String, index: Int, seen: MutableSet<String>, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val fresh = remember(key) { seen.add(key) }
+    val anim = remember(key) { androidx.compose.animation.core.Animatable(if (fresh) 0f else 1f) }
+    LaunchedEffect(key) {
+        if (anim.value < 1f) {
+            kotlinx.coroutines.delay(minOf(index, 10) * 45L)
+            anim.animateTo(1f, androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
+    Box(modifier.graphicsLayer { alpha = anim.value; translationY = (1f - anim.value) * 48f }) { content() }
 }
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?) {
+private fun CardTileBody(
+    card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?,
+    badge: String? = null, hero: Boolean = false,
+) {
     val ctx = LocalContext.current
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
     val bg = Color(CardColors.of(card))
@@ -320,9 +366,17 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
     val logo = rememberPng(pass?.images?.get("logo") ?: pass?.images?.get("icon"))
     val shape = RoundedCornerShape(if (compact) 14.dp else 20.dp)
     val border = if (CardColors.isLight(CardColors.of(card))) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
+    // Tiefe: Verlauf aus der Kartenfarbe, Glanz oben links, weicher farbiger Schatten
+    val gradient = Brush.linearGradient(listOf(lerp(bg, Color.White, 0.16f), bg, lerp(bg, Color.Black, 0.18f)))
+    val gloss = Brush.linearGradient(
+        0f to Color.White.copy(alpha = if (CardColors.isLight(CardColors.of(card))) 0.10f else 0.20f),
+        0.42f to Color.Transparent, 1f to Color.Transparent,
+    )
     Box(
-        modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(2.1f))
-            .clip(shape).then(border).background(bg).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(16.dp),
+        modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(if (hero) 1.75f else 2.1f))
+            .shadow(if (compact) 3.dp else if (hero) 12.dp else 7.dp, shape, ambientColor = bg, spotColor = bg)
+            .clip(shape).then(border).background(gradient).background(gloss)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(if (hero) 20.dp else 16.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,6 +404,10 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
                     ).joinToString(" · ")
                     if (line.isNotEmpty()) Text(line, color = sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (compact && badge != null) Text(
+                    badge, color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                    modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(50)).background(fg.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
                 if (stackCount > 1) Text(
                     str(R.string.stack_badge, stackCount), color = fg, style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(end = 6.dp).clip(RoundedCornerShape(8.dp)).background(fg.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 2.dp),
@@ -376,7 +434,12 @@ private fun CardTileBody(card: Card, compact: Boolean, onClick: () -> Unit, modi
                             Text(card.number, color = sub, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace), maxLines = 1)
                         }
                     }
-                    Text(
+                    if (badge != null) Text(
+                        badge, color = fg, style = if (hero) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(fg.copy(alpha = 0.18f))
+                            .padding(horizontal = if (hero) 12.dp else 9.dp, vertical = if (hero) 5.dp else 3.dp),
+                    ) else Text(
                         Categories.label(card.category), color = sub, style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.End,
                     )

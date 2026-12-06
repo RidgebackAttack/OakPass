@@ -362,6 +362,10 @@ share_images	As images	Als Bilder	Som billeder
 share_all_pkpass_files	One file per ticket – Google Wallet adds them one by one	Eine Datei je Ticket – Google Wallet fügt sie einzeln hinzu	Én fil pr. billet – Google Wallet tilføjer dem enkeltvis
 share_pkpasses	All in one pass file (.pkpasses)	Alle in einer Pass-Datei (.pkpasses)	Alle i én pas-fil (.pkpasses)
 share_pkpasses_info	Apple's bundle format; not every app opens it	Apples Sammelformat; nicht jede App öffnet es	Apples samleformat; ikke alle apps åbner det
+section_next	Up next	Als Nächstes	Næste
+cd_today	Today, %1$s	Heute, %1$s	I dag, %1$s
+cd_tomorrow	Tomorrow, %1$s	Morgen, %1$s	I morgen, %1$s
+cd_running	Now	Läuft	Nu
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil
@@ -376,3 +380,5 @@ pl_tickets#one	%1$d ticket	%1$d Ticket	%1$d billet
 pl_tickets#other	%1$d tickets	%1$d Tickets	%1$d billetter
 pl_stack_delete_text#one	%1$d card will be deleted on all devices.	%1$d Karte wird auf allen Geräten gelöscht.	%1$d kort slettes på alle enheder.
 pl_stack_delete_text#other	All %1$d cards in this stack will be deleted on all devices.	Alle %1$d Karten dieses Stapels werden auf allen Geräten gelöscht.	Alle %1$d kort i stakken slettes på alle enheder.
+pl_cd_days#one	in %1$d day	in %1$d Tag	om %1$d dag
+pl_cd_days#other	in %1$d days	in %1$d Tagen	om %1$d dage

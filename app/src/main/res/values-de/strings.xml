@@ -364,6 +364,10 @@
     <string name="share_all_pkpass_files">Eine Datei je Ticket – Google Wallet fügt sie einzeln hinzu</string>
     <string name="share_pkpasses">Alle in einer Pass-Datei (.pkpasses)</string>
     <string name="share_pkpasses_info">Apples Sammelformat; nicht jede App öffnet es</string>
+    <string name="section_next">Als Nächstes</string>
+    <string name="cd_today">Heute, %1$s</string>
+    <string name="cd_tomorrow">Morgen, %1$s</string>
+    <string name="cd_running">Läuft</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
@@ -391,5 +395,9 @@
     <plurals name="pl_stack_delete_text">
         <item quantity="one">%1$d Karte wird auf allen Geräten gelöscht.</item>
         <item quantity="other">Alle %1$d Karten dieses Stapels werden auf allen Geräten gelöscht.</item>
+    </plurals>
+    <plurals name="pl_cd_days">
+        <item quantity="one">in %1$d Tag</item>
+        <item quantity="other">in %1$d Tagen</item>
     </plurals>
 </resources>

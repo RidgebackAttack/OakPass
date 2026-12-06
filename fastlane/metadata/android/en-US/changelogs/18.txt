@@ -1,0 +1,4 @@
+• Overview with depth: cards with gradient, gloss and soft shadow, stacks as fanned cards.
+• "Up next": the next ticket shown large with a countdown, other events with "in 3 days" etc.
+• Animations: tiles fade in gently, cards open out of the list.
+• New illustration when there are no cards yet.

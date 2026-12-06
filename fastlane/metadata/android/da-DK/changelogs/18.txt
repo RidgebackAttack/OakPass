@@ -1,0 +1,4 @@
+• Oversigt med dybde: kort med farveforløb, glans og blød skygge, stakke som viftede kort.
+• "Næste": den næste billet vist stort med nedtælling, andre begivenheder med "om 3 dage" osv.
+• Animationer: fliser toner blødt ind, kort åbner sig ud af listen.
+• Ny illustration, når der endnu ikke er kort.

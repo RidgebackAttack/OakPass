@@ -88,7 +88,9 @@ fun OrderScreen(nav: NavHostController) {
         nav.popBackStack()
     }
 
+    OakBackground() {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(str(R.string.order_title)) },
@@ -147,6 +149,7 @@ fun OrderScreen(nav: NavHostController) {
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
     }
 }
 

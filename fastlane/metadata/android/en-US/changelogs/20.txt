@@ -1,0 +1,1 @@
+• OakTrails background: hills with firs, a trail and a sun along the bottom – in the overview, card view (tinted in the card colour), editor and settings; adapts to light and dark mode.

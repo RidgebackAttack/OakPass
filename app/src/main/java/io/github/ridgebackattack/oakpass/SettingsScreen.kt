@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,7 +71,9 @@ fun SettingsScreen(nav: NavHostController, section: String?) {
         "about" -> str(R.string.set_about)
         else -> str(R.string.settings)
     }
-    Scaffold(topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { BackButton(nav) }) }) { pad ->
+    OakBackground() {
+    Scaffold(
+        containerColor = Color.Transparent,topBar = { TopAppBar(title = { Text(title) }, navigationIcon = { BackButton(nav) }) }) { pad ->
         Column(
             Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -85,6 +88,7 @@ fun SettingsScreen(nav: NavHostController, section: String?) {
                 "about" -> AboutSection()
             }
         }
+    }
     }
 }
 

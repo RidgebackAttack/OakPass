@@ -11,6 +11,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -98,3 +101,71 @@ class TicketShape(private val corner: Float, private val notchY: Float?, private
 }
 
 val NOTCH_RADIUS = 12.dp
+
+/**
+ * OakTrails-Hintergrund: Himmel, blasse Sonne, zwei Hügelketten mit Tannen und ein Weg am unteren Rand.
+ * Farben kommen aus dem aktuellen Farbschema (hell, dunkel, eigene Paletten), [tint] färbt leicht ein (Kartenansicht).
+ */
+@Composable
+fun OakBackdrop(modifier: Modifier = Modifier, tint: Color? = null) {
+    val cs = androidx.compose.material3.MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.4f
+    val base = if (tint != null) androidx.compose.ui.graphics.lerp(cs.background, tint, if (dark) 0.10f else 0.08f) else cs.background
+    fun mix(c: Color, f: Float) = androidx.compose.ui.graphics.lerp(base, c, f)
+    val sky = mix(cs.primaryContainer, if (dark) 0.10f else 0.25f)
+    val sun = mix(Oak.sun, if (dark) 0.16f else 0.38f)
+    val farHill = mix(cs.primary, if (dark) 0.10f else 0.13f)
+    val farTree = mix(cs.primary, if (dark) 0.15f else 0.20f)
+    val nearHill = mix(cs.primary, if (dark) 0.22f else 0.30f)
+    val nearTree = mix(cs.primary, if (dark) 0.30f else 0.42f)
+    val trail = mix(Oak.path, if (dark) 0.22f else 0.70f)
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(Brush.verticalGradient(listOf(base, base, sky), startY = 0f, endY = h))
+        val top = h * 0.72f
+        drawCircle(sun, radius = w * 0.10f, center = Offset(w * 0.78f, top - w * 0.02f))
+        fun hill(y0: Float, amp: Float, phase: Float, color: Color) {
+            val p = Path().apply {
+                moveTo(0f, y0)
+                var x = 0f
+                while (x <= w) {
+                    lineTo(x, y0 - amp * kotlin.math.sin((x / w) * 6.28f * 0.9f + phase))
+                    x += w / 40
+                }
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(p, color)
+        }
+        fun tree(x: Float, baseY: Float, height: Float, color: Color) {
+            val half = height * 0.32f
+            drawPath(Path().apply { moveTo(x, baseY - height); lineTo(x + half, baseY); lineTo(x - half, baseY); close() }, color)
+            drawPath(Path().apply { moveTo(x, baseY - height * 0.72f); lineTo(x + half * 1.25f, baseY - height * 0.05f); lineTo(x - half * 1.25f, baseY - height * 0.05f); close() }, color)
+        }
+        val unit = minOf(w, h) / 10f
+        hill(top + unit * 0.6f, unit * 0.35f, 0.4f, farHill)
+        listOf(0.06f to 1.0f, 0.13f to 1.4f, 0.20f to 0.9f, 0.62f to 1.2f, 0.70f to 0.8f, 0.92f to 1.1f).forEach { (fx, s) ->
+            tree(w * fx, top + unit * 0.75f, unit * 0.9f * s, farTree)
+        }
+        hill(top + unit * 1.6f, unit * 0.45f, 2.2f, nearHill)
+        // Weg vom unteren Rand in die Hügel
+        val path = Path().apply {
+            moveTo(w * 0.36f, h)
+            cubicTo(w * 0.46f, h - unit * 1.2f, w * 0.60f, h - unit * 1.0f, w * 0.56f, top + unit * 2.0f)
+            cubicTo(w * 0.53f, top + unit * 1.6f, w * 0.62f, top + unit * 1.3f, w * 0.68f, top + unit * 1.15f)
+        }
+        drawPath(path, trail, style = androidx.compose.ui.graphics.drawscope.Stroke(width = unit * 0.32f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        listOf(0.03f to 1.6f, 0.11f to 1.1f, 0.24f to 1.3f, 0.80f to 1.7f, 0.88f to 1.2f, 0.97f to 1.4f).forEach { (fx, s) ->
+            tree(w * fx, top + unit * 2.1f + unit * 0.3f * s, unit * 1.1f * s, nearTree)
+        }
+    }
+}
+
+/** Bildschirm mit OakTrails-Hintergrund; der Scaffold darin braucht containerColor = Transparent. */
+@Composable
+fun OakBackground(tint: Color? = null, content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        OakBackdrop(Modifier.matchParentSize(), tint)
+        content()
+    }
+}

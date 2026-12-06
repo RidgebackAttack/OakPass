@@ -185,7 +185,9 @@ fun EditScreen(nav: NavHostController, id: String) {
         } else nav.popBackStack()
     }
 
+    OakBackground() {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(str(if (isNew) R.string.new_card else R.string.edit_card)) },
@@ -365,6 +367,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             Button(onClick = { save() }, enabled = canSave, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.save)) }
             Spacer(Modifier.height(32.dp))
         }
+    }
     }
     if (logoDialog) LogoDialog(
         initial = Logos.guessDomain(c.issuer.ifBlank { c.name }),

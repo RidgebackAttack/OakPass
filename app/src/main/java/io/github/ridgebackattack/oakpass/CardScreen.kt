@@ -151,12 +151,9 @@ fun CardScreen(nav: NavHostController, id: String) {
     LaunchedEffect(id) { prefs.recordUse(id) }
     if (unlocked) ShowingCard(prefs)
 
-    val tint by androidx.compose.animation.animateColorAsState(
-        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, Color(pass?.background ?: CardColors.of(card)), 0.12f),
-        androidx.compose.animation.core.tween(400), label = "tint",
-    )
+    OakBackground(Color(pass?.background ?: CardColors.of(card))) {
     Scaffold(
-        containerColor = tint,
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
@@ -333,6 +330,7 @@ fun CardScreen(nav: NavHostController, id: String) {
             Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
         }
+    }
     }
 
     if (fullscreen) BarcodeFullscreen(members.filter { it.format != Barcodes.NONE && it.number.isNotEmpty() }.ifEmpty { listOf(card) }, card.id) { fullscreen = false }

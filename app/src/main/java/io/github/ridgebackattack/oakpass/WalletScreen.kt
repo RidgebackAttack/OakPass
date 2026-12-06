@@ -193,7 +193,9 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
 
+    OakBackground() {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -371,6 +373,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 }
             }
         }
+    }
     }
 
     if (linkDialog) LinkDialog(onLoad = { url -> scope.launch { handleLink(ctx, nav, url) } }, onDismiss = { linkDialog = false })

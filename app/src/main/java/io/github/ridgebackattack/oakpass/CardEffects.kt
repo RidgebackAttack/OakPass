@@ -50,7 +50,7 @@ fun rememberTilt(): State<Offset> {
 
             override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
         }
-        if (sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        if (sensor != null) sm?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { sm?.unregisterListener(listener) }
     }
     return tilt

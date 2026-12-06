@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
@@ -212,8 +213,18 @@ fun StampRow(card: Card, color: Color) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(card.stampGoal) { i ->
             val full = i < card.stamps
+            // Neuer Stempel ploppt kurz auf
+            val pop = remember(card.id, i) { androidx.compose.animation.core.Animatable(1f) }
+            val was = remember(card.id, i) { androidx.compose.runtime.mutableStateOf(full) }
+            androidx.compose.runtime.LaunchedEffect(full) {
+                if (full && !was.value) {
+                    pop.snapTo(0.3f)
+                    pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f, stiffness = 500f))
+                }
+                was.value = full
+            }
             Box(
-                Modifier.size(18.dp).clip(CircleShape)
+                Modifier.size(18.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.clip(CircleShape)
                     .then(if (full) Modifier.background(color) else Modifier.border(2.dp, color.copy(alpha = 0.6f), CircleShape)),
             )
         }

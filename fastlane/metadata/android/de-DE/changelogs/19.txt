@@ -1,0 +1,4 @@
+• Kartenansicht: Holo-Glanz, der beim Neigen des Handys mitwandert, dazu Farbverlauf und Schatten.
+• Tickets mit Abriss-Kerben, Perforation, Countdown und „Ticket 1 von 5“.
+• Logo als blasses Wasserzeichen, Seite in Kartenfarbe getönt.
+• Animationen: Stempel ploppen, Umdrehen mit Tiefe, Vollbild und Helligkeit blenden sanft auf.

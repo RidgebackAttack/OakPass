@@ -36,6 +36,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,27 +72,86 @@ private fun colorsFor(card: Card, pass: Pass?): PassColors {
 
 /** Vorderseite einer Karte: Ticket im Apple-Wallet-Aufbau oder eigene Karte. */
 @Composable
-fun CardFront(card: Card, pass: Pass?, onBarcode: () -> Unit) {
+fun CardFront(card: Card, pass: Pass?, ticketLabel: String? = null, onBarcode: () -> Unit) {
+    val ctx = LocalContext.current
     val col = colorsFor(card, pass)
-    val shape = RoundedCornerShape(22.dp)
-    val border = if (CardColors.isLight(CardColors.of(card)) || (pass?.background?.let { CardColors.isLight(it) } == true))
-        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
+    val density = LocalDensity.current
+    // Tickets mit Code bekommen Abriss-Kerben und eine Perforation zwischen Angaben und Code
+    val ticket = Categories.isTicket(card.category) && card.format != Barcodes.NONE && card.number.isNotEmpty()
+    var notchY by remember(card.id) { mutableStateOf<Float?>(null) }
+    val boxCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val shape: androidx.compose.ui.graphics.Shape = if (ticket) {
+        TicketShape(with(density) { 22.dp.toPx() }, notchY, with(density) { NOTCH_RADIUS.toPx() })
+    } else RoundedCornerShape(22.dp)
+    val light = CardColors.isLight(CardColors.of(card)) || (pass?.background?.let { CardColors.isLight(it) } == true)
+    val border = if (light) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
     val bgImage = rememberPng(pass?.images?.get("background"))
-    Box(Modifier.fillMaxWidth().clip(shape).then(border).background(col.bg)) {
+    val tilt = rememberTilt()
+    // Wasserzeichen: großes, blasses Logo (nur Logos mit transparentem Hintergrund, sonst wäre es ein Kasten)
+    val passLogo = rememberPng(pass?.images?.get("logo") ?: pass?.images?.get("icon"))
+    val ownLogo = remember(card.logo) {
+        card.logo?.let { runCatching { android.graphics.BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath)?.asImageBitmap() }.getOrNull() }
+    }
+    val watermark = (ownLogo ?: passLogo)?.takeIf { it.hasAlpha }
+    val gradient = Brush.linearGradient(listOf(lerp(col.bg, Color.White, 0.14f), col.bg, lerp(col.bg, Color.Black, 0.16f)))
+    Box(
+        Modifier.fillMaxWidth()
+            .onGloballyPositioned { boxCoords[0] = it }
+            .shadow(14.dp, shape, ambientColor = col.bg, spotColor = col.bg)
+            .clip(shape).then(border).background(gradient).holoGlare(tilt, light),
+    ) {
         if (bgImage != null) {
             Image(bgImage, contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.35f, modifier = Modifier.matchParentSize())
         }
+        if (watermark != null) Image(
+            watermark, contentDescription = null, contentScale = ContentScale.Fit,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(col.fg, androidx.compose.ui.graphics.BlendMode.SrcIn),
+            alpha = if (light) 0.07f else 0.10f,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = 36.dp, y = (-18).dp).size(170.dp).graphicsLayer { rotationZ = -14f },
+        )
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (pass != null) PassBody(card, pass, col) else OwnBody(card, col)
             StampRow(card, col.fg)
+            if (ticket) {
+                card.eventAt?.takeIf { it > now() - 6 * 3600_000L }?.let { at ->
+                    Text(
+                        countdown(at), color = col.fg, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(col.fg.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+                Perforation(
+                    col.fg,
+                    Modifier.fillMaxWidth().onGloballyPositioned { c ->
+                        val y = boxCoords[0]?.takeIf { it.isAttached }?.localPositionOf(c, Offset.Zero)?.y ?: return@onGloballyPositioned
+                        val center = y + c.size.height / 2f
+                        if (notchY == null || kotlin.math.abs(notchY!! - center) > 0.5f) notchY = center
+                    },
+                )
+            }
             if (card.format != Barcodes.NONE && card.number.isNotEmpty()) {
                 val footer = rememberPng(pass?.images?.get("footer"))
                 if (footer != null) Image(footer, contentDescription = null, modifier = Modifier.fillMaxWidth().height(22.dp), contentScale = ContentScale.Fit)
                 BarcodeBox(card, Modifier.fillMaxWidth(), onClick = onBarcode)
+                if (ticket && ticketLabel != null) Text(
+                    ticketLabel.uppercase(appLocale()), color = col.label, style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
             } else if (card.number.isNotBlank() && Barcodes.printable(card.number)) {
                 Text(card.number, color = col.fg, style = MaterialTheme.typography.headlineSmall)
             }
         }
+    }
+}
+
+/** Gestrichelte Abrisslinie zwischen den Kerben. */
+@Composable
+private fun Perforation(color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier.height(14.dp)) {
+        val y = size.height / 2
+        drawLine(
+            color.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+        )
     }
 }
 
@@ -199,8 +269,13 @@ fun BarcodeFullscreen(cards: List<Card>, startId: String, onDismiss: () -> Unit)
     if (cards.isEmpty()) return
     val start = cards.indexOfFirst { it.id == startId }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = start) { cards.size }
+    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.White)) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = appear.value; scaleX = 0.94f + 0.06f * appear.value; scaleY = scaleX }
+                .background(Color.White),
+        ) {
             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
                 FullscreenCode(cards[page], onDismiss)
             }

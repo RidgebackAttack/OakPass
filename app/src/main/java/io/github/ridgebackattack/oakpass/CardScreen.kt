@@ -151,9 +151,17 @@ fun CardScreen(nav: NavHostController, id: String) {
     LaunchedEffect(id) { prefs.recordUse(id) }
     if (unlocked) ShowingCard(prefs)
 
+    val tint by androidx.compose.animation.animateColorAsState(
+        androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.background, Color(pass?.background ?: CardColors.of(card)), 0.12f),
+        androidx.compose.animation.core.tween(400), label = "tint",
+    )
     Scaffold(
+        containerColor = tint,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
+                ),
                 title = { Text(card.displayName, maxLines = 1) },
                 navigationIcon = { BackButton(nav) },
                 actions = {
@@ -263,7 +271,10 @@ fun CardScreen(nav: NavHostController, id: String) {
             FlipCard(
                 flipped = flipped,
                 onFlip = { flipped = !flipped },
-                front = { CardFront(card, pass) { fullscreen = true } },
+                front = {
+                    val i = members.indexOfFirst { it.id == card.id }
+                    CardFront(card, pass, if (members.size > 1 && i >= 0) memberTitle(members, i).substringBefore(" · ") else null) { fullscreen = true }
+                },
                 back = {
                     CardBack(
                         card, pass, showPin,
@@ -354,12 +365,20 @@ fun CardScreen(nav: NavHostController, id: String) {
 /** Karte mit Vorder- und Rückseite: zur Seite wischen oder Knopf dreht sie um. */
 @Composable
 private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable () -> Unit, back: @Composable () -> Unit) {
-    val rotation by animateFloatAsState(if (flipped) 180f else 0f, animationSpec = tween(450), label = "flip")
+    val rotation by animateFloatAsState(
+        if (flipped) 180f else 0f, animationSpec = tween(560, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "flip",
+    )
     val density = LocalDensity.current.density
     var drag by remember { mutableFloatStateOf(0f) }
     Box(
         Modifier.fillMaxWidth()
-            .graphicsLayer { rotationY = rotation; cameraDistance = 14f * density }
+            .graphicsLayer {
+                rotationY = rotation
+                cameraDistance = 12f * density
+                // Beim Umdrehen kurz etwas kleiner – wirkt, als hebe man die Karte an
+                val lift = 1f - 0.08f * kotlin.math.sin(Math.toRadians(rotation.toDouble())).toFloat()
+                scaleX = lift; scaleY = lift
+            }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { drag = 0f },
@@ -504,7 +523,15 @@ private fun ShowingCard(prefs: Prefs) {
         val before = window?.attributes?.screenBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         if (window != null) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            if (prefs.maxBrightness) window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
+            if (prefs.maxBrightness) {
+                // Sanft auf volle Helligkeit statt schlagartig
+                val from = if (before >= 0f) before else 0.5f
+                android.animation.ValueAnimator.ofFloat(from, 1f).apply {
+                    duration = 450
+                    addUpdateListener { a -> window.attributes = window.attributes.apply { screenBrightness = a.animatedValue as Float } }
+                    start()
+                }
+            }
         }
         val nfc = if (prefs.nfcGuard && activity != null) runCatching { NfcAdapter.getDefaultAdapter(activity) }.getOrNull() else null
         fun guardOn() {

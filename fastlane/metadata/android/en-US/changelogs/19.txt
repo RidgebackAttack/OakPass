@@ -1,0 +1,4 @@
+• Card view: holo gloss that moves as you tilt the phone, plus gradient and shadow.
+• Tickets with tear-off notches, perforation, countdown and "Ticket 1 of 5".
+• Logo as faint watermark, page tinted in the card colour.
+• Animations: stamps pop, flip with depth, full screen and brightness fade in gently.

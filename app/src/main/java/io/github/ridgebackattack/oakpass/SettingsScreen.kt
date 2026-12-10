@@ -230,6 +230,10 @@ private fun NotificationSection() {
         } else if (!Nearby.hasForeground(ctx)) storePerm.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         else storesOn()
     }
+    var nearbyCode by remember { mutableStateOf(prefs.nearbyBarcode) }
+    var openNearby by remember { mutableStateOf(prefs.openNearby) }
+    LabeledSwitch(str(R.string.nearby_barcode), nearbyCode, str(R.string.nearby_barcode_info)) { nearbyCode = it; prefs.nearbyBarcode = it }
+    LabeledSwitch(str(R.string.open_nearby), openNearby, str(R.string.open_nearby_info)) { openNearby = it; prefs.openNearby = it }
     info?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     if (!Notifications.allowed(ctx)) {
         Text(str(R.string.notif_blocked), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

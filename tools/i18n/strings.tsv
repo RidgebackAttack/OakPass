@@ -373,6 +373,10 @@ logo_search_info	Searches official logos at Wikimedia and the icon of the websit
 bg_image	Background image	Hintergrundbild	Baggrundsbillede
 bg_image_pick	Choose image	Bild wählen	Vælg billede
 bg_image_change	Change	Ändern	Skift
+nearby_barcode	Barcode in store notification	Barcode im Laden-Hinweis	Stregkode i butiksbesked
+nearby_barcode_info	Shows the code right in the notification, also on the lock screen. Protected cards never.	Zeigt den Code direkt in der Benachrichtigung, auch auf dem Sperrbildschirm. Geschützte Karten nie.	Viser koden direkte i beskeden, også på låseskærmen. Beskyttede kort aldrig.
+open_nearby	Open the store's card directly	Karte des Ladens direkt öffnen	Åbn butikkens kort direkte
+open_nearby_info	When you open OakPass in a store with exactly one matching card, that card appears right away.	Öffnest du OakPass in einem Laden mit genau einer passenden Karte, erscheint gleich diese Karte.	Åbner du OakPass i en butik med præcis ét passende kort, vises det med det samme.
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

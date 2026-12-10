@@ -1,0 +1,3 @@
+• Store notification shows the barcode too – also on the lock screen – and disappears when you leave the store.
+• Opening OakPass in a store with exactly one matching card shows that card right away.
+• Both can be switched off in settings.

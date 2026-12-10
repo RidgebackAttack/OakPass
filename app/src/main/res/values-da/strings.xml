@@ -375,6 +375,10 @@
     <string name="bg_image">Baggrundsbillede</string>
     <string name="bg_image_pick">Vælg billede</string>
     <string name="bg_image_change">Skift</string>
+    <string name="nearby_barcode">Stregkode i butiksbesked</string>
+    <string name="nearby_barcode_info">Viser koden direkte i beskeden, også på låseskærmen. Beskyttede kort aldrig.</string>
+    <string name="open_nearby">Åbn butikkens kort direkte</string>
+    <string name="open_nearby_info">Åbner du OakPass i en butik med præcis ét passende kort, vises det med det samme.</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

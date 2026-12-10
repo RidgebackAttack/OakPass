@@ -1,0 +1,3 @@
+• Butiksbeskeden viser også stregkoden – også på låseskærmen – og forsvinder, når du forlader butikken.
+• Åbner du OakPass i en butik med præcis ét passende kort, vises det med det samme.
+• Begge kan slås fra i indstillingerne.

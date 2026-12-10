@@ -1,0 +1,3 @@
+• Laden-Hinweis zeigt den Barcode gleich mit – auch auf dem Sperrbildschirm – und verschwindet beim Verlassen des Ladens.
+• Öffnest du OakPass in einem Laden mit genau einer passenden Karte, erscheint gleich diese Karte.
+• Beides in den Einstellungen abschaltbar.

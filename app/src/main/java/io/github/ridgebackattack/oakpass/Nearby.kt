@@ -99,8 +99,12 @@ object Nearby {
 /** Empfängt „Ort betreten“ und zeigt die passende Karte als Benachrichtigung. */
 class NearbyReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (!intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)) return
         val id = intent.getStringExtra(Nearby.EXTRA_CARD) ?: return
+        // Laden verlassen: Hinweis mit Code wieder wegnehmen
+        if (!intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)) {
+            LockTicket.hideNearby(ctx, id)
+            return
+        }
         val card = CardStore.get(id)?.takeIf { it.active } ?: return
         val prefs = Prefs(ctx)
         // Höchstens alle 6 Stunden je Karte
@@ -109,7 +113,7 @@ class NearbyReceiver : BroadcastReceiver() {
         if (key in done) return
         prefs.notified = done + key
         val text = intent.getStringExtra(Nearby.EXTRA_TEXT) ?: str(R.string.notif_nearby_text)
-        Notifications.show(ctx, Notifications.CH_NEARBY, ("near$id").hashCode(), card.displayName, text, id)
+        LockTicket.showNearby(ctx, card, text)
     }
 }
 

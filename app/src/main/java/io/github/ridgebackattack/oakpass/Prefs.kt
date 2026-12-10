@@ -120,6 +120,14 @@ class Prefs(ctx: Context) {
     var nearby: Boolean
         get() = b("nearby", false)
         set(v) = put("nearby", v)
+    /** Laden-Hinweis zeigt den Barcode gleich mit (auch auf dem Sperrbildschirm). */
+    var nearbyBarcode: Boolean
+        get() = b("nearbyBarcode", true)
+        set(v) = put("nearbyBarcode", v)
+    /** Beim Öffnen der App direkt die Karte des Ladens zeigen, in dem man steht. */
+    var openNearby: Boolean
+        get() = b("openNearby", true)
+        set(v) = put("openNearby", v)
     /** Filialen über OpenStreetMap erkennen („Hier in der Nähe“). */
     var storeLookup: Boolean
         get() = b("storeLookup", false)

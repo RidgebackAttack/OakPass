@@ -23,6 +23,7 @@ import java.util.Date
  */
 object LockTicket {
     private const val ACTION_HIDE = "io.github.ridgebackattack.oakpass.LOCK_HIDE"
+    const val ACTION_HIDE_NEARBY = "io.github.ridgebackattack.oakpass.NEARBY_HIDE"
     const val EXTRA_CARD = "card"
     const val EXTRA_KEY = "key"
 
@@ -93,6 +94,49 @@ object LockTicket {
         ctx.getSystemService(NotificationManager::class.java).notify(id, b.build())
     }
 
+    /** Laden in der Nähe: Hinweis mit Barcode, auf dem Sperrbildschirm sichtbar; verschwindet beim Verlassen. */
+    fun showNearby(ctx: Context, card: Card, text: String) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val id = nearbyId(card.id)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val open = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_CARD, card.id)
+        val hide = Intent(ctx, LockTicketReceiver::class.java).setAction(ACTION_HIDE_NEARBY).putExtra(EXTRA_CARD, card.id)
+        val openPi = PendingIntent.getActivity(ctx, id, open, flags)
+        val b = NotificationCompat.Builder(ctx, Notifications.CH_NEARBY)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(card.displayName)
+            .setContentText(text)
+            .setContentIntent(openPi)
+            .addAction(0, ctx.getString(R.string.open), openPi)
+            .addAction(0, ctx.getString(R.string.lock_hide), PendingIntent.getBroadcast(ctx, id, hide, flags))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setColor(CardColors.of(card))
+        val logo = card.logo?.let { runCatching { BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath) }.getOrNull() }
+        b.setLargeIcon(logo ?: Shortcuts.icon(ctx, card))
+        // Geschützte Karten: nur der Hinweis, kein Code und auf dem Sperrbildschirm ohne Inhalt
+        val img = if (card.locked || !Prefs(ctx).nearbyBarcode) null else image(card)
+        if (img != null) {
+            val style = NotificationCompat.BigPictureStyle().bigPicture(img)
+            if (Build.VERSION.SDK_INT >= 31) style.showBigPictureWhenCollapsed(true)
+            b.setStyle(style).setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        } else {
+            b.setVisibility(if (card.locked) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)
+        }
+        ctx.getSystemService(NotificationManager::class.java).notify(id, b.build())
+    }
+
+    fun hideNearby(ctx: Context, cardId: String) {
+        ctx.getSystemService(NotificationManager::class.java).cancel(nearbyId(cardId))
+    }
+
+    private fun nearbyId(cardId: String) = ("near$cardId").hashCode()
+
     fun hide(ctx: Context, cardId: String) {
         ctx.getSystemService(NotificationManager::class.java).cancel(notificationId(cardId))
     }
@@ -127,6 +171,10 @@ object LockTicket {
 class LockTicketReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra(LockTicket.EXTRA_CARD) ?: return
+        if (intent.action == LockTicket.ACTION_HIDE_NEARBY) {
+            LockTicket.hideNearby(ctx, id)
+            return
+        }
         val key = intent.getStringExtra(LockTicket.EXTRA_KEY) ?: ""
         if (key.startsWith("pin:")) LockTicket.unpin(ctx, id)
         else {

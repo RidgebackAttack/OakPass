@@ -117,6 +117,15 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
 
     // Hier in der Nähe: beim Öffnen und bei jeder Rückkehr in die App live prüfen
     val nearbyNow by StoresNow.suggestions.collectAsStateWithLifecycle()
+    // In einem Laden mit genau einer passenden Karte: beim Öffnen gleich die Karte zeigen (einmal je Rückkehr in die App)
+    LaunchedEffect(nearbyNow) {
+        if (archive || !QuickOpen.armed || !prefs.openNearby) return@LaunchedEffect
+        val cards = nearbyNow.map { it.card }.filter { !it.deleted && it.active }.distinctBy { it.stack.ifBlank { "#" + it.id } }
+        if (cards.size == 1 && nearbyNow.minOf { it.meters } <= 150) {
+            QuickOpen.armed = false
+            nav.navigate("card/${cards[0].id}")
+        }
+    }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     androidx.compose.runtime.DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
@@ -523,4 +532,9 @@ private fun EmptyIllustration(modifier: Modifier) {
             x += b * unit * 1.6f
         }
     }
+}
+
+/** Merker für „direkt zur Karte“: nur einmal nach dem Öffnen bzw. der Rückkehr in die App. */
+object QuickOpen {
+    @Volatile var armed = true
 }

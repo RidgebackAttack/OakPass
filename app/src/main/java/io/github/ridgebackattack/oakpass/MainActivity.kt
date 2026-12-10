@@ -111,6 +111,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
+        // Beim nächsten Öffnen darf die Laden-Karte wieder direkt erscheinen
+        QuickOpen.armed = true
         super.onStop()
         backgroundSince = now()
         // Geschützte Karten beim Verlassen der App wieder verschließen (nicht beim Entsperr-Dialog selbst)

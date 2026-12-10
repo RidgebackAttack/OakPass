@@ -11,6 +11,8 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.luminance
@@ -172,4 +174,76 @@ fun OakBackground(tint: Color? = null, content: @Composable () -> Unit) {
         OakBackdrop(Modifier.matchParentSize(), animated)
         content()
     }
+}
+
+/**
+ * Hintergrund-Kunst einer Karte: eigenes Bild (leicht weich) oder das Logo stark vergrößert und verwischt,
+ * sodass ein Farbverlauf in den Farben des Anbieters entsteht. Wallet-Pässe nur mit eigenem Bild.
+ */
+object CardArt {
+    private val cache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(48)
+
+    fun key(card: Card, pass: Pass?): String? = when {
+        card.bgImage != null -> "bg:" + card.bgImage
+        pass == null && card.logo != null && card.logoArt -> "logo:" + card.logo + ":" + CardColors.of(card)
+        else -> null
+    }
+
+    fun cached(key: String) = cache.get(key)
+
+    /** Im Hintergrund berechnen (Bild laden, verkleinern); Ergebnis wird zwischengespeichert. */
+    fun build(ctx: Context, card: Card, key: String): androidx.compose.ui.graphics.ImageBitmap? {
+        cache.get(key)?.let { return it }
+        val out = runCatching {
+            if (key.startsWith("bg:")) {
+                val src = android.graphics.BitmapFactory.decodeFile(FileStore.file(ctx, card.bgImage!!).absolutePath) ?: return null
+                // Etwas weich, damit Schrift darauf ruhig wirkt
+                val s = 160f / maxOf(src.width, src.height)
+                val small = android.graphics.Bitmap.createScaledBitmap(src, (src.width * s).toInt().coerceAtLeast(1), (src.height * s).toInt().coerceAtLeast(1), true)
+                android.graphics.Bitmap.createScaledBitmap(small, small.width * 4, small.height * 4, true)
+            } else {
+                val logo = android.graphics.BitmapFactory.decodeFile(FileStore.file(ctx, card.logo!!).absolutePath) ?: return null
+                // Logo groß auf die Kartenfarbe, dann auf wenige Pixel verkleinern → weicher Farbverlauf
+                val w = 96
+                val h = 60
+                val canvasBmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(canvasBmp)
+                c.drawColor(CardColors.of(card))
+                val scale = maxOf(w / logo.width.toFloat(), h / logo.height.toFloat()) * 1.5f
+                val lw = logo.width * scale
+                val lh = logo.height * scale
+                c.drawBitmap(logo, null, android.graphics.RectF((w - lw) / 2 - w * 0.12f, (h - lh) / 2, (w + lw) / 2 - w * 0.12f, (h + lh) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                val tiny = android.graphics.Bitmap.createScaledBitmap(canvasBmp, 8, 5, true)
+                // Mehrstufig hochskalieren für einen glatten Verlauf
+                val mid = android.graphics.Bitmap.createScaledBitmap(tiny, 32, 20, true)
+                android.graphics.Bitmap.createScaledBitmap(mid, 192, 120, true)
+            }
+        }.getOrNull()?.asImageBitmap() ?: return null
+        cache.put(key, out)
+        return out
+    }
+}
+
+/** Kunst der Karte laden (aus dem Zwischenspeicher sofort, sonst im Hintergrund). */
+@Composable
+fun rememberCardArt(card: Card, pass: Pass?): androidx.compose.ui.graphics.ImageBitmap? {
+    val ctx = LocalContext.current
+    val key = CardArt.key(card, pass) ?: return null
+    val state = androidx.compose.runtime.produceState(CardArt.cached(key), key) {
+        if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { CardArt.build(ctx, card, key) }
+    }
+    return state.value
+}
+
+/** Bild über die ganze Fläche (mittig zugeschnitten) mit dunklem Schleier, damit weiße Schrift lesbar bleibt. */
+fun Modifier.cardArt(art: androidx.compose.ui.graphics.ImageBitmap?): Modifier = if (art == null) this else drawBehind {
+    val scale = maxOf(size.width / art.width, size.height / art.height)
+    val dw = (art.width * scale).toInt()
+    val dh = (art.height * scale).toInt()
+    drawImage(
+        art, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(art.width, art.height),
+        dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - dw) / 2).toInt(), ((size.height - dh) / 2).toInt()),
+        dstSize = androidx.compose.ui.unit.IntSize(dw, dh), filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+    )
+    drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.42f))))
 }

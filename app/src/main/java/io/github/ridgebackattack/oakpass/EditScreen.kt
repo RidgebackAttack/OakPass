@@ -65,6 +65,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -151,6 +156,9 @@ fun EditScreen(nav: NavHostController, id: String) {
         c = c.copy(logo = name, color = Logos.dominantColor(ctx, name) ?: c.color)
     }
     val logoColors = remember(c.logo) { c.logo?.let { Logos.colors(ctx, it) } ?: emptyList() }
+    val bgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { Logos.backgroundFromImage(ctx, uri)?.let { c = c.copy(bgImage = it) } }
+    }
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch { setLogo(Logos.fromImage(ctx, uri)) }
     }
@@ -228,6 +236,33 @@ fun EditScreen(nav: NavHostController, id: String) {
                         if (c.logo != null) TextButton(onClick = { c = c.copy(logo = null) }) { Text(str(R.string.remove)) }
                     }
                 }
+            }
+            // Eigenes Hintergrundbild (mit Effekt) bzw. Logo als Hintergrund
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val bgPreview = remember(c.bgImage) {
+                        c.bgImage?.let { runCatching { android.graphics.BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath)?.asImageBitmap() }.getOrNull() }
+                    }
+                    if (bgPreview != null) androidx.compose.foundation.Image(
+                        bgPreview, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                    ) else Icon(Icons.Default.Image, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(str(R.string.bg_image), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { bgPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Text(str(if (c.bgImage == null) R.string.bg_image_pick else R.string.bg_image_change))
+                        }
+                        if (c.bgImage != null) TextButton(onClick = { c = c.copy(bgImage = null) }) { Text(str(R.string.remove)) }
+                    }
+                }
+            }
+            if (c.bgImage == null && c.logo != null && !isPass) LabeledSwitch(str(R.string.logo_art), c.logoArt, info = str(R.string.logo_art_info)) {
+                c = c.copy(logoArt = it)
             }
             PickerField(str(R.string.category), Categories.label(c.category), Categories.all.map { it to Categories.label(it) }) { c = c.copy(category = it) }
 
@@ -369,12 +404,12 @@ fun EditScreen(nav: NavHostController, id: String) {
         }
     }
     }
-    if (logoDialog) LogoDialog(
-        initial = Logos.guessDomain(c.issuer.ifBlank { c.name }),
-        onLoad = { site ->
+    if (logoDialog) LogoSearchDialog(
+        initial = c.issuer.ifBlank { c.name },
+        onPick = { found ->
             scope.launch {
                 logoLoading = true
-                runCatching { Logos.fetch(ctx, site) }
+                runCatching { Logos.save(ctx, found) }
                     .onSuccess { setLogo(it) }
                     .onFailure { snackbar.showSnackbar(it.message ?: str(R.string.logo_not_found)) }
                 logoLoading = false
@@ -384,23 +419,70 @@ fun EditScreen(nav: NavHostController, id: String) {
     )
 }
 
+/** Logo suchen (Wikimedia und Website) und aus den Treffern auswählen. */
 @Composable
-private fun LogoDialog(initial: String, onLoad: (String) -> Unit, onDismiss: () -> Unit) {
-    var site by remember { mutableStateOf(initial) }
+private fun LogoSearchDialog(initial: String, onPick: (Logos.Found) -> Unit, onDismiss: () -> Unit) {
+    var query by remember { mutableStateOf(initial) }
+    var results by remember { mutableStateOf<List<Logos.Found>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun run() {
+        if (query.isBlank() || busy) return
+        busy = true
+        scope.launch {
+            results = runCatching { Logos.search(query) }.getOrDefault(emptyList())
+            busy = false
+        }
+    }
+    LaunchedEffect(Unit) { if (initial.isNotBlank()) run() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(str(R.string.logo_from_web)) },
+        title = { Text(str(R.string.logo_search)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    site, { site = it }, label = { Text(str(R.string.logo_website)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    query, { query = it }, label = { Text(str(R.string.logo_search_term)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { run() }),
+                    trailingIcon = {
+                        IconButton(onClick = { run() }) { Icon(Icons.Default.Search, contentDescription = str(R.string.logo_search)) }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(str(R.string.logo_info), style = MaterialTheme.typography.bodySmall)
+                when {
+                    busy -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    results == null -> Text(str(R.string.logo_search_info), style = MaterialTheme.typography.bodySmall)
+                    results!!.isEmpty() -> Text(str(R.string.logo_not_found), style = MaterialTheme.typography.bodyMedium)
+                    else -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(results!!.size) { i ->
+                            val f = results!![i]
+                            Column(
+                                Modifier.clip(RoundedCornerShape(12.dp)).clickable { onDismiss(); onPick(f) }.padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFFF1F1F1)).padding(8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    androidx.compose.foundation.Image(
+                                        f.preview.asImageBitmap(), contentDescription = f.title,
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                Text(f.title.ifBlank { f.source }, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Text(f.source, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                }
             }
         },
-        confirmButton = { TextButton(enabled = site.isNotBlank(), onClick = { onDismiss(); onLoad(site) }) { Text(str(R.string.logo_load)) } },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
     )
 }

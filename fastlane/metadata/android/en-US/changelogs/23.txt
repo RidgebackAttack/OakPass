@@ -1,0 +1,3 @@
+• Logo as background: enlarged and blurred across the whole card – in the overview and card view (can be switched off per card).
+• Own background image per card, also with the effect; the logo stays on top.
+• Logo search: official logos from Wikimedia and the website icon as a choice with previews.

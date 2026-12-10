@@ -243,7 +243,7 @@
     <string name="widget_description">Eine Karte mit Barcode auf dem Startbildschirm</string>
     <string name="widget_pick">Karte wählen</string>
     <string name="logo">Logo</string>
-    <string name="logo_from_web">Von Website</string>
+    <string name="logo_from_web">Im Netz suchen</string>
     <string name="logo_from_image">Aus Bild</string>
     <string name="logo_website">Website des Anbieters</string>
     <string name="logo_load">Laden</string>
@@ -369,6 +369,14 @@
     <string name="cd_tomorrow">Morgen, %1$s</string>
     <string name="cd_running">Läuft</string>
     <string name="flip_hint_stack">Seitlich wischen zum Umdrehen, hoch oder runter für das nächste Ticket</string>
+    <string name="logo_search">Logo suchen</string>
+    <string name="logo_search_term">Marke, Laden oder Website</string>
+    <string name="logo_search_info">Sucht offizielle Logos bei Wikimedia und das Symbol der Website.</string>
+    <string name="bg_image">Hintergrundbild</string>
+    <string name="bg_image_pick">Bild wählen</string>
+    <string name="bg_image_change">Ändern</string>
+    <string name="logo_art">Logo als Hintergrund</string>
+    <string name="logo_art_info">Unscharf und vergrößert über die ganze Karte</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

@@ -74,7 +74,8 @@ private fun colorsFor(card: Card, pass: Pass?): PassColors {
 @Composable
 fun CardFront(card: Card, pass: Pass?, ticketLabel: String? = null, onBarcode: () -> Unit) {
     val ctx = LocalContext.current
-    val col = colorsFor(card, pass)
+    val art = rememberCardArt(card, pass)
+    val col = colorsFor(card, pass).let { if (art != null) PassColors(it.bg, Color.White, Color.White.copy(alpha = 0.8f)) else it }
     val density = LocalDensity.current
     // Tickets mit Code bekommen Abriss-Kerben und eine Perforation zwischen Angaben und Code
     val ticket = Categories.isTicket(card.category) && card.format != Barcodes.NONE && card.number.isNotEmpty()
@@ -92,13 +93,13 @@ fun CardFront(card: Card, pass: Pass?, ticketLabel: String? = null, onBarcode: (
     val ownLogo = remember(card.logo) {
         card.logo?.let { runCatching { android.graphics.BitmapFactory.decodeFile(FileStore.file(ctx, it).absolutePath)?.asImageBitmap() }.getOrNull() }
     }
-    val watermark = (ownLogo ?: passLogo)?.takeIf { it.hasAlpha }
+    val watermark = (ownLogo ?: passLogo)?.takeIf { it.hasAlpha && art == null }
     val gradient = Brush.linearGradient(listOf(lerp(col.bg, Color.White, 0.14f), col.bg, lerp(col.bg, Color.Black, 0.16f)))
     Box(
         Modifier.fillMaxWidth()
             .onGloballyPositioned { boxCoords[0] = it }
             .shadow(14.dp, shape, ambientColor = col.bg, spotColor = col.bg)
-            .clip(shape).then(border).background(gradient).holoGlare(tilt, light),
+            .clip(shape).then(border).background(gradient).cardArt(art).holoGlare(tilt, light && art == null),
     ) {
         if (bgImage != null) {
             Image(bgImage, contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.35f, modifier = Modifier.matchParentSize())

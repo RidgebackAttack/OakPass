@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -80,6 +81,124 @@ object Logos {
             return@withContext store(ctx, bmp)
         }
         throw IOException(str(R.string.logo_not_found))
+    }
+
+    // --- Suche nach Logos ------------------------------------------------------------------------
+
+    /** Ein Treffer der Logo-Suche: Vorschau und Quelle zum späteren Speichern. */
+    class Found(val title: String, val source: String, val preview: Bitmap, val full: HttpUrl?, val bitmap: Bitmap? = null)
+
+    private const val WIKI_UA = "OakPass/1.0 (https://github.com/RidgebackAttack/OakPass)"
+
+    /**
+     * Logos zu einem Suchbegriff: offizielle Marken-Logos aus Wikidata/Wikimedia Commons und das Symbol der Website.
+     * Die Anfrage geht an Wikimedia bzw. an die Website des Anbieters.
+     */
+    suspend fun search(query: String): List<Found> = withContext(Dispatchers.IO) {
+        val q = query.trim()
+        if (q.isEmpty()) return@withContext emptyList()
+        val looksLikeSite = q.contains('.') && !q.contains(' ')
+        val term = if (looksLikeSite) q.substringBefore('.').removePrefix("www") .trim('.') else q
+        val results = mutableListOf<Found>()
+        kotlinx.coroutines.coroutineScope {
+            val wiki = async { runCatching { wikidata(term) }.getOrDefault(emptyList()) }
+            val site = async {
+                runCatching {
+                    val domain = if (looksLikeSite) q else guessDomain(q)
+                    siteIcon(domain)?.let { Found(domain, "Website", it, null, it) }
+                }.getOrNull()
+            }
+            results += wiki.await()
+            site.await()?.let { results += it }
+        }
+        results
+    }
+
+    private fun wikiJson(url: HttpUrl): kotlinx.serialization.json.JsonObject? {
+        val req = Request.Builder().url(url).header("User-Agent", WIKI_UA).build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return null
+            return kotlinx.serialization.json.Json.parseToJsonElement(r.body.string()) as? kotlinx.serialization.json.JsonObject
+        }
+    }
+
+    private fun commonsFile(name: String, width: Int): HttpUrl =
+        "https://commons.wikimedia.org/w/index.php".toHttpUrlOrNull()!!.newBuilder()
+            .addQueryParameter("title", "Special:FilePath/$name")
+            .addQueryParameter("width", width.toString())
+            .build()
+
+    /** Wikidata: Einträge zum Begriff suchen, deren Logo (P154) bzw. Symbol (P2910) bei Commons holen. */
+    private suspend fun wikidata(term: String): List<Found> = kotlinx.coroutines.coroutineScope {
+        val lang = appLocale().language
+        val search = "https://www.wikidata.org/w/api.php".toHttpUrlOrNull()!!.newBuilder()
+            .addQueryParameter("action", "wbsearchentities").addQueryParameter("search", term)
+            .addQueryParameter("language", lang).addQueryParameter("uselang", lang)
+            .addQueryParameter("type", "item").addQueryParameter("limit", "10").addQueryParameter("format", "json").build()
+        val hits = (wikiJson(search)?.get("search") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+        val ids = hits.mapNotNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
+        if (ids.isEmpty()) return@coroutineScope emptyList()
+        val get = "https://www.wikidata.org/w/api.php".toHttpUrlOrNull()!!.newBuilder()
+            .addQueryParameter("action", "wbgetentities").addQueryParameter("ids", ids.joinToString("|"))
+            .addQueryParameter("props", "claims|labels|descriptions").addQueryParameter("languages", "$lang|en")
+            .addQueryParameter("format", "json").build()
+        val entities = wikiJson(get)?.get("entities") as? kotlinx.serialization.json.JsonObject ?: return@coroutineScope emptyList()
+        val files = ids.flatMap { id ->
+            val e = entities[id] as? kotlinx.serialization.json.JsonObject ?: return@flatMap emptyList()
+            fun text(field: String) = ((e[field] as? kotlinx.serialization.json.JsonObject)?.let { it[lang] ?: it["en"] } as? kotlinx.serialization.json.JsonObject)
+                ?.get("value")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            val title = listOfNotNull(text("labels"), text("descriptions")).joinToString(" · ")
+            val claims = e["claims"] as? kotlinx.serialization.json.JsonObject ?: return@flatMap emptyList()
+            listOf("P154", "P2910", "P8972").flatMap { prop ->
+                (claims[prop] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { c ->
+                    val v = ((c as? kotlinx.serialization.json.JsonObject)?.get("mainsnak") as? kotlinx.serialization.json.JsonObject)
+                        ?.get("datavalue") as? kotlinx.serialization.json.JsonObject
+                    (v?.get("value") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                }
+            }.take(2).map { title to it }
+        }.take(12)
+        files.map { (title, file) ->
+            async {
+                runCatching {
+                    downloadImage(commonsFile(file, 200), WIKI_UA)?.let { Found(title, "Wikimedia", it, commonsFile(file, 512)) }
+                }.getOrNull()
+            }
+        }.mapNotNull { it.await() }
+    }
+
+    /** Symbol der Website als Bild (ohne zu speichern). */
+    private fun siteIcon(input: String): Bitmap? {
+        val start = normalize(input) ?: return null
+        val (page, html) = runCatching { loadPage(start) }.getOrNull() ?: return null
+        val candidates = mutableListOf<Candidate>()
+        if (html != null) candidates += fromHtml(page, html)
+        val origin = page.newBuilder().encodedPath("/").query(null).fragment(null).build()
+        listOf("apple-touch-icon.png" to 180, "favicon.ico" to 32).forEach { (p, sz) -> origin.resolve(p)?.let { candidates += Candidate(it, sz) } }
+        val seen = HashSet<String>()
+        for (c in candidates.sortedByDescending { it.size }) {
+            if (!seen.add(c.url.toString())) continue
+            val bmp = runCatching { downloadImage(c.url) }.getOrNull() ?: continue
+            if (bmp.width >= 32 && bmp.height >= 32) return bmp
+        }
+        return null
+    }
+
+    /** Gewählten Treffer in voller Größe laden und als Logo speichern. */
+    suspend fun save(ctx: Context, f: Found): String = withContext(Dispatchers.IO) {
+        val bmp = f.bitmap ?: f.full?.let { downloadImage(it, WIKI_UA) } ?: f.preview
+        store(ctx, bmp)
+    }
+
+    /** Eigenes Hintergrundbild aus der Galerie: höchstens 1280 px, als JPEG. */
+    suspend fun backgroundFromImage(ctx: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+            val bmp = Photos.applyExif(bytes, Importer.decodeBitmap(bytes, 1280) ?: return@runCatching null)
+            val out = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            FileStore.save(ctx, out.toByteArray(), "jpg")
+        }.getOrNull()
     }
 
     /** Startseite laden (Weiterleitungen folgen); liefert die endgültige Adresse und das HTML. */
@@ -158,8 +277,8 @@ object Logos {
         return sizes.split(' ').mapNotNull { it.lowercase().substringBefore('x').toIntOrNull() }.maxOrNull()
     }
 
-    private fun downloadImage(url: HttpUrl): Bitmap? {
-        val req = Request.Builder().url(url).header("User-Agent", UA).header("Accept", "image/*").build()
+    private fun downloadImage(url: HttpUrl, agent: String = UA): Bitmap? {
+        val req = Request.Builder().url(url).header("User-Agent", agent).header("Accept", "image/*").build()
         http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return null
             val bytes = readLimited(r.body.byteStream(), MAX_IMAGE)

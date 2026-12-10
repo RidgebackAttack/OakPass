@@ -1,0 +1,3 @@
+• Logo als Hintergrund: stark vergrößert und verwischt über die ganze Karte – in der Übersicht und in der Kartenansicht (abschaltbar je Karte).
+• Eigenes Hintergrundbild je Karte, ebenfalls mit Effekt; das Logo bleibt darüber.
+• Logo-Suche: offizielle Logos von Wikimedia und das Symbol der Website als Auswahl mit Vorschau.

@@ -241,7 +241,7 @@ widget_name	OakPass card	OakPass-Karte	OakPass-kort
 widget_description	A card with its barcode on the home screen	Eine Karte mit Barcode auf dem Startbildschirm	Et kort med stregkode på startskærmen
 widget_pick	Choose card	Karte wählen	Vælg kort
 logo	Logo	Logo	Logo
-logo_from_web	From website	Von Website	Fra hjemmeside
+logo_from_web	Search online	Im Netz suchen	Søg online
 logo_from_image	From image	Aus Bild	Fra billede
 logo_website	Website of the issuer	Website des Anbieters	Udstederens hjemmeside
 logo_load	Load	Laden	Hent
@@ -367,6 +367,14 @@ cd_today	Today, %1$s	Heute, %1$s	I dag, %1$s
 cd_tomorrow	Tomorrow, %1$s	Morgen, %1$s	I morgen, %1$s
 cd_running	Now	Läuft	Nu
 flip_hint_stack	Swipe sideways to flip, up or down for the next ticket	Seitlich wischen zum Umdrehen, hoch oder runter für das nächste Ticket	Swipe til siden for at vende, op eller ned for næste billet
+logo_search	Search logo	Logo suchen	Søg logo
+logo_search_term	Brand, shop or website	Marke, Laden oder Website	Mærke, butik eller websted
+logo_search_info	Searches official logos at Wikimedia and the icon of the website.	Sucht offizielle Logos bei Wikimedia und das Symbol der Website.	Søger officielle logoer hos Wikimedia og webstedets ikon.
+bg_image	Background image	Hintergrundbild	Baggrundsbillede
+bg_image_pick	Choose image	Bild wählen	Vælg billede
+bg_image_change	Change	Ändern	Skift
+logo_art	Logo as background	Logo als Hintergrund	Logo som baggrund
+logo_art_info	Blurred and enlarged across the whole card	Unscharf und vergrößert über die ganze Karte	Sløret og forstørret over hele kortet
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

@@ -243,7 +243,7 @@
     <string name="widget_description">Et kort med stregkode på startskærmen</string>
     <string name="widget_pick">Vælg kort</string>
     <string name="logo">Logo</string>
-    <string name="logo_from_web">Fra hjemmeside</string>
+    <string name="logo_from_web">Søg online</string>
     <string name="logo_from_image">Fra billede</string>
     <string name="logo_website">Udstederens hjemmeside</string>
     <string name="logo_load">Hent</string>
@@ -369,6 +369,14 @@
     <string name="cd_tomorrow">I morgen, %1$s</string>
     <string name="cd_running">Nu</string>
     <string name="flip_hint_stack">Swipe til siden for at vende, op eller ned for næste billet</string>
+    <string name="logo_search">Søg logo</string>
+    <string name="logo_search_term">Mærke, butik eller websted</string>
+    <string name="logo_search_info">Søger officielle logoer hos Wikimedia og webstedets ikon.</string>
+    <string name="bg_image">Baggrundsbillede</string>
+    <string name="bg_image_pick">Vælg billede</string>
+    <string name="bg_image_change">Skift</string>
+    <string name="logo_art">Logo som baggrund</string>
+    <string name="logo_art_info">Sløret og forstørret over hele kortet</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

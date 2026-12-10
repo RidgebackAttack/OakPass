@@ -361,8 +361,10 @@ private fun CardTileBody(
     val ctx = LocalContext.current
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
     val bg = Color(CardColors.of(card))
-    val fg = pass?.foreground?.let { Color(it) } ?: Color(CardColors.onColor(CardColors.of(card)))
-    val sub = pass?.labelColor?.let { Color(it) } ?: fg.copy(alpha = 0.78f)
+    // Logo bzw. eigenes Bild als Hintergrund: dann immer helle Schrift auf dunklem Schleier
+    val art = rememberCardArt(card, pass)
+    val fg = if (art != null) Color.White else pass?.foreground?.let { Color(it) } ?: Color(CardColors.onColor(CardColors.of(card)))
+    val sub = if (art != null) Color.White.copy(alpha = 0.82f) else pass?.labelColor?.let { Color(it) } ?: fg.copy(alpha = 0.78f)
     val logo = rememberPng(pass?.images?.get("logo") ?: pass?.images?.get("icon"))
     val shape = RoundedCornerShape(if (compact) 14.dp else 20.dp)
     val border = if (CardColors.isLight(CardColors.of(card))) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier
@@ -375,7 +377,7 @@ private fun CardTileBody(
     Box(
         modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(if (hero) 1.75f else 2.1f))
             .shadow(if (compact) 3.dp else if (hero) 12.dp else 7.dp, shape, ambientColor = bg, spotColor = bg)
-            .clip(shape).then(border).background(gradient).background(gloss)
+            .clip(shape).then(border).background(gradient).cardArt(art).background(gloss)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(if (hero) 20.dp else 16.dp),
     ) {
         Column(Modifier.fillMaxWidth()) {

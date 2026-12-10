@@ -72,6 +72,10 @@ data class Card(
     val venueAddress: String = "",
     /** Seite im angehängten PDF, zu der dieses Ticket gehört (0-basiert, -1 = unbekannt). */
     val docPage: Int = -1,
+    /** Eigenes Hintergrundbild der Karte (mit Effekt). */
+    val bgImage: String? = null,
+    /** Logo unscharf als Kartenhintergrund verwenden (wenn kein eigenes Bild gesetzt ist). */
+    val logoArt: Boolean = true,
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {
@@ -79,7 +83,7 @@ data class Card(
     val active: Boolean get() = !deleted && !archived
     val displayName: String
         get() = name.ifBlank { issuer }.ifBlank { if (Barcodes.printable(number)) number.take(40) else "" }.ifBlank { Categories.label(category) }
-    val files: List<String> get() = listOfNotNull(front, back, doc, pass, logo)
+    val files: List<String> get() = listOfNotNull(front, back, doc, pass, logo, bgImage)
 }
 
 @Serializable

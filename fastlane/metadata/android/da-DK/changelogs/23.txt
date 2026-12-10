@@ -1,0 +1,3 @@
+• Logo som baggrund: forstørret og sløret over hele kortet – i oversigten og kortvisningen (kan slås fra pr. kort).
+• Eget baggrundsbillede pr. kort, også med effekt; logoet ligger ovenpå.
+• Logosøgning: officielle logoer fra Wikimedia og webstedets ikon som valg med forhåndsvisning.

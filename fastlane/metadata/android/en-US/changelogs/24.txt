@@ -1,0 +1,1 @@
+• Removed the blurred logo card background again – cards show their calm colour. Own background images stay.

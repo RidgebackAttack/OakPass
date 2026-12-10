@@ -375,8 +375,6 @@
     <string name="bg_image">Baggrundsbillede</string>
     <string name="bg_image_pick">Vælg billede</string>
     <string name="bg_image_change">Skift</string>
-    <string name="logo_art">Logo som baggrund</string>
-    <string name="logo_art_info">Sløret og forstørret over hele kortet</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

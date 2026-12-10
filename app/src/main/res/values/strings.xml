@@ -375,8 +375,6 @@
     <string name="bg_image">Background image</string>
     <string name="bg_image_pick">Choose image</string>
     <string name="bg_image_change">Change</string>
-    <string name="logo_art">Logo as background</string>
-    <string name="logo_art_info">Blurred and enlarged across the whole card</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

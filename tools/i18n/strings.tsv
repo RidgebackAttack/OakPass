@@ -373,8 +373,6 @@ logo_search_info	Searches official logos at Wikimedia and the icon of the websit
 bg_image	Background image	Hintergrundbild	Baggrundsbillede
 bg_image_pick	Choose image	Bild wählen	Vælg billede
 bg_image_change	Change	Ändern	Skift
-logo_art	Logo as background	Logo als Hintergrund	Logo som baggrund
-logo_art_info	Blurred and enlarged across the whole card	Unscharf und vergrößert über die ganze Karte	Sløret og forstørret over hele kortet
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

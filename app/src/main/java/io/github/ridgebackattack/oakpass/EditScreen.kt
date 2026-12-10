@@ -261,9 +261,6 @@ fun EditScreen(nav: NavHostController, id: String) {
                     }
                 }
             }
-            if (c.bgImage == null && c.logo != null && !isPass) LabeledSwitch(str(R.string.logo_art), c.logoArt, info = str(R.string.logo_art_info)) {
-                c = c.copy(logoArt = it)
-            }
             PickerField(str(R.string.category), Categories.label(c.category), Categories.all.map { it to Categories.label(it) }) { c = c.copy(category = it) }
 
             if (!isPass) {

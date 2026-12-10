@@ -1,0 +1,1 @@
+• Verwischtes Logo als Kartenhintergrund wieder entfernt – Karten zeigen wieder ihre ruhige Farbe. Eigene Hintergrundbilder bleiben.

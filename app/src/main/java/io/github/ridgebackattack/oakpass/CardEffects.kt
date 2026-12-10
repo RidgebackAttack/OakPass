@@ -185,7 +185,6 @@ object CardArt {
 
     fun key(card: Card, pass: Pass?): String? = when {
         card.bgImage != null -> "bg:" + card.bgImage
-        pass == null && card.logo != null && card.logoArt -> "logo:" + card.logo + ":" + CardColors.of(card)
         else -> null
     }
 

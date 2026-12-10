@@ -375,8 +375,6 @@
     <string name="bg_image">Hintergrundbild</string>
     <string name="bg_image_pick">Bild wählen</string>
     <string name="bg_image_change">Ändern</string>
-    <string name="logo_art">Logo als Hintergrund</string>
-    <string name="logo_art_info">Unscharf und vergrößert über die ganze Karte</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

@@ -377,6 +377,14 @@ nearby_barcode	Barcode in store notification	Barcode im Laden-Hinweis	Stregkode 
 nearby_barcode_info	Shows the code right in the notification, also on the lock screen. Protected cards never.	Zeigt den Code direkt in der Benachrichtigung, auch auf dem Sperrbildschirm. Geschützte Karten nie.	Viser koden direkte i beskeden, også på låseskærmen. Beskyttede kort aldrig.
 open_nearby	Open the store's card directly	Karte des Ladens direkt öffnen	Åbn butikkens kort direkte
 open_nearby_info	When you open OakPass in a store with exactly one matching card, that card appears right away.	Öffnest du OakPass in einem Laden mit genau einer passenden Karte, erscheint gleich diese Karte.	Åbner du OakPass i en butik med præcis ét passende kort, vises det med det samme.
+info_fields	More details	Weitere Angaben	Flere oplysninger
+info_label	Label	Bezeichnung	Betegnelse
+info_value	Value	Wert	Værdi
+info_add	Add detail	Angabe hinzufügen	Tilføj oplysning
+info_field	Detail	Angabe	Oplysning
+info_on_front	Show on the front	Auf der Vorderseite zeigen	Vis på forsiden
+info_on_front_info	The first two details appear on the card	Die ersten zwei Angaben stehen auf der Karte	De to første oplysninger vises på kortet
+card_number_barcode	Card number (barcode)	Kartennummer (Barcode)	Kortnummer (stregkode)
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

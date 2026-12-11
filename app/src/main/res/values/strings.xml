@@ -379,6 +379,14 @@
     <string name="nearby_barcode_info">Shows the code right in the notification, also on the lock screen. Protected cards never.</string>
     <string name="open_nearby">Open the store\'s card directly</string>
     <string name="open_nearby_info">When you open OakPass in a store with exactly one matching card, that card appears right away.</string>
+    <string name="info_fields">More details</string>
+    <string name="info_label">Label</string>
+    <string name="info_value">Value</string>
+    <string name="info_add">Add detail</string>
+    <string name="info_field">Detail</string>
+    <string name="info_on_front">Show on the front</string>
+    <string name="info_on_front_info">The first two details appear on the card</string>
+    <string name="card_number_barcode">Card number (barcode)</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

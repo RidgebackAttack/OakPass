@@ -440,7 +440,11 @@ private fun CardBack(
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val details = buildList {
-                if (card.number.isNotBlank() && Barcodes.printable(card.number)) add(str(R.string.card_number) to card.number)
+                // Eigene Angaben zuerst (z. B. Spendernummer)
+                card.infos.filter { it.value.isNotBlank() }.forEach { add(it.label.ifBlank { str(R.string.info_field) } to it.value) }
+                if (card.number.isNotBlank() && Barcodes.printable(card.number)) {
+                    add((if (card.infos.isNotEmpty()) str(R.string.card_number_barcode) else str(R.string.card_number)) to card.number)
+                }
                 card.validFrom?.let { add(str(R.string.valid_from) to formatDate(it)) }
                 card.expiresAt?.let { add(str(R.string.valid_until) to formatDateTime(it)) }
                 if (pass == null) card.eventAt?.let { add(str(R.string.event_time) to formatDateTime(it)) }
@@ -450,7 +454,9 @@ private fun CardBack(
                 }
                 if (card.group.isNotBlank()) add(str(R.string.group) to card.group)
             }
-            details.forEach { (l, v) -> DetailRow(l, v, mono = l == str(R.string.card_number)) { onCopy(v) } }
+            details.forEach { (l, v) ->
+                DetailRow(l, v, mono = l == str(R.string.card_number) || l == str(R.string.card_number_barcode) || v.any { it.isDigit() } && v.none { it.isLetter() }) { onCopy(v) }
+            }
             if (card.balance.isNotBlank() || card.category == Categories.GIFTCARD) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

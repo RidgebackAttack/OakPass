@@ -1,0 +1,2 @@
+• More details per card: own fields such as donor number, blood group or member number – independent of the barcode.
+• The first two appear on the front (optional), all on the back with copy button; search finds them too.

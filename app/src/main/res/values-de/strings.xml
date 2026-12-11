@@ -379,6 +379,14 @@
     <string name="nearby_barcode_info">Zeigt den Code direkt in der Benachrichtigung, auch auf dem Sperrbildschirm. Geschützte Karten nie.</string>
     <string name="open_nearby">Karte des Ladens direkt öffnen</string>
     <string name="open_nearby_info">Öffnest du OakPass in einem Laden mit genau einer passenden Karte, erscheint gleich diese Karte.</string>
+    <string name="info_fields">Weitere Angaben</string>
+    <string name="info_label">Bezeichnung</string>
+    <string name="info_value">Wert</string>
+    <string name="info_add">Angabe hinzufügen</string>
+    <string name="info_field">Angabe</string>
+    <string name="info_on_front">Auf der Vorderseite zeigen</string>
+    <string name="info_on_front_info">Die ersten zwei Angaben stehen auf der Karte</string>
+    <string name="card_number_barcode">Kartennummer (Barcode)</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

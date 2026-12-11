@@ -379,6 +379,14 @@
     <string name="nearby_barcode_info">Viser koden direkte i beskeden, også på låseskærmen. Beskyttede kort aldrig.</string>
     <string name="open_nearby">Åbn butikkens kort direkte</string>
     <string name="open_nearby_info">Åbner du OakPass i en butik med præcis ét passende kort, vises det med det samme.</string>
+    <string name="info_fields">Flere oplysninger</string>
+    <string name="info_label">Betegnelse</string>
+    <string name="info_value">Værdi</string>
+    <string name="info_add">Tilføj oplysning</string>
+    <string name="info_field">Oplysning</string>
+    <string name="info_on_front">Vis på forsiden</string>
+    <string name="info_on_front_info">De to første oplysninger vises på kortet</string>
+    <string name="card_number_barcode">Kortnummer (stregkode)</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

@@ -150,6 +150,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val matches = base.filter { c ->
         (q.isEmpty() || listOf(c.name, c.issuer, c.group, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
             (!c.locked && c.notes.contains(q, ignoreCase = true)) ||
+            (!c.locked && c.infos.any { it.value.contains(q, ignoreCase = true) || it.label.contains(q, ignoreCase = true) }) ||
             (!c.locked && Barcodes.printable(c.number) && c.number.contains(q, ignoreCase = true))) &&
             when (filter) {
                 "all" -> true

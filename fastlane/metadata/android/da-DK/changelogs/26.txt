@@ -1,0 +1,2 @@
+• Flere oplysninger pr. kort: egne felter som donornummer, blodtype eller medlemsnummer – uafhængigt af stregkoden.
+• De to første vises på forsiden (valgfrit), alle på bagsiden med kopiknap; søgningen finder dem også.

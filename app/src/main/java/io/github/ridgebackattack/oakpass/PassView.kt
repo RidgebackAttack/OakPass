@@ -112,6 +112,16 @@ fun CardFront(card: Card, pass: Pass?, ticketLabel: String? = null, onBarcode: (
         )
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (pass != null) PassBody(card, pass, col) else OwnBody(card, col)
+            // Eigene Angaben (höchstens zwei) auf der Vorderseite
+            val front = if (card.infosOnFront && !card.locked) card.infos.filter { it.value.isNotBlank() }.take(2) else emptyList()
+            if (front.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                front.forEach { f ->
+                    Column(Modifier.weight(1f)) {
+                        Text(f.label.uppercase(appLocale()), color = col.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Text(f.value, color = col.fg, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                    }
+                }
+            }
             StampRow(card, col.fg)
             if (ticket) {
                 card.eventAt?.takeIf { it > now() - 6 * 3600_000L }?.let { at ->

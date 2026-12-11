@@ -65,6 +65,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.Search
@@ -175,6 +176,7 @@ fun EditScreen(nav: NavHostController, id: String) {
             out = out.copy(balanceLog = (listOf(BalanceEntry(now(), out.balance)) + out.balanceLog).take(50))
         }
         if (out.stampGoal <= 0) out = out.copy(stamps = 0, stampGoal = 0)
+        out = out.copy(infos = out.infos.map { InfoField(it.label.trim(), it.value.trim()) }.filter { it.label.isNotEmpty() || it.value.isNotEmpty() })
         // Weitere Codes passen nur zur ursprünglichen Nummer; bei anderer Bauart bleibt die bisherige als Alternative
         val startNumber = existing?.number ?: draft?.number
         val startFormat = existing?.format ?: draft?.format
@@ -328,6 +330,31 @@ fun EditScreen(nav: NavHostController, id: String) {
             )
             OutlinedTextField(c.group, { c = c.copy(group = it) }, label = { Text(str(R.string.group)) }, singleLine = true,
                 supportingText = { Text(str(R.string.group_info)) }, modifier = Modifier.fillMaxWidth())
+            // Eigene Angaben: Bezeichnung + Wert, beliebig viele
+            SectionTitle(str(R.string.info_fields))
+            c.infos.forEachIndexed { i, f ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        f.label, { v -> c = c.copy(infos = c.infos.toMutableList().also { it[i] = f.copy(label = v) }) },
+                        label = { Text(str(R.string.info_label)) }, singleLine = true, modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        f.value, { v -> c = c.copy(infos = c.infos.toMutableList().also { it[i] = f.copy(value = v) }) },
+                        label = { Text(str(R.string.info_value)) }, singleLine = true, modifier = Modifier.weight(1.3f),
+                    )
+                    IconButton(onClick = { c = c.copy(infos = c.infos.toMutableList().also { it.removeAt(i) }) }) {
+                        Icon(Icons.Default.Close, contentDescription = str(R.string.remove))
+                    }
+                }
+            }
+            TextButton(onClick = { c = c.copy(infos = c.infos + InfoField("", "")) }) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(str(R.string.info_add))
+            }
+            if (c.infos.isNotEmpty()) LabeledSwitch(str(R.string.info_on_front), c.infosOnFront, str(R.string.info_on_front_info)) {
+                c = c.copy(infosOnFront = it)
+            }
             OutlinedTextField(c.notes, { c = c.copy(notes = it) }, label = { Text(str(R.string.notes)) }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

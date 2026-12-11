@@ -76,6 +76,10 @@ data class Card(
     val bgImage: String? = null,
     /** Logo unscharf als Kartenhintergrund verwenden (wenn kein eigenes Bild gesetzt ist). */
     val logoArt: Boolean = true,
+    /** Eigene Angaben (z. B. Spendernummer, Blutgruppe) – unabhängig vom Barcode. */
+    val infos: List<InfoField> = emptyList(),
+    /** Die ersten zwei eigenen Angaben auf der Vorderseite zeigen. */
+    val infosOnFront: Boolean = true,
     val createdAt: Long = now(),
     val updatedAt: Long = now(),
 ) {
@@ -93,6 +97,10 @@ data class Place(val lat: Double, val lon: Double, val label: String = "")
 /** Ort als eine Zeile, z. B. für Kalender und Karten-App. */
 val Card.venueLine: String
     get() = listOf(venue, venueAddress).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+
+/** Eigene Angabe einer Karte: Bezeichnung und Wert. */
+@Serializable
+data class InfoField(val label: String, val value: String)
 
 /** Zusätzlicher Code einer Karte. */
 @Serializable

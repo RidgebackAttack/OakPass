@@ -390,6 +390,31 @@ view_row_a	List · neutral	Liste · neutral	Liste · neutral
 view_row_b	List · colour ring	Liste · Farbring	Liste · farvering
 view_row_c	List · mini card	Liste · Mini-Karte	Liste · minikort
 close	Close	Schließen	Luk
+nfc_add	NFC card	NFC-Karte	NFC-kort
+nfc_add_info	Read data from a card's chip	Daten vom Chip einer Karte lesen	Læs data fra et korts chip
+nfc_read	Read via NFC	Per NFC einlesen	Indlæs via NFC
+nfc_hold	Hold card to the phone	Karte anhalten	Hold kortet mod telefonen
+nfc_hold_info	Hold the card to the back of the phone and leave it there for a moment.	Halte die Karte an die Rückseite des Telefons und lass sie kurz liegen.	Hold kortet mod bagsiden af telefonen, og lad det ligge et øjeblik.
+nfc_none	This phone has no NFC.	Dieses Telefon hat kein NFC.	Denne telefon har ikke NFC.
+nfc_off	NFC is turned off.	NFC ist ausgeschaltet.	NFC er slået fra.
+nfc_settings	Open settings	Einstellungen öffnen	Åbn indstillinger
+nfc_done	Chip read	Chip gelesen	Chip læst
+nfc_areas	%1$s · %2$d of %3$d areas readable	%1$s · %2$d von %3$d Bereichen lesbar	%1$s · %2$d af %3$d områder kan læses
+nfc_payment	Bank or credit card detected	Bank- oder Kreditkarte erkannt	Bank- eller kreditkort fundet
+nfc_payment_info	OakPass doesn't read payment cards.	Zahlungskarten liest OakPass nicht aus.	OakPass læser ikke betalingskort.
+nfc_nothing	No readable data found	Keine lesbaren Daten gefunden	Ingen læsbare data fundet
+nfc_raw	Raw data	Rohdaten	Rådata
+nfc_again	Read again	Nochmal lesen	Læs igen
+nfc_take	Add as details	Als Angaben übernehmen	Tilføj som oplysninger
+nfc_error	Couldn't read the card. Hold it still and try again.	Karte konnte nicht gelesen werden. Ruhig halten und nochmal versuchen.	Kortet kunne ikke læses. Hold det stille, og prøv igen.
+nfc_chip_id	Chip ID	Chip-ID	Chip-ID
+nfc_text	Text %1$d	Text %1$d	Tekst %1$d
+nfc_number	Number %1$d	Nummer %1$d	Nummer %1$d
+nfc_link	Link	Link	Link
+nfc_name	Name	Name	Navn
+nfc_phone	Phone	Telefon	Telefon
+nfc_mail	Email	E-Mail	E-mail
+nfc_rename	Tap a label to rename it	Bezeichnung antippen zum Umbenennen	Tryk på en betegnelse for at omdøbe den
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil
@@ -406,3 +431,5 @@ pl_stack_delete_text#one	%1$d card will be deleted on all devices.	%1$d Karte wi
 pl_stack_delete_text#other	All %1$d cards in this stack will be deleted on all devices.	Alle %1$d Karten dieses Stapels werden auf allen Geräten gelöscht.	Alle %1$d kort i stakken slettes på alle enheder.
 pl_cd_days#one	in %1$d day	in %1$d Tag	om %1$d dag
 pl_cd_days#other	in %1$d days	in %1$d Tagen	om %1$d dage
+pl_nfc_locked#one	%1$d area protected – readable only with the provider's reader	%1$d Bereich geschützt – nur mit dem Lesegerät des Anbieters lesbar	%1$d område beskyttet – kan kun læses med udbyderens læser
+pl_nfc_locked#other	%1$d areas protected – readable only with the provider's reader	%1$d Bereiche geschützt – nur mit dem Lesegerät des Anbieters lesbar	%1$d områder beskyttet – kan kun læses med udbyderens læser

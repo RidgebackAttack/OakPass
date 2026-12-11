@@ -392,6 +392,31 @@
     <string name="view_row_b">Liste · Farbring</string>
     <string name="view_row_c">Liste · Mini-Karte</string>
     <string name="close">Schließen</string>
+    <string name="nfc_add">NFC-Karte</string>
+    <string name="nfc_add_info">Daten vom Chip einer Karte lesen</string>
+    <string name="nfc_read">Per NFC einlesen</string>
+    <string name="nfc_hold">Karte anhalten</string>
+    <string name="nfc_hold_info">Halte die Karte an die Rückseite des Telefons und lass sie kurz liegen.</string>
+    <string name="nfc_none">Dieses Telefon hat kein NFC.</string>
+    <string name="nfc_off">NFC ist ausgeschaltet.</string>
+    <string name="nfc_settings">Einstellungen öffnen</string>
+    <string name="nfc_done">Chip gelesen</string>
+    <string name="nfc_areas">%1$s · %2$d von %3$d Bereichen lesbar</string>
+    <string name="nfc_payment">Bank- oder Kreditkarte erkannt</string>
+    <string name="nfc_payment_info">Zahlungskarten liest OakPass nicht aus.</string>
+    <string name="nfc_nothing">Keine lesbaren Daten gefunden</string>
+    <string name="nfc_raw">Rohdaten</string>
+    <string name="nfc_again">Nochmal lesen</string>
+    <string name="nfc_take">Als Angaben übernehmen</string>
+    <string name="nfc_error">Karte konnte nicht gelesen werden. Ruhig halten und nochmal versuchen.</string>
+    <string name="nfc_chip_id">Chip-ID</string>
+    <string name="nfc_text">Text %1$d</string>
+    <string name="nfc_number">Nummer %1$d</string>
+    <string name="nfc_link">Link</string>
+    <string name="nfc_name">Name</string>
+    <string name="nfc_phone">Telefon</string>
+    <string name="nfc_mail">E-Mail</string>
+    <string name="nfc_rename">Bezeichnung antippen zum Umbenennen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
@@ -423,5 +448,9 @@
     <plurals name="pl_cd_days">
         <item quantity="one">in %1$d Tag</item>
         <item quantity="other">in %1$d Tagen</item>
+    </plurals>
+    <plurals name="pl_nfc_locked">
+        <item quantity="one">%1$d Bereich geschützt – nur mit dem Lesegerät des Anbieters lesbar</item>
+        <item quantity="other">%1$d Bereiche geschützt – nur mit dem Lesegerät des Anbieters lesbar</item>
     </plurals>
 </resources>

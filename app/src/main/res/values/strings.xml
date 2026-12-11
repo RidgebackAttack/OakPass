@@ -392,6 +392,31 @@
     <string name="view_row_b">List · colour ring</string>
     <string name="view_row_c">List · mini card</string>
     <string name="close">Close</string>
+    <string name="nfc_add">NFC card</string>
+    <string name="nfc_add_info">Read data from a card\'s chip</string>
+    <string name="nfc_read">Read via NFC</string>
+    <string name="nfc_hold">Hold card to the phone</string>
+    <string name="nfc_hold_info">Hold the card to the back of the phone and leave it there for a moment.</string>
+    <string name="nfc_none">This phone has no NFC.</string>
+    <string name="nfc_off">NFC is turned off.</string>
+    <string name="nfc_settings">Open settings</string>
+    <string name="nfc_done">Chip read</string>
+    <string name="nfc_areas">%1$s · %2$d of %3$d areas readable</string>
+    <string name="nfc_payment">Bank or credit card detected</string>
+    <string name="nfc_payment_info">OakPass doesn\'t read payment cards.</string>
+    <string name="nfc_nothing">No readable data found</string>
+    <string name="nfc_raw">Raw data</string>
+    <string name="nfc_again">Read again</string>
+    <string name="nfc_take">Add as details</string>
+    <string name="nfc_error">Couldn\'t read the card. Hold it still and try again.</string>
+    <string name="nfc_chip_id">Chip ID</string>
+    <string name="nfc_text">Text %1$d</string>
+    <string name="nfc_number">Number %1$d</string>
+    <string name="nfc_link">Link</string>
+    <string name="nfc_name">Name</string>
+    <string name="nfc_phone">Phone</string>
+    <string name="nfc_mail">Email</string>
+    <string name="nfc_rename">Tap a label to rename it</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
@@ -423,5 +448,9 @@
     <plurals name="pl_cd_days">
         <item quantity="one">in %1$d day</item>
         <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="pl_nfc_locked">
+        <item quantity="one">%1$d area protected – readable only with the provider\'s reader</item>
+        <item quantity="other">%1$d areas protected – readable only with the provider\'s reader</item>
     </plurals>
 </resources>

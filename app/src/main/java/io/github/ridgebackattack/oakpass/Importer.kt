@@ -37,6 +37,8 @@ data class Draft(
     /** Weitere gefundene Tickets (z. B. mehrere Seiten eines PDFs) – werden als Stapel mitgespeichert. */
     val extras: List<TicketCode> = emptyList(),
     val note: String? = null,
+    /** Angaben aus einer NFC-Karte. */
+    val infos: List<InfoField> = emptyList(),
 )
 
 /** Ein Ticket-Code mit Sitzplatz (falls bekannt) und weiteren Codes desselben Tickets. */

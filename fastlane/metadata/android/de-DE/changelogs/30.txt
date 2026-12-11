@@ -1,0 +1,3 @@
+• NFC-Karten einlesen: Karte ans Telefon halten, lesbare Angaben auswählen, umbenennen und übernehmen oder teilen
+• Neu unter „Hinzufügen“ und im Formular unter „Weitere Angaben“
+• Bank- und Kreditkarten werden bewusst nicht ausgelesen

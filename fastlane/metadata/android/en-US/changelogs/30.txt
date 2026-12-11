@@ -1,0 +1,3 @@
+• Read NFC cards: hold the card to the phone, pick readable details, rename and add or share them
+• New under "Add" and in the form under "More details"
+• Bank and credit cards are deliberately not read

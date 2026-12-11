@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -104,7 +105,7 @@ fun EditScreen(nav: NavHostController, id: String) {
                 Card(
                     name = d.name, number = d.number, format = d.format, encoding = d.encoding,
                     category = d.category, doc = d.doc, front = d.front, seat = d.seat, alts = d.alts, eventAt = d.eventAt,
-                        venue = d.venue, venueAddress = d.venueAddress, docPage = d.docPage,
+                        venue = d.venue, venueAddress = d.venueAddress, docPage = d.docPage, infos = d.infos,
                 )
             } ?: Card()
         )
@@ -113,6 +114,8 @@ fun EditScreen(nav: NavHostController, id: String) {
         draft?.let { d -> listOfNotNull(d.note, if (d.extras.isNotEmpty()) str(R.string.draft_more, d.extras.size) else null).joinToString("\n").ifBlank { null } }
     }
     val snackbar = remember { SnackbarHostState() }
+    val hasNfc = remember { NfcRead.available(ctx) }
+    var nfcSheet by rememberSaveable { mutableStateOf(false) }
     val isPass = c.isPass
 
     // Ergebnis eines Scans aus dem Formular heraus übernehmen
@@ -347,11 +350,22 @@ fun EditScreen(nav: NavHostController, id: String) {
                     }
                 }
             }
-            TextButton(onClick = { c = c.copy(infos = c.infos + InfoField("", "")) }) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(str(R.string.info_add))
+            Row {
+                TextButton(onClick = { c = c.copy(infos = c.infos + InfoField("", "")) }) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(str(R.string.info_add))
+                }
+                if (hasNfc) TextButton(onClick = { nfcSheet = true }) {
+                    Icon(Icons.Default.Nfc, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(str(R.string.nfc_read))
+                }
             }
+            if (nfcSheet) NfcSheet(onDismiss = { nfcSheet = false }, onTake = { taken ->
+                nfcSheet = false
+                c = c.copy(infos = c.infos + taken)
+            })
             if (c.infos.isNotEmpty()) LabeledSwitch(str(R.string.info_on_front), c.infosOnFront, str(R.string.info_on_front_info)) {
                 c = c.copy(infosOnFront = it)
             }

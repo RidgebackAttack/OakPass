@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Check
@@ -100,6 +101,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     var sortMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
+    var nfcSheet by remember { mutableStateOf(false) }
     var linkDialog by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var usageTick by remember { mutableIntStateOf(0) }
@@ -422,6 +424,12 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     }
     }
 
+    if (nfcSheet) NfcSheet(onDismiss = { nfcSheet = false }, onTake = { taken ->
+        nfcSheet = false
+        Drafts.pending = Draft(infos = taken)
+        nav.navigate("edit/new")
+    })
+
     if (linkDialog) LinkDialog(onLoad = { url -> scope.launch { handleLink(ctx, nav, url) } }, onDismiss = { linkDialog = false })
 
     if (addSheet) {
@@ -446,6 +454,9 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 AddOption(Icons.Default.Image, str(R.string.add_image), str(R.string.add_image_info)) {
                     addSheet = false
                     imageLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (NfcRead.available(ctx)) AddOption(Icons.Default.Nfc, str(R.string.nfc_add), str(R.string.nfc_add_info)) {
+                    addSheet = false; nfcSheet = true
                 }
                 AddOption(Icons.Default.Edit, str(R.string.add_manual), str(R.string.add_manual_info)) {
                     addSheet = false; Drafts.pending = null; nav.navigate("edit/new")

@@ -1,0 +1,3 @@
+• Indlæs NFC-kort: hold kortet mod telefonen, vælg læsbare oplysninger, omdøb og tilføj eller del dem
+• Nyt under "Tilføj" og i formularen under "Flere oplysninger"
+• Bank- og kreditkort læses bevidst ikke

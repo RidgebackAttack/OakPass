@@ -392,6 +392,31 @@
     <string name="view_row_b">Liste · farvering</string>
     <string name="view_row_c">Liste · minikort</string>
     <string name="close">Luk</string>
+    <string name="nfc_add">NFC-kort</string>
+    <string name="nfc_add_info">Læs data fra et korts chip</string>
+    <string name="nfc_read">Indlæs via NFC</string>
+    <string name="nfc_hold">Hold kortet mod telefonen</string>
+    <string name="nfc_hold_info">Hold kortet mod bagsiden af telefonen, og lad det ligge et øjeblik.</string>
+    <string name="nfc_none">Denne telefon har ikke NFC.</string>
+    <string name="nfc_off">NFC er slået fra.</string>
+    <string name="nfc_settings">Åbn indstillinger</string>
+    <string name="nfc_done">Chip læst</string>
+    <string name="nfc_areas">%1$s · %2$d af %3$d områder kan læses</string>
+    <string name="nfc_payment">Bank- eller kreditkort fundet</string>
+    <string name="nfc_payment_info">OakPass læser ikke betalingskort.</string>
+    <string name="nfc_nothing">Ingen læsbare data fundet</string>
+    <string name="nfc_raw">Rådata</string>
+    <string name="nfc_again">Læs igen</string>
+    <string name="nfc_take">Tilføj som oplysninger</string>
+    <string name="nfc_error">Kortet kunne ikke læses. Hold det stille, og prøv igen.</string>
+    <string name="nfc_chip_id">Chip-ID</string>
+    <string name="nfc_text">Tekst %1$d</string>
+    <string name="nfc_number">Nummer %1$d</string>
+    <string name="nfc_link">Link</string>
+    <string name="nfc_name">Navn</string>
+    <string name="nfc_phone">Telefon</string>
+    <string name="nfc_mail">E-mail</string>
+    <string name="nfc_rename">Tryk på en betegnelse for at omdøbe den</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>
@@ -423,5 +448,9 @@
     <plurals name="pl_cd_days">
         <item quantity="one">om %1$d dag</item>
         <item quantity="other">om %1$d dage</item>
+    </plurals>
+    <plurals name="pl_nfc_locked">
+        <item quantity="one">%1$d område beskyttet – kan kun læses med udbyderens læser</item>
+        <item quantity="other">%1$d områder beskyttet – kan kun læses med udbyderens læser</item>
     </plurals>
 </resources>

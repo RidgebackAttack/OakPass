@@ -387,6 +387,11 @@
     <string name="info_on_front">Vis på forsiden</string>
     <string name="info_on_front_info">De to første oplysninger vises på kortet</string>
     <string name="card_number_barcode">Kortnummer (stregkode)</string>
+    <string name="view_style">Visning</string>
+    <string name="view_row_a">Liste · neutral</string>
+    <string name="view_row_b">Liste · farvering</string>
+    <string name="view_row_c">Liste · minikort</string>
+    <string name="close">Luk</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

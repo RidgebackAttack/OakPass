@@ -385,6 +385,11 @@ info_field	Detail	Angabe	Oplysning
 info_on_front	Show on the front	Auf der Vorderseite zeigen	Vis på forsiden
 info_on_front_info	The first two details appear on the card	Die ersten zwei Angaben stehen auf der Karte	De to første oplysninger vises på kortet
 card_number_barcode	Card number (barcode)	Kartennummer (Barcode)	Kortnummer (stregkode)
+view_style	Layout	Darstellung	Visning
+view_row_a	List · neutral	Liste · neutral	Liste · neutral
+view_row_b	List · colour ring	Liste · Farbring	Liste · farvering
+view_row_c	List · mini card	Liste · Mini-Karte	Liste · minikort
+close	Close	Schließen	Luk
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

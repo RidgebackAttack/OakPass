@@ -66,6 +66,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
@@ -300,7 +303,13 @@ fun CardTile(
     badge: String? = null,
     /** Große Karte (nächstes Ticket oben in der Übersicht). */
     hero: Boolean = false,
+    /** Listen-Darstellung als Zeile: 'A' neutral, 'B' mit Farbring, 'C' mit Mini-Karte; null = Karten-Kachel. */
+    rowStyle: Char? = null,
 ) {
+    if (rowStyle != null && !hero) {
+        CardRow(card, rowStyle, onClick, modifier, stackCount, onLongClick, badge)
+        return
+    }
     val small = compact && !hero
     if (stackCount > 1) {
         // Stapel: zwei leicht gefächerte Karten dahinter
@@ -497,4 +506,87 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
         confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
     )
+}
+
+
+/** Symbol der Karte: eigenes Logo, Logo des Wallet-Passes oder Anfangsbuchstabe. */
+@Composable
+private fun CardSymbol(card: Card, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, background: Color) {
+    val ctx = LocalContext.current
+    val own = rememberFileImage(card.logo?.takeIf { FileStore.exists(ctx, it) }, 256)
+    val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
+    val passLogo = rememberPng(pass?.images?.get("icon") ?: pass?.images?.get("logo"))
+    val img = own ?: passLogo
+    Box(modifier.clip(shape).background(if (img != null) Color.White else background), contentAlignment = Alignment.Center) {
+        if (img != null) Image(img, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp))
+        else Text(
+            card.displayName.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
+            color = if (background == Color.White) Color(0xFF333333) else Color(CardColors.onColor(background.toArgb())),
+        )
+    }
+}
+
+/** Kartenzeile im Stil einer Wallet-Liste: Symbol, Name, zweite Zeile, rechts Stern bzw. Countdown. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun CardRow(
+    card: Card, style: Char, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?,
+) {
+    val color = Color(CardColors.of(card))
+    val subtitle = buildList {
+        when {
+            card.eventAt != null && Categories.isTicket(card.category) -> add(formatDate(card.eventAt))
+            card.issuer.isNotBlank() && card.issuer != card.displayName -> add(card.issuer)
+            else -> add(Categories.label(card.category))
+        }
+        if (stackCount > 1) add(
+            if (Categories.isTicket(card.category)) plural(R.plurals.pl_tickets, stackCount) else str(R.string.stack_count, stackCount)
+        )
+        if (card.locked) add(str(R.string.card_locked))
+    }.joinToString(" · ")
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (style) {
+            'C' -> Box(Modifier.size(width = 58.dp, height = 38.dp).clip(RoundedCornerShape(7.dp)).background(color), contentAlignment = Alignment.Center) {
+                CardSymbol(card, Modifier.size(28.dp), RoundedCornerShape(6.dp), color)
+            }
+            'B' -> CardSymbol(
+                card, Modifier.size(46.dp).border(3.dp, color, CircleShape).padding(5.dp), CircleShape, Color.White,
+            )
+            else -> CardSymbol(card, Modifier.size(46.dp), CircleShape, Color.White)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(card.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(
+                subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        if (style == 'B' && badge != null) {
+            Text(
+                badge, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        } else {
+            // Stern wie in Google Wallet: antippen schaltet Favorit (bei Stapeln für alle)
+            IconButton(onClick = {
+                val members = CardStore.stackMembers(card).ifEmpty { listOf(card) }
+                val fav = members.any { it.favorite }
+                CardStore.saveAll(members.map { it.copy(favorite = !fav) })
+            }) {
+                Icon(
+                    if (card.favorite) Icons.Default.Star else Icons.Default.StarBorder,
+                    contentDescription = str(R.string.favorite),
+                    tint = if (card.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }

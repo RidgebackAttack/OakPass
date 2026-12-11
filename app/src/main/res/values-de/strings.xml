@@ -387,6 +387,11 @@
     <string name="info_on_front">Auf der Vorderseite zeigen</string>
     <string name="info_on_front_info">Die ersten zwei Angaben stehen auf der Karte</string>
     <string name="card_number_barcode">Kartennummer (Barcode)</string>
+    <string name="view_style">Darstellung</string>
+    <string name="view_row_a">Liste · neutral</string>
+    <string name="view_row_b">Liste · Farbring</string>
+    <string name="view_row_c">Liste · Mini-Karte</string>
+    <string name="close">Schließen</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

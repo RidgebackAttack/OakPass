@@ -1,0 +1,1 @@
+• New overview layouts (⋮ → Layout): list neutral, list with colour ring, list with mini card – each with the card logo and a star to favourite. Card and compact views remain.

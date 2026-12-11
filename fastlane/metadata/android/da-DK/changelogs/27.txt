@@ -1,0 +1,1 @@
+• Nye visninger af oversigten (⋮ → Visning): liste neutral, liste med farvering, liste med minikort – med kortets logo og stjerne til favorit. Kort- og kompakt visning bevares.

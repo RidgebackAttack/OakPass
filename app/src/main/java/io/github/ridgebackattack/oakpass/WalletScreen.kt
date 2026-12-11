@@ -5,6 +5,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -191,6 +195,31 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
         actionCard = c
     }
+    if (styleDialog) {
+        val options = listOf(
+            "cards" to R.string.view_large, "compact" to R.string.view_compact,
+            "rowA" to R.string.view_row_a, "rowB" to R.string.view_row_b, "rowC" to R.string.view_row_c,
+        )
+        AlertDialog(
+            onDismissRequest = { styleDialog = false },
+            title = { Text(str(R.string.view_style)) },
+            text = {
+                Column {
+                    options.forEach { (key, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                                .clickable { listStyle = key; prefs.listStyle = key; styleDialog = false }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = listStyle == key, onClick = { listStyle = key; prefs.listStyle = key; styleDialog = false })
+                            Text(str(label))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { styleDialog = false }) { Text(str(R.string.close)) } },
+        )
+    }
     actionCard?.let { c ->
         CardActionsSheet(
             c, onDismiss = { actionCard = null },
@@ -202,6 +231,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val categories = base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) }
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
+    val rowStyle: Char? = when (listStyle) { "rowA" -> 'A'; "rowB" -> 'B'; "rowC" -> 'C'; else -> null }
+    var styleDialog by remember { mutableStateOf(false) }
 
     OakBackground() {
     Scaffold(
@@ -254,10 +285,10 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         IconButton(onClick = { moreMenu = true }) { Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more)) }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             DropdownMenuItem(
-                                text = { Text(str(if (compact) R.string.view_large else R.string.view_compact)) },
-                                leadingIcon = { Icon(if (compact) Icons.Default.ViewAgenda else Icons.Default.ViewStream, contentDescription = null) },
+                                text = { Text(str(R.string.view_style)) },
+                                leadingIcon = { Icon(Icons.Default.ViewAgenda, contentDescription = null) },
                                 onClick = {
-                                    listStyle = if (compact) "cards" else "compact"; prefs.listStyle = listStyle; moreMenu = false
+                                    styleDialog = true; moreMenu = false
                                 },
                             )
                             if (!archive) DropdownMenuItem(
@@ -331,7 +362,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                                 str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size, onLongClick = { longPress(c) })
+                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size, onLongClick = { longPress(c) })
                         }
                     }
                 }
@@ -352,7 +383,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         itemsIndexed(upcoming.drop(1), key = { _, c -> "u" + c.id }) { i, c ->
                             Appear("u" + c.id, i + 1, seen, Modifier.animateItem()) {
                                 CardTile(
-                                    c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c),
+                                    c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c),
                                     onLongClick = { longPress(c) }, badge = c.eventAt?.let { countdown(it) },
                                 )
                             }
@@ -363,7 +394,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                     item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
                     itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
                         Appear("f" + c.id, upcoming.size + i, seen, Modifier.animateItem()) {
-                            CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
                         }
                     }
                 }
@@ -372,7 +403,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 }
                 itemsIndexed(rest, key = { _, c -> c.id }) { i, c ->
                     Appear(c.id, upcoming.size + favorites.size + i, seen, Modifier.animateItem()) {
-                        CardTile(c, compact, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                        CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
                     }
                 }
                 if (matches.isEmpty()) item(key = "none") {

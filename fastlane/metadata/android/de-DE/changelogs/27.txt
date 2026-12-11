@@ -1,0 +1,1 @@
+• Neue Darstellungen der Übersicht (⋮ → Darstellung): Liste neutral, Liste mit Farbring, Liste mit Mini-Karte – jeweils mit dem Logo der Karte und Stern zum Favorisieren. Karten- und kompakte Ansicht bleiben.

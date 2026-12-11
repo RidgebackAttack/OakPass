@@ -387,6 +387,11 @@
     <string name="info_on_front">Show on the front</string>
     <string name="info_on_front_info">The first two details appear on the card</string>
     <string name="card_number_barcode">Card number (barcode)</string>
+    <string name="view_style">Layout</string>
+    <string name="view_row_a">List · neutral</string>
+    <string name="view_row_b">List · colour ring</string>
+    <string name="view_row_c">List · mini card</string>
+    <string name="close">Close</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

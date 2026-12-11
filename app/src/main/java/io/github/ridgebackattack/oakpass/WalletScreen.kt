@@ -96,6 +96,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     var filter by rememberSaveable { mutableStateOf("all") }
     var sort by remember { mutableStateOf(prefs.sortMode) }
     var listStyle by remember { mutableStateOf(prefs.listStyle) }
+    var styleDialog by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
@@ -232,7 +233,6 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
     val rowStyle: Char? = when (listStyle) { "rowA" -> 'A'; "rowB" -> 'B'; "rowC" -> 'C'; else -> null }
-    var styleDialog by remember { mutableStateOf(false) }
 
     OakBackground() {
     Scaffold(

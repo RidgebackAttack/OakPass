@@ -1,0 +1,4 @@
+• Tidier list layouts: cards as one group, logos fill their symbol
+• Star only on favourites (toggle by long press)
+• Clean subtitles: web addresses become names, otherwise last digits of the card number
+• "Up next" with title, date and count

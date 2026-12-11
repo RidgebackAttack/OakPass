@@ -1,6 +1,8 @@
 package io.github.ridgebackattack.oakpass
 
 import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +72,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.shadow
@@ -305,9 +308,12 @@ fun CardTile(
     hero: Boolean = false,
     /** Listen-Darstellung als Zeile: 'A' neutral, 'B' mit Farbring, 'C' mit Mini-Karte; null = Karten-Kachel. */
     rowStyle: Char? = null,
+    /** Lage in einer gruppierten Liste: Bit 1 = erste Zeile, Bit 2 = letzte Zeile. */
+    pos: Int = 3,
 ) {
-    if (rowStyle != null && !hero) {
-        CardRow(card, rowStyle, onClick, modifier, stackCount, onLongClick, badge)
+    if (rowStyle != null) {
+        if (hero) HeroRow(card, onClick, modifier, stackCount, onLongClick, badge)
+        else CardRow(card, rowStyle, onClick, modifier, stackCount, onLongClick, badge, pos)
         return
     }
     val small = compact && !hero
@@ -509,19 +515,123 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
 }
 
 
-/** Symbol der Karte: eigenes Logo, Logo des Wallet-Passes oder Anfangsbuchstabe. */
+/** Symbol der Karte: eigenes Logo, Logo des Wallet-Passes oder Anfangsbuchstabe.
+ *  Logos werden auf ihren Inhalt zugeschnitten und füllen die Fläche in ihrer eigenen Grundfarbe. */
 @Composable
-private fun CardSymbol(card: Card, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, background: Color) {
+private fun CardSymbol(
+    card: Card, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, background: Color, inset: Dp,
+) {
     val ctx = LocalContext.current
     val own = rememberFileImage(card.logo?.takeIf { FileStore.exists(ctx, it) }, 256)
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
     val passLogo = rememberPng(pass?.images?.get("icon") ?: pass?.images?.get("logo"))
     val img = own ?: passLogo
-    Box(modifier.clip(shape).background(if (img != null) Color.White else background), contentAlignment = Alignment.Center) {
-        if (img != null) Image(img, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(5.dp))
+    val logo = remember(img) { img?.let { LogoTrim.of(it) } }
+    val bg = when {
+        logo == null -> background
+        else -> logo.second ?: Color.White
+    }
+    Box(modifier.clip(shape).background(bg), contentAlignment = Alignment.Center) {
+        if (logo != null) Image(logo.first, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(inset))
         else Text(
             card.displayName.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
-            color = if (background == Color.White) Color(0xFF333333) else Color(CardColors.onColor(background.toArgb())),
+            color = Color(CardColors.onColor(background.toArgb())),
+        )
+    }
+}
+
+/** Schneidet einfarbige bzw. transparente Ränder ab und merkt sich die Grundfarbe des Logos. */
+private object LogoTrim {
+    private val cache = android.util.LruCache<ImageBitmap, Pair<ImageBitmap, Color?>>(96)
+
+    fun of(img: ImageBitmap): Pair<ImageBitmap, Color?> =
+        cache.get(img) ?: (runCatching { compute(img) }.getOrNull() ?: (img to null)).also { cache.put(img, it) }
+
+    private fun near(a: Int, r: Int): Boolean {
+        val aa = a ushr 24; val ra = r ushr 24
+        if (aa < 24 && ra < 24) return true
+        if (kotlin.math.abs(aa - ra) > 48) return false
+        val dr = ((a shr 16) and 255) - ((r shr 16) and 255)
+        val dg = ((a shr 8) and 255) - ((r shr 8) and 255)
+        val db = (a and 255) - (r and 255)
+        return dr * dr + dg * dg + db * db < 42 * 42
+    }
+
+    private fun compute(img: ImageBitmap): Pair<ImageBitmap, Color?> {
+        var b = img.asAndroidBitmap()
+        if (b.config == android.graphics.Bitmap.Config.HARDWARE) b = b.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val w = b.width; val h = b.height
+        if (w < 8 || h < 8) return img to null
+        val px = IntArray(w * h).also { b.getPixels(it, 0, w, 0, 0, w, h) }
+        val ref = px[0]
+        val corners = listOf(px[w - 1], px[(h - 1) * w], px[h * w - 1])
+        if (!corners.all { near(it, ref) }) return img to null
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) if (!near(px[y * w + x], ref)) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+        }
+        if (x1 - x0 < 3 || y1 - y0 < 3) return img to null
+        val crop = android.graphics.Bitmap.createBitmap(b, x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+        val bg = if ((ref ushr 24) < 200) null else Color(ref or 0xFF000000.toInt())
+        return crop.asImageBitmap() to bg
+    }
+}
+
+/** Untertitel einer Listenzeile: Termin, Aussteller (aufgeräumt), sonst Endziffern bzw. Kategorie. */
+private fun rowSubtitle(card: Card, stackCount: Int): String = buildList {
+    val issuer = niceIssuer(card.issuer)
+    when {
+        card.eventAt != null && Categories.isTicket(card.category) -> add(formatDate(card.eventAt))
+        issuer.isNotBlank() && !issuer.equals(card.displayName.trim(), ignoreCase = true) -> add(issuer)
+        card.category == Categories.LOYALTY && !card.locked && card.number.length >= 4 -> add("•••• " + card.number.takeLast(4))
+        else -> add(Categories.label(card.category))
+    }
+    if (stackCount > 1) add(
+        if (Categories.isTicket(card.category)) plural(R.plurals.pl_tickets, stackCount) else str(R.string.stack_count, stackCount)
+    )
+    if (card.locked) add(str(R.string.card_locked))
+}.joinToString(" · ")
+
+/** „https://www.cittimarkt.de/“ → „Cittimarkt“, „rewe“ → „Rewe“. */
+internal fun niceIssuer(raw: String): String {
+    var t = raw.trim()
+    if (' ' !in t && Regex("^(https?://|www\\.)|\\.[a-z]{2,6}/?$", RegexOption.IGNORE_CASE).containsMatchIn(t)) {
+        t = t.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "").removePrefix("www.").substringBefore('/')
+        if ('.' in t) t = t.substringBeforeLast('.')
+    }
+    if (t.isNotEmpty() && t == t.lowercase()) t = t.replaceFirstChar { it.uppercase() }
+    return t
+}
+
+/** „Als Nächstes“ in den Listen-Darstellungen: farbiges Band mit Titel, Termin, Anzahl und Countdown. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun HeroRow(card: Card, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?) {
+    val argb = CardColors.of(card)
+    val bg = Color(argb)
+    val fg = Color(CardColors.onColor(argb))
+    val line = listOfNotNull(
+        card.eventAt?.let { formatDateTime(it) },
+        card.venue.takeIf { it.isNotBlank() },
+        if (stackCount > 1) plural(R.plurals.pl_tickets, stackCount) else null,
+    ).joinToString(" · ")
+    Row(
+        modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = bg, spotColor = bg)
+            .clip(RoundedCornerShape(20.dp)).background(bg)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CardSymbol(card, Modifier.size(46.dp), CircleShape, lerp(bg, Color.White, 0.18f), 9.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(card.displayName, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.8f), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        if (badge != null) Text(
+            badge, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(fg.copy(alpha = 0.16f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
 }
@@ -530,35 +640,33 @@ private fun CardSymbol(card: Card, modifier: Modifier, shape: androidx.compose.u
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun CardRow(
-    card: Card, style: Char, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?,
+    card: Card, style: Char, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?, pos: Int,
 ) {
     val color = Color(CardColors.of(card))
-    val subtitle = buildList {
-        when {
-            card.eventAt != null && Categories.isTicket(card.category) -> add(formatDate(card.eventAt))
-            card.issuer.isNotBlank() && card.issuer != card.displayName -> add(card.issuer)
-            else -> add(Categories.label(card.category))
-        }
-        if (stackCount > 1) add(
-            if (Categories.isTicket(card.category)) plural(R.plurals.pl_tickets, stackCount) else str(R.string.stack_count, stackCount)
-        )
-        if (card.locked) add(str(R.string.card_locked))
-    }.joinToString(" · ")
+    val subtitle = rowSubtitle(card, stackCount)
+    val r = 20.dp
+    val shape = RoundedCornerShape(
+        topStart = if (pos and 1 != 0) r else 0.dp, topEnd = if (pos and 1 != 0) r else 0.dp,
+        bottomStart = if (pos and 2 != 0) r else 0.dp, bottomEnd = if (pos and 2 != 0) r else 0.dp,
+    )
+    val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val last = pos and 2 != 0
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f))
+        modifier.fillMaxWidth().clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .drawBehind {
+                if (!last) drawLine(divider, androidx.compose.ui.geometry.Offset(76.dp.toPx(), size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), size.height - 0.5f), 1f)
+            }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (style) {
-            'C' -> Box(Modifier.size(width = 58.dp, height = 38.dp).clip(RoundedCornerShape(7.dp)).background(color), contentAlignment = Alignment.Center) {
-                CardSymbol(card, Modifier.size(28.dp), RoundedCornerShape(6.dp), color)
-            }
+            'C' -> CardSymbol(card, Modifier.size(width = 58.dp, height = 38.dp), RoundedCornerShape(7.dp), color, 5.dp)
             'B' -> CardSymbol(
-                card, Modifier.size(46.dp).border(3.dp, color, CircleShape).padding(5.dp), CircleShape, Color.White,
+                card, Modifier.size(46.dp).border(3.dp, color, CircleShape).padding(5.dp), CircleShape, color, 6.dp,
             )
-            else -> CardSymbol(card, Modifier.size(46.dp), CircleShape, Color.White)
+            else -> CardSymbol(card, Modifier.size(46.dp), CircleShape, color, 9.dp)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -575,18 +683,11 @@ private fun CardRow(
                     .background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
             )
         } else {
-            // Stern wie in Google Wallet: antippen schaltet Favorit (bei Stapeln für alle)
-            IconButton(onClick = {
-                val members = CardStore.stackMembers(card).ifEmpty { listOf(card) }
-                val fav = members.any { it.favorite }
-                CardStore.saveAll(members.map { it.copy(favorite = !fav) })
-            }) {
-                Icon(
-                    if (card.favorite) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = str(R.string.favorite),
-                    tint = if (card.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            // Nur Favoriten tragen einen Stern; umschalten über langes Drücken
+            if (card.favorite) Icon(
+                Icons.Default.Star, contentDescription = str(R.string.favorite),
+                tint = Color(0xFFE8B84A), modifier = Modifier.padding(start = 8.dp).size(20.dp),
+            )
         }
     }
 }

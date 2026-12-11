@@ -1,0 +1,4 @@
+• Listenansichten aufgeräumt: Karten als zusammenhängende Gruppe, Logos füllen ihr Symbol
+• Stern nur noch bei Favoriten (umschalten per langem Drücken)
+• Saubere Untertitel: Webadressen werden zum Namen, sonst Endziffern der Kartennummer
+• „Als Nächstes“ mit Titel, Termin und Anzahl

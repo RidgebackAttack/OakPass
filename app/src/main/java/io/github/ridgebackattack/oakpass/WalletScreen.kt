@@ -233,6 +233,9 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
     val compact = listStyle == "compact"
     val rowStyle: Char? = when (listStyle) { "rowA" -> 'A'; "rowB" -> 'B'; "rowC" -> 'C'; else -> null }
+    // Listen-Darstellungen: Zeilen einer Gruppe hängen zusammen, Abstände nur um Überschriften u. Ä.
+    val gap = if (rowStyle != null) 8.dp else 0.dp
+    fun pos(i: Int, size: Int) = (if (i == 0) 1 else 0) or (if (i == size - 1) 2 else 0)
 
     OakBackground() {
     Scaffold(
@@ -338,11 +341,11 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 EmptyState(archive) { addSheet = true }
             } else LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (rowStyle != null) 0.dp else if (compact) 8.dp else 12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (categories.size + groups.size > 1 || base.any { it.favorite }) item(key = "filters") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = gap)) {
                         val chips = listOf("all" to str(R.string.filter_all)) +
                             (if (base.any { it.favorite }) listOf("fav" to str(R.string.favorites)) else emptyList()) +
                             categories.map { it to Categories.label(it) } +
@@ -354,10 +357,10 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 }
                 val here = if (sectioned) nearbyNow.filter { n -> base.any { it.id == n.card.id } }.distinctBy { stackKey(it.card) } else emptyList()
                 if (here.isNotEmpty()) {
-                    item(key = "h_near") { SectionTitle(str(R.string.section_nearby)) }
+                    item(key = "h_near") { SectionTitle(str(R.string.section_nearby), Modifier.padding(bottom = gap)) }
                     items(here, key = { "n" + it.card.id }) { n ->
                         val c = base.first { it.id == n.card.id }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = gap)) {
                             Text(
                                 str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -369,41 +372,43 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 if (upcoming.isNotEmpty()) {
                     // Nächstes Ticket groß mit Countdown, weitere Termine darunter
                     val next = upcoming.first()
-                    item(key = "h_next") { SectionTitle(str(R.string.section_next)) }
+                    item(key = "h_next") { SectionTitle(str(R.string.section_next), Modifier.padding(top = gap, bottom = gap)) }
                     item(key = "hero" + next.id) {
                         Appear("hero" + next.id, 0, seen, Modifier.animateItem()) {
                             CardTile(
                                 next, compact, onClick = { nav.navigate("card/${next.id}") }, stackCount = count(next),
                                 onLongClick = { longPress(next) }, badge = next.eventAt?.let { countdown(it) }, hero = true,
+                                rowStyle = rowStyle, modifier = Modifier.padding(bottom = gap),
                             )
                         }
                     }
                     if (upcoming.size > 1) {
-                        item(key = "h_up") { SectionTitle(str(R.string.section_upcoming)) }
+                        item(key = "h_up") { SectionTitle(str(R.string.section_upcoming), Modifier.padding(top = gap, bottom = gap)) }
                         itemsIndexed(upcoming.drop(1), key = { _, c -> "u" + c.id }) { i, c ->
                             Appear("u" + c.id, i + 1, seen, Modifier.animateItem()) {
                                 CardTile(
                                     c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c),
                                     onLongClick = { longPress(c) }, badge = c.eventAt?.let { countdown(it) },
+                                    pos = pos(i, upcoming.size - 1),
                                 )
                             }
                         }
                     }
                 }
                 if (favorites.isNotEmpty()) {
-                    item(key = "h_fav") { SectionTitle(str(R.string.favorites)) }
+                    item(key = "h_fav") { SectionTitle(str(R.string.favorites), Modifier.padding(top = gap, bottom = gap)) }
                     itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
                         Appear("f" + c.id, upcoming.size + i, seen, Modifier.animateItem()) {
-                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, favorites.size))
                         }
                     }
                 }
                 if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
-                    item(key = "h_all") { SectionTitle(str(R.string.section_all)) }
+                    item(key = "h_all") { SectionTitle(str(R.string.section_all), Modifier.padding(top = gap, bottom = gap)) }
                 }
                 itemsIndexed(rest, key = { _, c -> c.id }) { i, c ->
                     Appear(c.id, upcoming.size + favorites.size + i, seen, Modifier.animateItem()) {
-                        CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) })
+                        CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, rest.size))
                     }
                 }
                 if (matches.isEmpty()) item(key = "none") {

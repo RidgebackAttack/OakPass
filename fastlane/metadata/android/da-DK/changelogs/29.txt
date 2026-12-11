@@ -1,0 +1,4 @@
+• Ryddigere listevisninger: kort som én gruppe, logoer fylder deres symbol
+• Stjerne kun ved favoritter (skift med langt tryk)
+• Pæne undertekster: webadresser bliver til navne, ellers kortnummerets sidste cifre
+• "Næste" med titel, tidspunkt og antal

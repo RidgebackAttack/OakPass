@@ -1,0 +1,5 @@
+• Mere finish i listevisninger: farvekant pr. kort, plastiske logoer, overskrifter med antal
+• Favoritter som minikort, du kan swipe igennem
+• "Næste" som billet med hakker og stor nedtælling
+• Topbjælken toner ved scroll, rækker giver lidt efter ved tryk
+• Blødere bladring i billetter med flere dele: billetten følger fingeren

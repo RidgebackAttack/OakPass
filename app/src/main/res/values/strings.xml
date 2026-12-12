@@ -453,4 +453,8 @@
         <item quantity="one">%1$d area protected – readable only with the provider\'s reader</item>
         <item quantity="other">%1$d areas protected – readable only with the provider\'s reader</item>
     </plurals>
+    <plurals name="pl_days_unit">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
 </resources>

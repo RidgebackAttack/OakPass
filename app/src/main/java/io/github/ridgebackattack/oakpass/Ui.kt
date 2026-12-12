@@ -79,6 +79,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -105,11 +111,17 @@ fun BackButton(nav: NavController) {
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = 8.dp),
-    )
+fun SectionTitle(text: String, modifier: Modifier = Modifier, count: Int? = null, line: Boolean = false) {
+    val label = if (count != null) "$text · $count" else text
+    if (!line) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = modifier.padding(top = 8.dp))
+        return
+    }
+    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+    }
 }
 
 @Composable
@@ -338,13 +350,22 @@ fun CardTile(
 }
 
 /** Countdown bis zu einem Termin: „Heute, 15:30“, „Morgen, 15:30“, „in 23 Tagen“, „Läuft“. */
+/** Kalendertage bis zu einem Termin (0 = heute). */
+fun daysUntil(at: Long, now: Long = now()): Int {
+    fun day(t: Long) = java.util.Calendar.getInstance().apply {
+        timeInMillis = t
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    return ((day(at) - day(now) + 12 * 3600_000L) / (24 * 3600_000L)).toInt()
+}
+
 fun countdown(at: Long, now: Long = now()): String {
     if (at <= now) return str(R.string.cd_running)
     fun day(t: Long) = java.util.Calendar.getInstance().apply {
         timeInMillis = t
         set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
     }.timeInMillis
-    val days = ((day(at) - day(now) + 12 * 3600_000L) / (24 * 3600_000L)).toInt()
+    val days = daysUntil(at, now)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, appLocale()).format(Date(at))
     return when (days) {
         0 -> str(R.string.cd_today, time)
@@ -531,7 +552,16 @@ private fun CardSymbol(
         logo == null -> background
         else -> logo.second ?: Color.White
     }
-    Box(modifier.clip(shape).background(bg), contentAlignment = Alignment.Center) {
+    val gloss = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.5f), Color.Transparent), endY = 40f)
+    Box(
+        modifier.shadow(3.dp, shape).clip(shape).background(bg)
+            .drawWithContent {
+                drawContent()
+                // Lichtkante oben: wirkt leicht plastisch
+                drawOutline(shape.createOutline(size, layoutDirection, this), gloss, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         if (logo != null) Image(logo.first, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(inset))
         else Text(
             card.displayName.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
@@ -603,7 +633,7 @@ internal fun niceIssuer(raw: String): String {
     return t
 }
 
-/** „Als Nächstes“ in den Listen-Darstellungen: farbiges Band mit Titel, Termin, Anzahl und Countdown. */
+/** „Als Nächstes“ in den Listen-Darstellungen: Ticket-Band mit Kerben, Titel, Termin, Anzahl und großem Countdown. */
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun HeroRow(card: Card, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?) {
@@ -615,11 +645,15 @@ private fun HeroRow(card: Card, onClick: () -> Unit, modifier: Modifier, stackCo
         card.venue.takeIf { it.isNotBlank() },
         if (stackCount > 1) plural(R.plurals.pl_tickets, stackCount) else null,
     ).joinToString(" · ")
+    val density = LocalDensity.current
+    val shape = remember(density) { with(density) { TicketShape(20.dp.toPx(), null, 9.dp.toPx(), centered = true) } }
+    val days = card.eventAt?.let { daysUntil(it) }
     Row(
-        modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = bg, spotColor = bg)
-            .clip(RoundedCornerShape(20.dp)).background(bg)
+        modifier.fillMaxWidth().shadow(8.dp, shape, ambientColor = bg, spotColor = bg)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(lerp(bg, Color.White, 0.10f), bg, lerp(bg, Color.Black, 0.18f))))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CardSymbol(card, Modifier.size(46.dp), CircleShape, lerp(bg, Color.White, 0.18f), 9.dp)
@@ -628,11 +662,75 @@ private fun HeroRow(card: Card, onClick: () -> Unit, modifier: Modifier, stackCo
             Text(card.displayName, style = MaterialTheme.typography.titleMedium, color = fg, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = fg.copy(alpha = 0.8f), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        if (badge != null) Text(
+        if (days != null && days >= 2) {
+            // gestrichelte Abrisslinie, dann großer Countdown
+            Box(
+                Modifier.padding(horizontal = 12.dp).width(1.dp).height(44.dp).drawBehind {
+                    drawLine(
+                        fg.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.dp.toPx(),
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
+                    )
+                },
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(days.toString(), style = MaterialTheme.typography.headlineSmall, color = fg)
+                Text(plural(R.plurals.pl_days_unit, days), style = MaterialTheme.typography.labelSmall, color = fg.copy(alpha = 0.8f))
+            }
+        } else if (badge != null) Text(
             badge, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1,
             modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(fg.copy(alpha = 0.16f))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
+    }
+}
+
+/** Favoriten als waagerecht wischbare Mini-Karten. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun FavoriteStrip(cards: List<Card>, onClick: (Card) -> Unit, onLongClick: (Card) -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        items(cards.size, key = { cards[it].id }) { i ->
+            val c = cards[i]
+            val argb = CardColors.of(c)
+            val bg = Color(argb)
+            val fg = Color(CardColors.onColor(argb))
+            val shape = RoundedCornerShape(14.dp)
+            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring(stiffness = 600f), label = "favPress")
+            Column(
+                Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+                    .size(width = 148.dp, height = 92.dp)
+                    .shadow(5.dp, shape, ambientColor = bg, spotColor = bg).clip(shape)
+                    .background(Brush.linearGradient(listOf(lerp(bg, Color.White, 0.12f), bg, lerp(bg, Color.Black, 0.15f))))
+                    .drawWithContent {
+                        drawContent()
+                        drawOutline(
+                            shape.createOutline(size, layoutDirection, this),
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), endY = 50f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
+                        )
+                    }
+                    .combinedClickable(
+                        interactionSource = press, indication = null,
+                        onClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick(c) },
+                        onLongClick = { onLongClick(c) },
+                    )
+                    .padding(10.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CardSymbol(c, Modifier.size(28.dp), CircleShape, lerp(bg, Color.White, 0.2f), 5.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(c.displayName, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Text(
+                    if (!c.locked && c.number.length >= 4) "•••• " + c.number.takeLast(4) else Categories.label(c.category),
+                    style = MaterialTheme.typography.labelMedium, color = fg.copy(alpha = 0.8f), maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -651,13 +749,34 @@ private fun CardRow(
     )
     val divider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val last = pos and 2 != 0
+    val first = pos and 1 != 0
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, spring(stiffness = 600f), label = "press")
+    val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    val bg by animateColorAsState(if (pressed) MaterialTheme.colorScheme.surfaceContainerHighest else base, label = "pressBg")
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(
         modifier.fillMaxWidth().clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(base)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(if (pressed) RoundedCornerShape(14.dp) else shape)
+            .background(bg)
             .drawBehind {
                 if (!last) drawLine(divider, androidx.compose.ui.geometry.Offset(76.dp.toPx(), size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), size.height - 0.5f), 1f)
+                // Farbkante der Karte am linken Rand
+                val inset = 10.dp.toPx()
+                drawRoundRect(
+                    color, androidx.compose.ui.geometry.Offset(0f, if (first) inset else 0f),
+                    androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height - (if (first) inset else 0f) - (if (last) inset else 0f)),
+                    androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()),
+                )
             }
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                interactionSource = press, indication = null,
+                onClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick() },
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

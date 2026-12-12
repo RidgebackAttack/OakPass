@@ -433,3 +433,5 @@ pl_cd_days#one	in %1$d day	in %1$d Tag	om %1$d dag
 pl_cd_days#other	in %1$d days	in %1$d Tagen	om %1$d dage
 pl_nfc_locked#one	%1$d area protected – readable only with the provider's reader	%1$d Bereich geschützt – nur mit dem Lesegerät des Anbieters lesbar	%1$d område beskyttet – kan kun læses med udbyderens læser
 pl_nfc_locked#other	%1$d areas protected – readable only with the provider's reader	%1$d Bereiche geschützt – nur mit dem Lesegerät des Anbieters lesbar	%1$d områder beskyttet – kan kun læses med udbyderens læser
+pl_days_unit#one	day	Tag	dag
+pl_days_unit#other	days	Tage	dage

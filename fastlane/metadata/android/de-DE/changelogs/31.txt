@@ -1,0 +1,5 @@
+• Mehr Schliff in den Listen: Farbkante je Karte, plastische Logos, Überschriften mit Anzahl
+• Favoriten als wischbare Mini-Karten
+• „Als Nächstes“ als Ticket mit Kerben und großem Countdown
+• Kopfzeile tönt sich beim Scrollen, Zeilen geben beim Antippen nach
+• Weicheres Blättern in mehrteiligen Tickets: das Ticket folgt dem Finger

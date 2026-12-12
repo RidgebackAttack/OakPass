@@ -453,4 +453,8 @@
         <item quantity="one">%1$d Bereich geschützt – nur mit dem Lesegerät des Anbieters lesbar</item>
         <item quantity="other">%1$d Bereiche geschützt – nur mit dem Lesegerät des Anbieters lesbar</item>
     </plurals>
+    <plurals name="pl_days_unit">
+        <item quantity="one">Tag</item>
+        <item quantity="other">Tage</item>
+    </plurals>
 </resources>

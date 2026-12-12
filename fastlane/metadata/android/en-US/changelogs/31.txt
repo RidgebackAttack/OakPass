@@ -1,0 +1,5 @@
+• More polish in list layouts: colour edge per card, raised logos, headings with count
+• Favourites as swipeable mini cards
+• "Up next" as a ticket with notches and a big countdown
+• Header tints while scrolling, rows give a little when tapped
+• Smoother page turning in multi-part tickets: the ticket follows your finger

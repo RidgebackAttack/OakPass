@@ -11,6 +11,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -239,11 +241,22 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     val gap = if (rowStyle != null) 8.dp else 0.dp
     fun pos(i: Int, size: Int) = (if (i == 0) 1 else 0) or (if (i == size - 1) 2 else 0)
 
+    // Kopfzeile: beim Scrollen leicht waldgrün getönt mit feinem Schatten
+    val appBarScroll = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
+    val scrolled = appBarScroll.state.overlappedFraction > 0.01f
+    val barShadow by androidx.compose.animation.core.animateDpAsState(if (scrolled) 6.dp else 0.dp, label = "barShadow")
     OakBackground() {
     Scaffold(
         containerColor = Color.Transparent,
+        modifier = Modifier.nestedScroll(appBarScroll.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                scrollBehavior = appBarScroll,
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                    scrolledContainerColor = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, 0.10f),
+                ),
+                modifier = Modifier.shadow(barShadow),
                 title = {
                     if (searching) {
                         TextField(
@@ -359,7 +372,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 }
                 val here = if (sectioned) nearbyNow.filter { n -> base.any { it.id == n.card.id } }.distinctBy { stackKey(it.card) } else emptyList()
                 if (here.isNotEmpty()) {
-                    item(key = "h_near") { SectionTitle(str(R.string.section_nearby), Modifier.padding(bottom = gap)) }
+                    item(key = "h_near") { SectionTitle(str(R.string.section_nearby), Modifier.padding(bottom = gap), line = true) }
                     items(here, key = { "n" + it.card.id }) { n ->
                         val c = base.first { it.id == n.card.id }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = gap)) {
@@ -374,7 +387,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 if (upcoming.isNotEmpty()) {
                     // Nächstes Ticket groß mit Countdown, weitere Termine darunter
                     val next = upcoming.first()
-                    item(key = "h_next") { SectionTitle(str(R.string.section_next), Modifier.padding(top = gap, bottom = gap)) }
+                    item(key = "h_next") { SectionTitle(str(R.string.section_next), Modifier.padding(top = gap, bottom = gap), line = true) }
                     item(key = "hero" + next.id) {
                         Appear("hero" + next.id, 0, seen, Modifier.animateItem()) {
                             CardTile(
@@ -385,7 +398,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         }
                     }
                     if (upcoming.size > 1) {
-                        item(key = "h_up") { SectionTitle(str(R.string.section_upcoming), Modifier.padding(top = gap, bottom = gap)) }
+                        item(key = "h_up") { SectionTitle(str(R.string.section_upcoming), Modifier.padding(top = gap, bottom = gap), count = upcoming.size - 1, line = true) }
                         itemsIndexed(upcoming.drop(1), key = { _, c -> "u" + c.id }) { i, c ->
                             Appear("u" + c.id, i + 1, seen, Modifier.animateItem()) {
                                 CardTile(
@@ -398,15 +411,21 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                     }
                 }
                 if (favorites.isNotEmpty()) {
-                    item(key = "h_fav") { SectionTitle(str(R.string.favorites), Modifier.padding(top = gap, bottom = gap)) }
-                    itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
+                    item(key = "h_fav") { SectionTitle(str(R.string.favorites), Modifier.padding(top = gap, bottom = gap), count = favorites.size, line = true) }
+                    if (rowStyle != null) item(key = "favstrip") {
+                        Appear("favstrip", upcoming.size, seen, Modifier.animateItem()) {
+                            Box(Modifier.padding(bottom = gap)) {
+                                FavoriteStrip(favorites, onClick = { c -> nav.navigate("card/${c.id}") }, onLongClick = { c -> longPress(c) })
+                            }
+                        }
+                    } else itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
                         Appear("f" + c.id, upcoming.size + i, seen, Modifier.animateItem()) {
                             CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, favorites.size))
                         }
                     }
                 }
                 if (rest.isNotEmpty() && (upcoming.isNotEmpty() || favorites.isNotEmpty())) {
-                    item(key = "h_all") { SectionTitle(str(R.string.section_all), Modifier.padding(top = gap, bottom = gap)) }
+                    item(key = "h_all") { SectionTitle(str(R.string.section_all), Modifier.padding(top = gap, bottom = gap), count = rest.size, line = true) }
                 }
                 itemsIndexed(rest, key = { _, c -> c.id }) { i, c ->
                     Appear(c.id, upcoming.size + favorites.size + i, seen, Modifier.animateItem()) {

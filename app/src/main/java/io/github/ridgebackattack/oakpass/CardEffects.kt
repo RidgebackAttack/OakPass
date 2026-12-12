@@ -87,10 +87,10 @@ fun Modifier.holoGlare(tilt: State<Offset>, light: Boolean): Modifier = drawBehi
 }
 
 /** Kartenform mit zwei halbrunden Abriss-Kerben am linken und rechten Rand auf Höhe [notchY] (in Pixeln). */
-class TicketShape(private val corner: Float, private val notchY: Float?, private val notchRadius: Float) : Shape {
+class TicketShape(private val corner: Float, private val notchY: Float?, private val notchRadius: Float, private val centered: Boolean = false) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val card = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), corner, corner)) }
-        val y = notchY ?: return Outline.Generic(card)
+        val y = (if (centered) size.height / 2f else notchY) ?: return Outline.Generic(card)
         val notches = Path().apply {
             addOval(Rect(Offset(0f, y), notchRadius))
             addOval(Rect(Offset(size.width, y), notchRadius))

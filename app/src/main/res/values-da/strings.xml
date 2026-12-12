@@ -453,4 +453,8 @@
         <item quantity="one">%1$d område beskyttet – kan kun læses med udbyderens læser</item>
         <item quantity="other">%1$d områder beskyttet – kan kun læses med udbyderens læser</item>
     </plurals>
+    <plurals name="pl_days_unit">
+        <item quantity="one">dag</item>
+        <item quantity="other">dage</item>
+    </plurals>
 </resources>

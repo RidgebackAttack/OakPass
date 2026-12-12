@@ -280,17 +280,44 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                 forward = step > 0
                 id = target.id
             }
+            // Das Ticket folgt beim Wischen dem Finger (gebremst) und federt danach weich zurück
+            val drag = remember { androidx.compose.animation.core.Animatable(0f) }
             val swipe = if (members.size > 1) Modifier.pointerInput(card.id, members.size) {
                 var dy = 0f
+                var armed = false
+                val limit = 56.dp.toPx()
+                fun settle() = scope.launch {
+                    drag.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 260f))
+                }
                 detectVerticalDragGestures(
-                    onDragStart = { dy = 0f },
+                    onDragStart = { dy = 0f; armed = false },
                     onDragEnd = {
-                        val limit = 56.dp.toPx()
                         if (dy < -limit) go(1) else if (dy > limit) go(-1)
+                        settle()
                     },
-                ) { change, amount -> dy += amount; change.consume() }
+                    onDragCancel = { settle() },
+                ) { change, amount ->
+                    dy += amount
+                    change.consume()
+                    val hasNext = if (dy < 0) index < members.size - 1 else index > 0
+                    // ohne Nachbarn nur leichter Gummiband-Effekt
+                    val pull = if (hasNext) dy * 0.45f else dy * 0.15f
+                    scope.launch { drag.snapTo(pull) }
+                    val past = hasNext && kotlin.math.abs(dy) > limit
+                    if (past != armed) {
+                        armed = past
+                        if (past) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    }
+                }
             } else Modifier
-            Box(swipe) {
+            Box(swipe.graphicsLayer {
+                val h = size.height.coerceAtLeast(1f)
+                translationY = drag.value
+                rotationX = (drag.value / h) * 14f
+                cameraDistance = 16f * density
+                val s = 1f - kotlin.math.abs(drag.value / h) * 0.06f
+                scaleX = s; scaleY = s
+            }) {
             PageFlip(card.id, forward) { shownId ->
             val shown = all.firstOrNull { it.id == shownId && !it.deleted } ?: card
             val shownPass = remember(shown.pass) { PassCache.get(ctx, shown.pass) }
@@ -711,7 +738,7 @@ private fun PageFlip(key: String, forward: Boolean, content: @Composable (String
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
         // 0 = liegt flach und sichtbar, 1 = weggeklappt bzw. noch nicht da
         val p by transition.animateFloat(
-            transitionSpec = { tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing) }, label = "flip",
+            transitionSpec = { tween(640, easing = androidx.compose.animation.core.CubicBezierEasing(0.33f, 0f, 0.15f, 1f)) }, label = "flip",
         ) { s -> if (s == androidx.compose.animation.EnterExitState.Visible) 0f else 1f }
         val density = LocalDensity.current.density
         Box(
@@ -719,15 +746,19 @@ private fun PageFlip(key: String, forward: Boolean, content: @Composable (String
                 cameraDistance = 16f * density
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
                 val flips = (forward && exiting) || (!forward && !exiting)
+                // weiche Kurve für die Deckkraft, damit nichts „aufblitzt“
+                val fade = p * p * (3f - 2f * p)
                 if (flips) {
-                    // Blatt klappt um die Oberkante nach oben weg bzw. von oben herunter
-                    rotationX = -95f * p
-                    alpha = (1f - p * 1.4f).coerceIn(0f, 1f)
+                    // Blatt hebt sich und klappt um die Oberkante nach oben weg bzw. von oben herunter
+                    rotationX = -78f * p
+                    translationY = -28f * density * p
+                    alpha = 1f - fade
                 } else {
-                    // Blatt darunter: kommt leicht aus der Tiefe bzw. sinkt zurück
-                    val s = 1f - 0.06f * p
+                    // Blatt darunter: kommt sanft aus der Tiefe bzw. sinkt zurück
+                    val s = 1f - 0.05f * p
                     scaleX = s; scaleY = s
-                    alpha = 1f - 0.5f * p
+                    translationY = 14f * density * p
+                    alpha = 1f - 0.65f * fade
                 }
             },
         ) { content(target) }

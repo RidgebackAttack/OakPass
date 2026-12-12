@@ -97,7 +97,7 @@ private fun Modifier.pageCurl33(frame: () -> PageCurl.Frame?, back: ImageBitmap?
             BitmapShader(bmp, Shader.TileMode.DECAL, Shader.TileMode.DECAL)
         }
     }
-    val empty = remember { android.graphics.ColorShader(android.graphics.Color.TRANSPARENT) }
+    val empty = remember { BitmapShader(android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888), Shader.TileMode.DECAL, Shader.TileMode.DECAL) }
     return graphicsLayer {
         val f = frame()
         if (f == null || f.t <= 0f) {

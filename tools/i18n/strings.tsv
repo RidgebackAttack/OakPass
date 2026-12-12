@@ -415,6 +415,7 @@ nfc_name	Name	Name	Navn
 nfc_phone	Phone	Telefon	Telefon
 nfc_mail	Email	E-Mail	E-mail
 nfc_rename	Tap a label to rename it	Bezeichnung antippen zum Umbenennen	Tryk på en betegnelse for at omdøbe den
+flip_hint_turn	Swipe sideways to turn the page · button below flips the card	Seitlich wischen zum Blättern · der Knopf dreht die Karte um	Swipe til siden for at bladre · knappen vender kortet
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

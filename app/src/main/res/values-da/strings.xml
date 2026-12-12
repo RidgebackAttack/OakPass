@@ -417,6 +417,7 @@
     <string name="nfc_phone">Telefon</string>
     <string name="nfc_mail">E-mail</string>
     <string name="nfc_rename">Tryk på en betegnelse for at omdøbe den</string>
+    <string name="flip_hint_turn">Swipe til siden for at bladre · knappen vender kortet</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

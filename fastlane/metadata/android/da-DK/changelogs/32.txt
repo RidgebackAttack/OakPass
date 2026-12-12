@@ -1,0 +1,3 @@
+• Billetter med flere dele bladres nu som en bogside: swipe til siden, siden bøjer med fingeren og viser bagsiden undervejs (Android 13+)
+• Langsommere og blødere bladring, også ved tryk på billet-chips
+• I en stak vender knappen kortet

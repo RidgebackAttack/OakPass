@@ -1,0 +1,3 @@
+• Mehrteilige Tickets blättern jetzt wie eine Buchseite: seitlich wischen, die Seite wölbt sich mit dem Finger und zeigt beim Umblättern ihre Rückseite (ab Android 13)
+• Langsameres, weicheres Umblättern, auch beim Antippen der Ticket-Chips
+• Im Stapel dreht der Knopf die Karte um

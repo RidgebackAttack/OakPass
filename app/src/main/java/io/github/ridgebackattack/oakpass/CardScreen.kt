@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.FlipToFront
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloat
@@ -267,19 +268,127 @@ fun CardScreen(nav: NavHostController, routeId: String) {
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val index = members.indexOfFirst { it.id == card.id }
+            // Buchseite ab Android 13: seitlich wischen blättert, die Karte dreht man über den Knopf um
+            val curl = PageCurl.supported && members.size > 1
+
+            // Eine Seite des Stapels; nur die aktuelle zeigt ggf. ihre Rückseite
+            val sideOf: @Composable (String, Boolean) -> Unit = { pid, backSide ->
+                val shown = all.firstOrNull { it.id == pid && !it.deleted } ?: card
+                val shownPass = remember(shown.pass) { PassCache.get(ctx, shown.pass) }
+                if (!backSide) {
+                    val i = members.indexOfFirst { it.id == shown.id }
+                    CardFront(shown, shownPass, if (members.size > 1 && i >= 0) memberTitle(members, i).substringBefore(" · ") else null) { fullscreen = true }
+                } else CardBack(
+                    shown, shownPass, showPin,
+                    onTogglePin = { showPin = !showPin },
+                    onCopy = { v -> copyText(ctx, v); scope.launch { snackbar.showSnackbar(str(R.string.copied)) } },
+                    onPhoto = { photo = it },
+                    onBalance = { balanceDialog = true },
+                )
+            }
+            val pageOf: @Composable (String) -> Unit = { pid ->
+                FlipCard(
+                    flipped = if (pid == card.id) flipped else false,
+                    onFlip = { flipped = !flipped },
+                    front = { sideOf(pid, false) },
+                    back = { sideOf(pid, true) },
+                    swipeFlip = !curl,
+                )
+            }
+
+            if (curl) {
+                // top = Seite, die gerade umgeblättert wird; under = Seite darunter
+                data class Turn(val top: String, val under: String, val forward: Boolean)
+                var turning by remember { mutableStateOf<Turn?>(null) }
+                var turnT by remember { mutableFloatStateOf(0f) }
+                var settling by remember { mutableStateOf(false) }
+                var gripY by remember { mutableFloatStateOf(0.75f) }
+                val backs = remember { androidx.compose.runtime.mutableStateMapOf<String, ImageBitmap>() }
+                val ease = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0.05f, 0.2f, 1f)
+
+                fun settle(t: Turn, done: Boolean) = scope.launch {
+                    settling = true
+                    // vorwärts fertig → ganz weg (1); rückwärts fertig → ganz flach (0)
+                    val target = if (done == t.forward) 1f else 0f
+                    val ms = (kotlin.math.abs(target - turnT) * 1300f).toInt().coerceAtLeast(380)
+                    androidx.compose.animation.core.animate(turnT, target, animationSpec = tween(ms, easing = ease)) { v, _ -> turnT = v }
+                    if (done) {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        id = if (t.forward) t.under else t.top
+                    }
+                    turning = null
+                    turnT = 0f
+                    settling = false
+                }
+                fun turnTo(targetId: String) {
+                    if (turning != null || targetId == card.id) return
+                    val ti = members.indexOfFirst { it.id == targetId }
+                    if (ti < 0) return
+                    val t = if (ti > index) Turn(card.id, targetId, true) else Turn(targetId, card.id, false)
+                    gripY = 0.8f
+                    turnT = if (t.forward) 0f else 1f
+                    turning = t
+                    settle(t, true)
+                }
+
+                StackBar(members, card.id) { other -> turnTo(other.id) }
+
+                val gesture = Modifier.pointerInput(card.id, members.size) {
+                    var dx = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> dx = 0f; gripY = (o.y / size.height).coerceIn(0.05f, 0.95f) },
+                        onDragEnd = { if (!settling) turning?.let { t -> settle(t, if (t.forward) turnT > 0.35f else turnT < 0.65f) } },
+                        onDragCancel = { if (!settling) turning?.let { t -> settle(t, false) } },
+                    ) { change, amount ->
+                        change.consume()
+                        if (settling) return@detectHorizontalDragGestures
+                        dx += amount
+                        if (turning == null) {
+                            val nt = when {
+                                dx < 0 && index < members.size - 1 -> Turn(card.id, members[index + 1].id, true)
+                                dx > 0 && index > 0 -> Turn(members[index - 1].id, card.id, false)
+                                else -> null
+                            }
+                            if (nt != null) { turnT = if (nt.forward) 0f else 1f; turning = nt }
+                        }
+                        val t = turning ?: return@detectHorizontalDragGestures
+                        val w = size.width * 0.85f
+                        val p = if (t.forward) -dx / w else 1f - dx / w
+                        gripY = (change.position.y / size.height).coerceIn(0.05f, 0.95f)
+                        turnT = p.coerceIn(0f, 1f)
+                    }
+                }
+                Box(gesture) {
+                    // Rückseiten vorab unsichtbar abbilden: aktuelle Seite (andere Seite) und vorige Seite
+                    HiddenCapture(Triple(card.id, flipped, card.updatedAt), { backs[card.id] = it }) { sideOf(card.id, !flipped) }
+                    members.getOrNull(index - 1)?.let { prev ->
+                        HiddenCapture(Pair(prev.id, prev.updatedAt), { backs[prev.id] = it }) { sideOf(prev.id, true) }
+                    }
+                    val t = turning
+                    val ids = if (t == null) listOf(card.id) else listOf(t.under, t.top)
+                    ids.forEach { pid ->
+                        androidx.compose.runtime.key(pid) {
+                            val isTop = t != null && pid == t.top
+                            Box(if (isTop) Modifier.pageCurl({ PageCurl.Frame(turnT, gripY) }, backs[pid]) else Modifier) {
+                                pageOf(pid)
+                            }
+                        }
+                    }
+                }
+            } else {
             if (members.size > 1) StackBar(members, card.id) { other ->
                 forward = members.indexOfFirst { it.id == other.id } > members.indexOfFirst { it.id == card.id }
                 id = other.id
             }
-            // Im Stapel: auf dem Ticket nach oben wischen = nächstes, nach unten = voriges
-            val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-            val index = members.indexOfFirst { it.id == card.id }
             fun go(step: Int) {
                 val target = members.getOrNull(index + step) ?: return
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 forward = step > 0
                 id = target.id
             }
+            // Im Stapel: auf dem Ticket nach oben wischen = nächstes, nach unten = voriges
             // Das Ticket folgt beim Wischen dem Finger (gebremst) und federt danach weich zurück
             val drag = remember { androidx.compose.animation.core.Animatable(0f) }
             val swipe = if (members.size > 1) Modifier.pointerInput(card.id, members.size) {
@@ -318,31 +427,12 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                 val s = 1f - kotlin.math.abs(drag.value / h) * 0.06f
                 scaleX = s; scaleY = s
             }) {
-            PageFlip(card.id, forward) { shownId ->
-            val shown = all.firstOrNull { it.id == shownId && !it.deleted } ?: card
-            val shownPass = remember(shown.pass) { PassCache.get(ctx, shown.pass) }
-            FlipCard(
-                flipped = flipped,
-                onFlip = { flipped = !flipped },
-                front = {
-                    val i = members.indexOfFirst { it.id == shown.id }
-                    CardFront(shown, shownPass, if (members.size > 1 && i >= 0) memberTitle(members, i).substringBefore(" · ") else null) { fullscreen = true }
-                },
-                back = {
-                    CardBack(
-                        shown, shownPass, showPin,
-                        onTogglePin = { showPin = !showPin },
-                        onCopy = { v -> copyText(ctx, v); scope.launch { snackbar.showSnackbar(str(R.string.copied)) } },
-                        onPhoto = { photo = it },
-                        onBalance = { balanceDialog = true },
-                    )
-                },
-            )
+            PageFlip(card.id, forward) { shownId -> pageOf(shownId) }
             }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(
-                    str(if (flipped) R.string.flip_hint_back else if (members.size > 1) R.string.flip_hint_stack else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
+                    str(if (flipped) R.string.flip_hint_back else if (members.size > 1) (if (PageCurl.supported) R.string.flip_hint_turn else R.string.flip_hint_stack) else R.string.flip_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { flipped = !flipped }) {
@@ -420,7 +510,7 @@ fun CardScreen(nav: NavHostController, routeId: String) {
 
 /** Karte mit Vorder- und Rückseite: zur Seite wischen oder Knopf dreht sie um. */
 @Composable
-private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable () -> Unit, back: @Composable () -> Unit) {
+private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable () -> Unit, back: @Composable () -> Unit, swipeFlip: Boolean = true) {
     val rotation by animateFloatAsState(
         if (flipped) 180f else 0f, animationSpec = tween(560, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "flip",
     )
@@ -435,12 +525,12 @@ private fun FlipCard(flipped: Boolean, onFlip: () -> Unit, front: @Composable ()
                 val lift = 1f - 0.08f * kotlin.math.sin(Math.toRadians(rotation.toDouble())).toFloat()
                 scaleX = lift; scaleY = lift
             }
-            .pointerInput(Unit) {
+            .then(if (!swipeFlip) Modifier else Modifier.pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { drag = 0f },
                     onDragEnd = { if (abs(drag) > 60 * density) onFlip() },
                 ) { change, amount -> drag += amount; change.consume() }
-            },
+            }),
     ) {
         if (rotation <= 90f) front()
         else Box(Modifier.graphicsLayer { rotationY = 180f }) { back() }

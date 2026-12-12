@@ -1,0 +1,3 @@
+• Multi-part tickets now turn like a book page: swipe sideways, the page curls with your finger and shows its back while turning (Android 13+)
+• Slower, softer page turning, also when tapping the ticket chips
+• In stacks, the button flips the card

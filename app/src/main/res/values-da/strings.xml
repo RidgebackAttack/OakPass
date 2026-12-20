@@ -418,6 +418,13 @@
     <string name="nfc_mail">E-mail</string>
     <string name="nfc_rename">Tryk på en betegnelse for at omdøbe den</string>
     <string name="flip_hint_turn">Swipe til siden for at bladre · knappen vender kortet</string>
+    <string name="ticket_name">Navn i stakken</string>
+    <string name="ticket_name_hint">f.eks. Anna, Barn, Voksen</string>
+    <string name="ticket_rename">Navngiv billet</string>
+    <string name="ticket_rename_hint">hold for at navngive</string>
+    <string name="ticket_adult">Voksen</string>
+    <string name="ticket_child">Barn</string>
+    <string name="ticket_reduced">Rabat</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

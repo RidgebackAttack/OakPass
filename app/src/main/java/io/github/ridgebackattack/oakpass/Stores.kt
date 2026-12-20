@@ -182,7 +182,9 @@ object StoresNow {
             suggestions.value = emptyList()
             return
         }
-        val loc = Nearby.currentLocation(ctx) ?: return
+        // Innerhalb von zwei Minuten keine neue Ortung anstoßen, nur die letzte bekannte Position vergleichen
+        val recent = !force && now() - lastAt < 120_000L
+        val loc = (if (recent) Nearby.lastKnown(ctx) else Nearby.currentLocation(ctx, coarse = true)) ?: return
         val moved = StoreMatch.distance(loc.latitude, loc.longitude, lastLat, lastLon)
         if (!force && now() - lastAt < 120_000L && moved < 100) return
         lastAt = now(); lastLat = loc.latitude; lastLon = loc.longitude
@@ -274,7 +276,7 @@ object StoreArea {
                 .map { Entry(card.id, it.name, it.lat, it.lon) }
         }
         save(ctx, Cache(cLat, cLon, now(), keySig, entries))
-        Nearby.register(ctx)
+        Nearby.register(ctx, force = false)
     }
 
     /** Für den Hintergrund: letzte bekannte Position verwenden (ohne GPS einzuschalten). */

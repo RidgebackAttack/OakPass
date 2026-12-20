@@ -333,7 +333,7 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                     settle(t, true)
                 }
 
-                StackBar(members, card.id) { other -> turnTo(other.id) }
+                StackBar(members, card.id, onSelect = { other -> turnTo(other.id) }, onRename = { m, name -> CardStore.save(m.copy(ticketName = name)) })
 
                 val gesture = Modifier.pointerInput(card.id, members.size) {
                     var dx = 0f
@@ -378,10 +378,10 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                     }
                 }
             } else {
-            if (members.size > 1) StackBar(members, card.id) { other ->
+            if (members.size > 1) StackBar(members, card.id, onSelect = { other ->
                 forward = members.indexOfFirst { it.id == other.id } > members.indexOfFirst { it.id == card.id }
                 id = other.id
-            }
+            }, onRename = { m, name -> CardStore.save(m.copy(ticketName = name)) })
             fun go(step: Int) {
                 val target = members.getOrNull(index + step) ?: return
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)

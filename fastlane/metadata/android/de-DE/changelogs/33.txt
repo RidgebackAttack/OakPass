@@ -1,0 +1,3 @@
+• Tickets im Stapel benennen (z. B. Anna, Kind, Erwachsener): Ticket-Chip gedrückt halten oder im Formular „Name im Stapel“
+• Schneller: Übersicht wird beim Scrollen nicht mehr ständig neu berechnet, Bilder und Logos laden im Hintergrund
+• Sparsamer: Standort-Hinweise werden nur bei echten Änderungen neu angemeldet, Laden-Suche nutzt Funknetz statt GPS, Neigungssensor gemeinsam genutzt und im Energiesparmodus aus

@@ -38,7 +38,7 @@ class App : Application() {
             runCatching { SyncScheduler.schedulePeriodic(this@App) }
             runCatching { CheckWorker.schedule(this@App) }
             runCatching { Shortcuts.update(this@App) }
-            runCatching { Nearby.register(this@App) }
+            runCatching { Nearby.register(this@App, force = false) }
         }
         // Tickets schon einmal lesen, damit die Liste ohne Verzögerung erscheint
         scope.launch(Dispatchers.IO) {

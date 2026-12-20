@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -131,7 +134,9 @@ private fun Modifier.pageCurl33(frame: () -> PageCurl.Frame?, back: ImageBitmap?
 @Composable
 fun BoxScope.HiddenCapture(key: Any, onImage: (ImageBitmap) -> Unit, content: @Composable () -> Unit) {
     val layer = rememberGraphicsLayer()
-    Box(Modifier.matchParentSize()) {
+    // Nach dem Abbilden wieder entfernen: spart Neuaufbau und Zeichnen im Hintergrund
+    var done by remember(key) { mutableStateOf(false) }
+    if (!done) Box(Modifier.matchParentSize()) {
         Box(
             Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)
                 .drawWithContent { layer.record { this@drawWithContent.drawContent() } }
@@ -143,5 +148,6 @@ fun BoxScope.HiddenCapture(key: Any, onImage: (ImageBitmap) -> Unit, content: @C
     LaunchedEffect(key) {
         delay(450)
         runCatching { onImage(layer.toImageBitmap()) }
+        done = true
     }
 }

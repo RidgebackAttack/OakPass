@@ -416,6 +416,13 @@ nfc_phone	Phone	Telefon	Telefon
 nfc_mail	Email	E-Mail	E-mail
 nfc_rename	Tap a label to rename it	Bezeichnung antippen zum Umbenennen	Tryk på en betegnelse for at omdøbe den
 flip_hint_turn	Swipe sideways to turn the page · button below flips the card	Seitlich wischen zum Blättern · der Knopf dreht die Karte um	Swipe til siden for at bladre · knappen vender kortet
+ticket_name	Name in the stack	Name im Stapel	Navn i stakken
+ticket_name_hint	e.g. Anna, Child, Adult	z. B. Anna, Kind, Erwachsener	f.eks. Anna, Barn, Voksen
+ticket_rename	Name ticket	Ticket benennen	Navngiv billet
+ticket_rename_hint	hold to name	halten zum Benennen	hold for at navngive
+ticket_adult	Adult	Erwachsener	Voksen
+ticket_child	Child	Kind	Barn
+ticket_reduced	Reduced	Ermäßigt	Rabat
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

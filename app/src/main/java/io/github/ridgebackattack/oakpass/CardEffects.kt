@@ -35,30 +35,54 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Neigung des Handys (x: links/rechts, y: vor/zurück, jeweils etwa -1…1), geglättet.
- * Der Sensor läuft nur, solange die Karte zu sehen ist.
+ * Ein gemeinsamer Sensor für alle sichtbaren Karten (beim Blättern liegen mehrere übereinander);
+ * er läuft nur, solange eine Karte zu sehen ist, und im Energiesparmodus gar nicht.
  */
+private object Tilt {
+    val state = mutableStateOf(Offset.Zero)
+    private var users = 0
+    private var sm: SensorManager? = null
+    private val listener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val x = (-e.values[0] / 9.81f).coerceIn(-1f, 1f)
+            // Handy hält man meist leicht gekippt: Ruhelage bei ca. 35°
+            val y = ((e.values[1] / 9.81f) - 0.55f).coerceIn(-1f, 1f)
+            val old = state.value
+            val nx = old.x + (x - old.x) * 0.15f
+            val ny = old.y + (y - old.y) * 0.15f
+            // winzige Änderungen nicht weitergeben: spart Neuzeichnen, wenn das Handy ruhig liegt
+            if (kotlin.math.abs(nx - old.x) + kotlin.math.abs(ny - old.y) > 0.002f) state.value = Offset(nx, ny)
+        }
+
+        override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
+    }
+
+    fun acquire(ctx: Context) {
+        if (users++ > 0) return
+        val power = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        if (power?.isPowerSaveMode == true) return
+        val m = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        val sensor = m.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+        m.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        sm = m
+    }
+
+    fun release() {
+        if (--users > 0) return
+        users = 0
+        sm?.unregisterListener(listener)
+        sm = null
+    }
+}
+
 @Composable
 fun rememberTilt(): State<Offset> {
-    val ctx = LocalContext.current
-    val tilt = remember { mutableStateOf(Offset.Zero) }
+    val ctx = LocalContext.current.applicationContext
     DisposableEffect(Unit) {
-        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                val x = (-e.values[0] / 9.81f).coerceIn(-1f, 1f)
-                // Handy hält man meist leicht gekippt: Ruhelage bei ca. 35°
-                val y = ((e.values[1] / 9.81f) - 0.55f).coerceIn(-1f, 1f)
-                val old = tilt.value
-                tilt.value = Offset(old.x + (x - old.x) * 0.15f, old.y + (y - old.y) * 0.15f)
-            }
-
-            override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
-        }
-        if (sensor != null) sm?.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
-        onDispose { sm?.unregisterListener(listener) }
+        Tilt.acquire(ctx)
+        onDispose { Tilt.release() }
     }
-    return tilt
+    return Tilt.state
 }
 
 /**

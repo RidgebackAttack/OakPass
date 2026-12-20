@@ -63,6 +63,9 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -278,22 +281,47 @@ fun transitIcon(type: String?): ImageVector? = when (type) {
 }
 
 /** PNG-Bytes (aus der .pkpass) als Bild; null bei Fehlern. */
-@Composable
-fun rememberPng(bytes: ByteArray?): ImageBitmap? = remember(bytes) {
-    bytes?.let { b -> runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull() }
+/** Zwischenspeicher für dekodierte Bilder: Zurückblättern und Scrollen ohne erneutes Dekodieren. */
+internal object ImageCache {
+    private val files = object : android.util.LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+    private val pngs = object : android.util.LruCache<ByteArray, ImageBitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: ByteArray, value: ImageBitmap) = value.width * value.height * 4
+    }
+    fun file(key: String): ImageBitmap? = files.get(key)
+    fun putFile(key: String, img: ImageBitmap) { files.put(key, img) }
+    fun png(b: ByteArray): ImageBitmap? = pngs.get(b)
+    fun putPng(b: ByteArray, img: ImageBitmap) { pngs.put(b, img) }
 }
 
+/** Bild aus Wallet-Pass-Daten; dekodiert im Hintergrund statt im Haupt-Thread. */
+@Composable
+fun rememberPng(bytes: ByteArray?): ImageBitmap? {
+    val state = produceState(bytes?.let { ImageCache.png(it) }, bytes) {
+        val b = bytes ?: run { value = null; return@produceState }
+        value = ImageCache.png(b) ?: withContext(Dispatchers.Default) {
+            runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull()?.also { ImageCache.putPng(b, it) }
+        }
+    }
+    return state.value
+}
+
+/** Gespeichertes Bild; dekodiert im Hintergrund (vorher blockierte das große Bilder im Haupt-Thread). */
 @Composable
 fun rememberFileImage(name: String?, maxSide: Int = 1600): ImageBitmap? {
     val ctx = LocalContext.current
-    return remember(name) {
-        name?.let { n ->
+    val key = name?.let { "$it@$maxSide" }
+    val state = produceState(key?.let { ImageCache.file(it) }, key) {
+        val k = key ?: run { value = null; return@produceState }
+        value = ImageCache.file(k) ?: withContext(Dispatchers.IO) {
             runCatching {
-                val f = FileStore.file(ctx, n)
+                val f = FileStore.file(ctx, name)
                 if (!f.exists()) null else Importer.decodeBitmap(f.readBytes(), maxSide)?.asImageBitmap()
-            }.getOrNull()
+            }.getOrNull()?.also { ImageCache.putFile(k, it) }
         }
     }
+    return state.value
 }
 
 /** Logo auf weißem, abgerundetem Feld (Logos sind meist für hellen Grund gemacht). */
@@ -544,11 +572,12 @@ private fun CardSymbol(
     card: Card, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, background: Color, inset: Dp,
 ) {
     val ctx = LocalContext.current
-    val own = rememberFileImage(card.logo?.takeIf { FileStore.exists(ctx, it) }, 256)
-    val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
-    val passLogo = rememberPng(pass?.images?.get("icon") ?: pass?.images?.get("logo"))
-    val img = own ?: passLogo
-    val logo = remember(img) { img?.let { LogoTrim.of(it) } }
+    // Logo laden und zuschneiden im Hintergrund; aus dem Zwischenspeicher sofort
+    val key = "${card.logo}|${card.pass}"
+    val sym by produceState(LogoTrim.symbol(key), key) {
+        value = LogoTrim.symbol(key) ?: withContext(Dispatchers.IO) { LogoTrim.load(ctx, card, key) }
+    }
+    val logo = sym?.let { s -> s.img?.let { it to s.bg } }
     val bg = when {
         logo == null -> background
         else -> logo.second ?: Color.White
@@ -564,7 +593,7 @@ private fun CardSymbol(
         contentAlignment = Alignment.Center,
     ) {
         if (logo != null) Image(logo.first, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(inset))
-        else Text(
+        else if (sym != null) Text(
             card.displayName.trim().take(1).uppercase(), style = MaterialTheme.typography.titleMedium,
             color = Color(CardColors.onColor(background.toArgb())),
         )
@@ -574,6 +603,24 @@ private fun CardSymbol(
 /** Schneidet einfarbige bzw. transparente Ränder ab und merkt sich die Grundfarbe des Logos. */
 private object LogoTrim {
     private val cache = android.util.LruCache<ImageBitmap, Pair<ImageBitmap, Color?>>(96)
+
+    /** Fertiges Kartensymbol (img = null: kein Logo vorhanden). */
+    class Symbol(val img: ImageBitmap?, val bg: Color?)
+    private val symbols = android.util.LruCache<String, Symbol>(160)
+
+    fun symbol(key: String): Symbol? = symbols.get(key)
+
+    fun load(ctx: android.content.Context, card: Card, key: String): Symbol {
+        val own = card.logo?.takeIf { FileStore.exists(ctx, it) }?.let { n ->
+            runCatching { Importer.decodeBitmap(FileStore.file(ctx, n).readBytes(), 256)?.asImageBitmap() }.getOrNull()
+        }
+        val img = own ?: PassCache.get(ctx, card.pass)?.images?.let { it["icon"] ?: it["logo"] }?.let { b ->
+            runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull()
+        }
+        val sym = img?.let { of(it) }?.let { Symbol(it.first, it.second) } ?: Symbol(null, null)
+        symbols.put(key, sym)
+        return sym
+    }
 
     fun of(img: ImageBitmap): Pair<ImageBitmap, Color?> =
         cache.get(img) ?: (runCatching { compute(img) }.getOrNull() ?: (img to null)).also { cache.put(img, it) }

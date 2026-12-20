@@ -152,12 +152,13 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     }
 
     // Nach dem Prüflauf neu lesen (usageTick), sonst bei jedem Neuzeichnen
-    val usage = if (usageTick >= 0) prefs.usage() else emptyMap()
+    // Listen nur neu berechnen, wenn sich Karten, Suche, Filter oder Sortierung ändern – nicht bei jedem Neuzeichnen
+    val usage = remember(usageTick) { prefs.usage() }
     val t = now()
-    val base = all.filter { !it.deleted && it.archived == archive }
+    val base = remember(all, archive) { all.filter { !it.deleted && it.archived == archive } }
     val q = query.trim()
-    val matches = base.filter { c ->
-        (q.isEmpty() || listOf(c.name, c.issuer, c.group, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
+    val matches = remember(base, q, filter) { base.filter { c ->
+        (q.isEmpty() || listOf(c.name, c.issuer, c.group, c.ticketName, Categories.label(c.category)).any { it.contains(q, ignoreCase = true) } ||
             (!c.locked && c.notes.contains(q, ignoreCase = true)) ||
             (!c.locked && c.infos.any { it.value.contains(q, ignoreCase = true) || it.label.contains(q, ignoreCase = true) }) ||
             (!c.locked && Barcodes.printable(c.number) && c.number.contains(q, ignoreCase = true))) &&
@@ -166,29 +167,41 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 "fav" -> c.favorite
                 else -> if (filter.startsWith("g:")) c.group == filter.removePrefix("g:") else c.category == filter
             }
-    }
+    } }
     // Stapel (z. B. mehrere Tickets einer Buchung) erscheinen als eine Kachel
-    val stacks = matches.groupBy { stackKey(it) }
-    val reps = stacks.values.map { g ->
-        g.filter { (it.eventAt ?: Long.MAX_VALUE) > t - 6 * 3600_000L }.minWithOrNull(stackOrder) ?: g.minWith(stackOrder)
+    val stacks = remember(matches) { matches.groupBy { stackKey(it) } }
+    val reps = remember(stacks) {
+        stacks.values.map { g ->
+            g.filter { (it.eventAt ?: Long.MAX_VALUE) > t - 6 * 3600_000L }.minWithOrNull(stackOrder) ?: g.minWith(stackOrder)
+        }
     }
-    val counts = stacks.mapValues { it.value.size }
-    val favKeys = stacks.filterValues { g -> g.any { it.favorite } }.keys
-    fun uses(c: Card) = stacks[stackKey(c)].orEmpty().sumOf { usage[it.id]?.count ?: 0 }
-    fun last(c: Card) = stacks[stackKey(c)].orEmpty().maxOfOrNull { usage[it.id]?.last ?: 0L } ?: 0L
-    val sorted = when (sort) {
-        "name" -> reps.sortedBy { it.displayName.lowercase() }
-        "recent" -> reps.sortedByDescending { last(it) }
-        "added" -> reps.sortedByDescending { it.createdAt }
-        "custom" -> reps.sortedWith(compareBy<Card> { if (it.order > 0) it.order else Long.MAX_VALUE }.thenBy { it.displayName.lowercase() })
-        else -> reps.sortedWith(compareByDescending<Card> { uses(it) }.thenBy { it.displayName.lowercase() })
+    val counts = remember(stacks) { stacks.mapValues { it.value.size } }
+    val favKeys = remember(stacks) { stacks.filterValues { g -> g.any { it.favorite } }.keys }
+    val sorted = remember(reps, sort, usage) {
+        fun uses(c: Card) = stacks[stackKey(c)].orEmpty().sumOf { usage[it.id]?.count ?: 0 }
+        fun last(c: Card) = stacks[stackKey(c)].orEmpty().maxOfOrNull { usage[it.id]?.last ?: 0L } ?: 0L
+        when (sort) {
+            "name" -> reps.sortedBy { it.displayName.lowercase() }
+            "recent" -> reps.sortedByDescending { last(it) }
+            "added" -> reps.sortedByDescending { it.createdAt }
+            "custom" -> reps.sortedWith(compareBy<Card> { if (it.order > 0) it.order else Long.MAX_VALUE }.thenBy { it.displayName.lowercase() })
+            else -> reps.sortedWith(compareByDescending<Card> { uses(it) }.thenBy { it.displayName.lowercase() })
+        }
     }
     val sectioned = !archive && filter == "all" && q.isEmpty()
-    val upcoming = if (sectioned) sorted.filter { c -> c.eventAt?.let { it > t - 6 * 3600_000L && it < t + 30L * 24 * 3600_000L } == true }
-        .sortedBy { it.eventAt } else emptyList()
+    val upcoming = remember(sorted, sectioned) {
+        if (sectioned) sorted.filter { c -> c.eventAt?.let { it > t - 6 * 3600_000L && it < t + 30L * 24 * 3600_000L } == true }
+            .sortedBy { it.eventAt } else emptyList()
+    }
     // Bei eigener Reihenfolge keine eigene Favoriten-Gruppe – die Liste soll genau so bleiben wie angeordnet
-    val favorites = if (sectioned && sort != "custom") sorted.filter { stackKey(it) in favKeys && it !in upcoming } else emptyList()
-    val rest = sorted.filter { it !in upcoming && it !in favorites }
+    val favorites = remember(sorted, upcoming, favKeys, sectioned, sort) {
+        val up = upcoming.mapTo(HashSet()) { it.id }
+        if (sectioned && sort != "custom") sorted.filter { stackKey(it) in favKeys && it.id !in up } else emptyList()
+    }
+    val rest = remember(sorted, upcoming, favorites) {
+        val skip = (upcoming + favorites).mapTo(HashSet()) { it.id }
+        sorted.filter { it.id !in skip }
+    }
     fun count(c: Card) = counts[stackKey(c)] ?: 1
     // Bereits eingeblendete Kacheln (Animation nur beim ersten Erscheinen)
     val seen = remember { mutableSetOf<String>() }
@@ -233,8 +246,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         )
     }
     deleteCard?.let { c -> DeleteCardDialog(c) { deleteCard = null } }
-    val categories = base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) }
-    val groups = base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
+    val categories = remember(base) { base.map { it.category }.distinct().sortedBy { Categories.all.indexOf(it) } }
+    val groups = remember(base) { base.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }
     val compact = listStyle == "compact"
     val rowStyle: Char? = when (listStyle) { "rowA" -> 'A'; "rowB" -> 'B'; "rowC" -> 'C'; else -> null }
     // Listen-Darstellungen: Zeilen einer Gruppe hängen zusammen, Abstände nur um Überschriften u. Ä.
@@ -243,7 +256,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
 
     // Kopfzeile: beim Scrollen leicht waldgrün getönt mit feinem Schatten
     val appBarScroll = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
-    val scrolled = appBarScroll.state.overlappedFraction > 0.01f
+    // derivedStateOf: sonst würde jeder Scroll-Schritt die ganze Übersicht neu aufbauen
+    val scrolled by remember { androidx.compose.runtime.derivedStateOf { appBarScroll.state.overlappedFraction > 0.01f } }
     val barShadow by androidx.compose.animation.core.animateDpAsState(if (scrolled) 6.dp else 0.dp, label = "barShadow")
     OakBackground() {
     Scaffold(

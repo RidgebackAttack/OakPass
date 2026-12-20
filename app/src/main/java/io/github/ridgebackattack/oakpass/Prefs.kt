@@ -136,6 +136,11 @@ class Prefs(ctx: Context) {
     var nearbyCount: Int
         get() = sp.getInt("nearbyCount", 0)
         set(v) = sp.edit().putInt("nearbyCount", v).apply()
+
+    /** Fingerabdruck der zuletzt angemeldeten Orte (siehe Nearby.register). */
+    var nearbySignature: String
+        get() = sp.getString("nearbySignature", "") ?: ""
+        set(v) = sp.edit().putString("nearbySignature", v).apply()
     var lastPassCheck: Long
         get() = sp.getLong("lastPassCheck", 0)
         set(v) = sp.edit().putLong("lastPassCheck", v).apply()

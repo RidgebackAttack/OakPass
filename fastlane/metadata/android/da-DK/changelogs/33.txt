@@ -1,0 +1,3 @@
+• Navngiv billetter i en stak (f.eks. Anna, Barn, Voksen): hold en billet-chip nede eller brug "Navn i stakken" i formularen
+• Hurtigere: oversigten genberegnes ikke længere ved scroll, billeder og logoer indlæses i baggrunden
+• Mere batterivenlig: stedadvarsler registreres kun ved reelle ændringer, butikssøgning bruger mobilnet i stedet for GPS, hældningssensor deles og er slået fra i batterisparetilstand

@@ -1,0 +1,3 @@
+• Name tickets in a stack (e.g. Anna, Child, Adult): hold a ticket chip or use "Name in the stack" in the form
+• Faster: overview no longer recalculates while scrolling, images and logos load in the background
+• Lighter on battery: location alerts re-registered only on real changes, store lookup uses network instead of GPS, tilt sensor shared and off in battery saver

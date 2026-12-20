@@ -418,6 +418,13 @@
     <string name="nfc_mail">Email</string>
     <string name="nfc_rename">Tap a label to rename it</string>
     <string name="flip_hint_turn">Swipe sideways to turn the page · button below flips the card</string>
+    <string name="ticket_name">Name in the stack</string>
+    <string name="ticket_name_hint">e.g. Anna, Child, Adult</string>
+    <string name="ticket_rename">Name ticket</string>
+    <string name="ticket_rename_hint">hold to name</string>
+    <string name="ticket_adult">Adult</string>
+    <string name="ticket_child">Child</string>
+    <string name="ticket_reduced">Reduced</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

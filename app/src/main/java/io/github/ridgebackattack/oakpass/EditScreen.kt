@@ -300,6 +300,10 @@ fun EditScreen(nav: NavHostController, id: String) {
             if (Categories.isTicket(c.category) || c.eventAt != null) {
                 DateField(str(R.string.event_time), c.eventAt, withTime = true) { c = c.copy(eventAt = it) }
             }
+            if (c.stack.isNotBlank() || c.ticketName.isNotBlank()) OutlinedTextField(
+                c.ticketName, { c = c.copy(ticketName = it) }, label = { Text(str(R.string.ticket_name)) },
+                placeholder = { Text(str(R.string.ticket_name_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
             if (Categories.isTicket(c.category) || c.seat.isNotBlank()) {
                 OutlinedTextField(
                     c.seat, { c = c.copy(seat = it) }, label = { Text(str(R.string.seat)) },

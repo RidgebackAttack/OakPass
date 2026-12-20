@@ -418,6 +418,13 @@
     <string name="nfc_mail">E-Mail</string>
     <string name="nfc_rename">Bezeichnung antippen zum Umbenennen</string>
     <string name="flip_hint_turn">Seitlich wischen zum Blättern · der Knopf dreht die Karte um</string>
+    <string name="ticket_name">Name im Stapel</string>
+    <string name="ticket_name_hint">z. B. Anna, Kind, Erwachsener</string>
+    <string name="ticket_rename">Ticket benennen</string>
+    <string name="ticket_rename_hint">halten zum Benennen</string>
+    <string name="ticket_adult">Erwachsener</string>
+    <string name="ticket_child">Kind</string>
+    <string name="ticket_reduced">Ermäßigt</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>

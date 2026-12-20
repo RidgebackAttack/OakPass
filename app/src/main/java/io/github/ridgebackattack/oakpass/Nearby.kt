@@ -42,11 +42,20 @@ object Nearby {
         return PendingIntent.getBroadcast(ctx, 7000 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
     }
 
-    /** Alle Orte neu anmelden (nach Änderungen, Neustart, Ein-/Ausschalten). */
+    /**
+     * Alle Orte neu anmelden (nach Änderungen, Neustart, Ein-/Ausschalten).
+     * Mit [force] = false bleibt alles, wie es ist, wenn sich die Orte nicht geändert haben – spart
+     * unnötige Standortabfragen und verhindert doppelte Hinweise, wenn man schon im Laden steht.
+     */
     @SuppressLint("MissingPermission")
-    fun register(ctx: Context) {
+    fun register(ctx: Context, force: Boolean = true) {
         val lm = ctx.getSystemService(LocationManager::class.java) ?: return
         val prefs = Prefs(ctx)
+        if (!force) {
+            // Nach Neustart, Update oder „Beenden erzwingen“ sind die Anmeldungen weg → dann doch neu anmelden
+            val alive = prefs.nearbyCount == 0 || alertsAlive(ctx)
+            if (alive && signature(ctx, prefs) == prefs.nearbySignature) return
+        }
         val previous = prefs.nearbyCount
         for (i in 0 until previous) runCatching { lm.removeProximityAlert(intent(ctx, i, null, null)) }
         prefs.nearbyCount = 0
@@ -70,14 +79,51 @@ object Nearby {
             }.onFailure { DebugLog.error("Ort nicht angemeldet", it) }
         }
         prefs.nearbyCount = n
+        prefs.nearbySignature = signature(ctx, prefs)
+    }
+
+    /** Gibt es die Anmeldung beim System noch? (FLAG_NO_CREATE liefert sonst null) */
+    private fun alertsAlive(ctx: Context): Boolean {
+        val it = Intent(ctx, NearbyReceiver::class.java).setAction("io.github.ridgebackattack.oakpass.NEARBY.0")
+        val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        return PendingIntent.getBroadcast(ctx, 7000, it, PendingIntent.FLAG_NO_CREATE or mutable) != null
+    }
+
+    /** Kurzer Fingerabdruck aller anzumeldenden Orte samt Einstellungen. */
+    private fun signature(ctx: Context, prefs: Prefs): String {
+        if (!prefs.nearby || !hasForeground(ctx) || !hasBackground(ctx)) return "off"
+        val active = CardStore.visible().filter { it.active }
+        val sb = StringBuilder()
+        for (c in active) {
+            c.places.forEach { sb.append(c.id).append(it.lat).append(',').append(it.lon).append(it.label).append(';') }
+            PassCache.get(ctx, c.pass)?.locations?.forEach { sb.append(c.id).append(it.lat).append(',').append(it.lon).append(it.text).append(';') }
+        }
+        if (prefs.storeLookup) {
+            val ids = active.mapTo(HashSet()) { it.id }
+            StoreArea.entries(ctx).filter { it.cardId in ids }.forEach { sb.append(it.cardId).append(it.lat).append(',').append(it.lon).append(it.name).append(';') }
+        }
+        return sb.toString().hashCode().toString() + ":" + sb.length
+    }
+
+    /** Letzte bekannte Position ohne neue Ortung (beliebiges Alter). */
+    @SuppressLint("MissingPermission")
+    fun lastKnown(ctx: Context): Location? {
+        if (!hasForeground(ctx)) return null
+        val lm = ctx.getSystemService(LocationManager::class.java) ?: return null
+        return listOf(LocationManager.PASSIVE_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time }
     }
 
     /** Aktuelle Position einmal bestimmen (für „Ort hinzufügen“). */
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(ctx: Context): Location? {
+    suspend fun currentLocation(ctx: Context, coarse: Boolean = false): Location? {
         if (!hasForeground(ctx)) return null
         val lm = ctx.getSystemService(LocationManager::class.java) ?: return null
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        // coarse: Funknetz zuerst – reicht für „Laden in der Nähe“ und schont den Akku gegenüber GPS
+        val order = if (coarse) listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        else listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        val providers = order.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
         val recent = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
             .filter { System.currentTimeMillis() - it.time < 2 * 60_000L }
             .minByOrNull { it.accuracy }

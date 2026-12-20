@@ -65,6 +65,8 @@ data class Card(
     val locked: Boolean = false,
     /** Sitzplatz o. Ä. (z. B. „Reihe 17 · Platz 14“) – unterscheidet Tickets eines Stapels. */
     val seat: String = "",
+    /** Eigener Name im Stapel (z. B. „Anna“, „Kind“, „Erwachsener“) statt „Ticket 2“. */
+    val ticketName: String = "",
     /** Weitere Codes vom selben Ticket: gleiche Nummer in anderer Form (z. B. Strichcode) oder Ausweichcodes. */
     val alts: List<AltCode> = emptyList(),
     /** Veranstaltungsort (z. B. „Stage Theater des Westens“) und Anschrift. */

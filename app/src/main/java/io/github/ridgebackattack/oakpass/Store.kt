@@ -130,7 +130,7 @@ object CardStore {
             runCatching { Shortcuts.update(app) }
             runCatching { CardWidget.refreshAll(app) }
             runCatching { FavoritesWidget.refreshAll(app) }
-            runCatching { Nearby.register(app) }
+            runCatching { Nearby.register(app, force = false) }
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -154,7 +155,8 @@ fun LockedCard(card: Card, modifier: Modifier, onUnlock: () -> Unit) {
 
 /** „Ticket 2“ bzw. „Karte 2“ für eine Karte im Stapel. */
 fun memberName(members: List<Card>, index: Int): String =
-    str(if (members.all { Categories.isTicket(it.category) }) R.string.stack_ticket_n else R.string.stack_card_n, index + 1)
+    members.getOrNull(index)?.ticketName?.trim()?.takeIf { it.isNotEmpty() }
+        ?: str(if (members.all { Categories.isTicket(it.category) }) R.string.stack_ticket_n else R.string.stack_card_n, index + 1)
 
 /** „Ticket 2 von 5“ (mit Sitzplatz, falls bekannt). */
 fun memberTitle(members: List<Card>, index: Int): String {
@@ -163,24 +165,27 @@ fun memberTitle(members: List<Card>, index: Int): String {
         index + 1, members.size,
     )
     val seat = members.getOrNull(index)?.seat.orEmpty()
-    return if (seat.isBlank()) t else "$t · $seat"
+    val name = members.getOrNull(index)?.ticketName?.trim().orEmpty()
+    return listOf(name, t, seat).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
 /** Auswahl über einer Karte im Stapel: je Ticket ein Feld mit Nummer und Sitzplatz. */
 @Composable
-fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit, onRename: ((Card, String) -> Unit)? = null) {
+    var renaming by remember { mutableStateOf<Card?>(null) }
     val tickets = members.all { Categories.isTicket(it.category) }
     val scroll = rememberScrollState()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            if (tickets) plural(R.plurals.pl_tickets, members.size) else str(R.string.stack_count, members.size),
+            (if (tickets) plural(R.plurals.pl_tickets, members.size) else str(R.string.stack_count, members.size)) +
+                (if (onRename != null) " · " + str(R.string.ticket_rename_hint) else ""),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             members.forEachIndexed { i, m ->
                 val selected = m.id == current
                 Surface(
-                    onClick = { if (!selected) onSelect(m) },
                     shape = RoundedCornerShape(12.dp),
                     color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
@@ -188,7 +193,12 @@ fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit) {
                         if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
                     ),
                 ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Column(
+                        Modifier.combinedClickable(
+                            onClick = { if (!selected) onSelect(m) },
+                            onLongClick = if (onRename != null) ({ renaming = m }) else null,
+                        ).padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
                         Text(memberName(members, i), style = MaterialTheme.typography.labelLarge)
                         if (m.seat.isNotBlank()) Text(
                             m.seat, style = MaterialTheme.typography.bodySmall,
@@ -199,6 +209,39 @@ fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit) {
             }
         }
     }
+    renaming?.let { m ->
+        TicketNameDialog(m.ticketName, onDismiss = { renaming = null }) { name ->
+            renaming = null
+            onRename?.invoke(m, name)
+        }
+    }
+}
+
+/** Ticket im Stapel benennen, mit Vorschlägen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TicketNameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.ticket_rename)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    text, { text = it }, singleLine = true, label = { Text(str(R.string.ticket_name)) },
+                    placeholder = { Text(str(R.string.ticket_name_hint)) }, modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(R.string.ticket_adult, R.string.ticket_child, R.string.ticket_reduced).forEach { res ->
+                        val v = str(res)
+                        androidx.compose.material3.SuggestionChip(onClick = { text = v }, label = { Text(v) })
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(text.trim()) }) { Text(str(R.string.save)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
 }
 
 /** Stempel als Punkte (auf der Kartenvorderseite). */

@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -230,6 +231,16 @@ private fun NotificationSection() {
         } else if (!Nearby.hasForeground(ctx)) storePerm.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         else storesOn()
     }
+    var radius by remember { mutableFloatStateOf(prefs.nearbyRadius.toFloat()) }
+    Text(str(R.string.nearby_radius, radius.toInt()), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+    androidx.compose.material3.Slider(
+        value = radius, onValueChange = { radius = it }, valueRange = 30f..200f, steps = 16,
+        onValueChangeFinished = {
+            prefs.nearbyRadius = radius.toInt()
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) { Nearby.register(ctx) }
+        },
+    )
+    Text(str(R.string.nearby_radius_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     var nearbyCode by remember { mutableStateOf(prefs.nearbyBarcode) }
     var openNearby by remember { mutableStateOf(prefs.openNearby) }
     LabeledSwitch(str(R.string.nearby_barcode), nearbyCode, str(R.string.nearby_barcode_info)) { nearbyCode = it; prefs.nearbyBarcode = it }

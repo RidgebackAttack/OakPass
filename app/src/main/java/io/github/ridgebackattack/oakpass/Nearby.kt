@@ -23,10 +23,13 @@ import kotlin.coroutines.resume
  * ohne Google-Dienste. Nur wenn in den Einstellungen eingeschaltet.
  */
 object Nearby {
-    private const val RADIUS_M = 150f
     private const val MAX_ALERTS = 100
     const val EXTRA_CARD = "card"
     const val EXTRA_TEXT = "text"
+    const val EXTRA_HOURS = "hours"
+    const val ACTION_CARD_OFF = "io.github.ridgebackattack.oakpass.NEARBY_CARD_OFF"
+    const val ACTION_PAUSE = "io.github.ridgebackattack.oakpass.NEARBY_PAUSE"
+    private const val ACTION_ALERT = "io.github.ridgebackattack.oakpass.NEARBY."
 
     fun hasForeground(ctx: Context) =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -34,12 +37,30 @@ object Nearby {
     fun hasBackground(ctx: Context) = Build.VERSION.SDK_INT < 29 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private fun intent(ctx: Context, i: Int, cardId: String?, text: String?): PendingIntent {
-        val it = Intent(ctx, NearbyReceiver::class.java).setAction("io.github.ridgebackattack.oakpass.NEARBY.$i")
-        if (cardId != null) it.putExtra(EXTRA_CARD, cardId).putExtra(EXTRA_TEXT, text)
+    /** Ein Ort, an dem eine Karte gebraucht wird; [hours] = Öffnungszeiten aus OpenStreetMap (falls bekannt). */
+    private data class Target(val card: Card, val lat: Double, val lon: Double, val text: String?, val hours: String)
+
+    private val mutableFlag get() = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+
+    private fun intent(ctx: Context, i: Int, t: Target?): PendingIntent {
+        val it = Intent(ctx, NearbyReceiver::class.java).setAction(ACTION_ALERT + i)
+        if (t != null) it.putExtra(EXTRA_CARD, t.card.id).putExtra(EXTRA_TEXT, t.text).putExtra(EXTRA_HOURS, t.hours)
         // Android trägt „betreten/verlassen“ in den Intent ein → muss veränderbar sein
-        val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(ctx, 7000 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+        return PendingIntent.getBroadcast(ctx, 7000 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
+    }
+
+    /** Alle Orte für eingeschaltete Karten; eigene Orte und Ticket-Orte zuerst, dann Filialen (nächstgelegene zuerst). */
+    private fun targets(ctx: Context, prefs: Prefs): List<Target> {
+        val active = CardStore.visible().filter { it.active && !it.nearbyOff }
+        val own = active.flatMap { c ->
+            c.places.map { Target(c, it.lat, it.lon, it.label.ifBlank { null }, "") } +
+                (PassCache.get(ctx, c.pass)?.locations ?: emptyList()).map { Target(c, it.lat, it.lon, it.text, "") }
+        }
+        val byId = active.associateBy { it.id }
+        val stores = if (prefs.storeLookup) StoreArea.entries(ctx).mapNotNull { e ->
+            byId[e.cardId]?.let { Target(it, e.lat, e.lon, e.name, e.hours) }
+        } else emptyList()
+        return (own + stores).take(MAX_ALERTS)
     }
 
     /**
@@ -51,59 +72,53 @@ object Nearby {
     fun register(ctx: Context, force: Boolean = true) {
         val lm = ctx.getSystemService(LocationManager::class.java) ?: return
         val prefs = Prefs(ctx)
+        val on = prefs.nearby && hasForeground(ctx) && hasBackground(ctx)
+        val list = if (on) targets(ctx, prefs) else emptyList()
+        val sig = signature(on, list, prefs.nearbyRadius)
         if (!force) {
             // Nach Neustart, Update oder „Beenden erzwingen“ sind die Anmeldungen weg → dann doch neu anmelden
             val alive = prefs.nearbyCount == 0 || alertsAlive(ctx)
-            if (alive && signature(ctx, prefs) == prefs.nearbySignature) return
+            if (alive && sig == prefs.nearbySignature) return
         }
-        val previous = prefs.nearbyCount
-        for (i in 0 until previous) runCatching { lm.removeProximityAlert(intent(ctx, i, null, null)) }
+        for (i in 0 until prefs.nearbyCount) runCatching { lm.removeProximityAlert(intent(ctx, i, null)) }
         prefs.nearbyCount = 0
-        if (!prefs.nearby || !hasForeground(ctx) || !hasBackground(ctx)) return
-        val active = CardStore.visible().filter { it.active }
-        val own = active.flatMap { c ->
-            c.places.map { Triple(c, it.lat to it.lon, it.label.ifBlank { null }) } +
-                (PassCache.get(ctx, c.pass)?.locations ?: emptyList()).map { Triple(c, it.lat to it.lon, it.text) }
-        }
-        // Dazu Filialen aus OpenStreetMap (nächstgelegene zuerst)
-        val byId = active.associateBy { it.id }
-        val stores = if (prefs.storeLookup) StoreArea.entries(ctx).mapNotNull { e ->
-            byId[e.cardId]?.let { Triple(it, e.lat to e.lon, e.name) }
-        } else emptyList()
-        val targets = (own + stores).take(MAX_ALERTS)
         var n = 0
-        for ((card, pos, text) in targets) {
+        for (t in list) {
             runCatching {
-                lm.addProximityAlert(pos.first, pos.second, RADIUS_M, -1, intent(ctx, n, card.id, text))
+                lm.addProximityAlert(t.lat, t.lon, prefs.nearbyRadius.toFloat(), -1, intent(ctx, n, t))
                 n++
             }.onFailure { DebugLog.error("Ort nicht angemeldet", it) }
         }
         prefs.nearbyCount = n
-        prefs.nearbySignature = signature(ctx, prefs)
+        prefs.nearbySignature = sig
     }
 
     /** Gibt es die Anmeldung beim System noch? (FLAG_NO_CREATE liefert sonst null) */
     private fun alertsAlive(ctx: Context): Boolean {
-        val it = Intent(ctx, NearbyReceiver::class.java).setAction("io.github.ridgebackattack.oakpass.NEARBY.0")
-        val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(ctx, 7000, it, PendingIntent.FLAG_NO_CREATE or mutable) != null
+        val it = Intent(ctx, NearbyReceiver::class.java).setAction(ACTION_ALERT + 0)
+        return PendingIntent.getBroadcast(ctx, 7000, it, PendingIntent.FLAG_NO_CREATE or mutableFlag) != null
     }
 
-    /** Kurzer Fingerabdruck aller anzumeldenden Orte samt Einstellungen. */
-    private fun signature(ctx: Context, prefs: Prefs): String {
-        if (!prefs.nearby || !hasForeground(ctx) || !hasBackground(ctx)) return "off"
-        val active = CardStore.visible().filter { it.active }
-        val sb = StringBuilder()
-        for (c in active) {
-            c.places.forEach { sb.append(c.id).append(it.lat).append(',').append(it.lon).append(it.label).append(';') }
-            PassCache.get(ctx, c.pass)?.locations?.forEach { sb.append(c.id).append(it.lat).append(',').append(it.lon).append(it.text).append(';') }
-        }
-        if (prefs.storeLookup) {
-            val ids = active.mapTo(HashSet()) { it.id }
-            StoreArea.entries(ctx).filter { it.cardId in ids }.forEach { sb.append(it.cardId).append(it.lat).append(',').append(it.lon).append(it.name).append(';') }
-        }
+    /** Kurzer Fingerabdruck aller anzumeldenden Orte samt Umkreis. */
+    private fun signature(on: Boolean, list: List<Target>, radius: Int): String {
+        if (!on) return "off"
+        val sb = StringBuilder().append(radius).append('|')
+        list.forEach { sb.append(it.card.id).append(it.lat).append(',').append(it.lon).append(it.text).append(it.hours).append(';') }
         return sb.toString().hashCode().toString() + ":" + sb.length
     }
+
+    /** Hinweise für eine Weile stummschalten ([until] = Zeitstempel, Long.MAX_VALUE = bis zum Wiedereinschalten). */
+    fun pause(ctx: Context, until: Long) {
+        Prefs(ctx).nearbyPauseUntil = until
+        NearbyTile.refresh(ctx)
+    }
+
+    fun resume(ctx: Context) = pause(ctx, 0L)
+
+    /** Zeitpunkt „Ende des heutigen Tages“. */
+    fun endOfDay(): Long = java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 23); set(java.util.Calendar.MINUTE, 59); set(java.util.Calendar.SECOND, 59)
+    }.timeInMillis
 
     /** Letzte bekannte Position ohne neue Ortung (beliebiges Alter). */
     @SuppressLint("MissingPermission")
@@ -146,13 +161,29 @@ object Nearby {
 class NearbyReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra(Nearby.EXTRA_CARD) ?: return
+        when (intent.action) {
+            // Knöpfe in der Benachrichtigung
+            Nearby.ACTION_CARD_OFF -> {
+                LockTicket.hideNearby(ctx, id)
+                CardStore.get(id)?.let { CardStore.save(it.copy(nearbyOff = true)) }
+                return
+            }
+            Nearby.ACTION_PAUSE -> {
+                LockTicket.hideNearby(ctx, id)
+                Nearby.pause(ctx, now() + 3 * 3600_000L)
+                return
+            }
+        }
         // Laden verlassen: Hinweis mit Code wieder wegnehmen
         if (!intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)) {
             LockTicket.hideNearby(ctx, id)
             return
         }
-        val card = CardStore.get(id)?.takeIf { it.active } ?: return
+        val card = CardStore.get(id)?.takeIf { it.active && !it.nearbyOff } ?: return
         val prefs = Prefs(ctx)
+        if (prefs.nearbyPaused) return
+        // Laden laut OpenStreetMap gerade geschlossen (z. B. sonntags) → kein Hinweis; unbekannt → Hinweis
+        if (OpeningHours.isOpen(intent.getStringExtra(Nearby.EXTRA_HOURS)) == false) return
         // Höchstens alle 6 Stunden je Karte
         val key = "near:$id:${now() / (6 * 60 * 60 * 1000L)}"
         val done = prefs.notified

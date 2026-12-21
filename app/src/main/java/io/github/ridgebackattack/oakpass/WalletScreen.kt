@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsPaused
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -104,6 +106,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
     var moreMenu by remember { mutableStateOf(false) }
     var addSheet by remember { mutableStateOf(false) }
     var nfcSheet by remember { mutableStateOf(false) }
+    var pauseDialog by remember { mutableStateOf(false) }
     var linkDialog by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var usageTick by remember { mutableIntStateOf(0) }
@@ -323,6 +326,18 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                                     styleDialog = true; moreMenu = false
                                 },
                             )
+                            // Laden-Hinweise pausieren bzw. wieder einschalten
+                            if (prefs.nearby) {
+                                val paused = prefs.nearbyPaused
+                                DropdownMenuItem(
+                                    text = { Text(if (paused) str(R.string.nearby_resume, NearbyTile.pausedText(ctx)) else str(R.string.nearby_pause)) },
+                                    leadingIcon = { Icon(if (paused) Icons.Default.NotificationsActive else Icons.Default.NotificationsPaused, contentDescription = null) },
+                                    onClick = {
+                                        moreMenu = false
+                                        if (paused) Nearby.resume(ctx) else pauseDialog = true
+                                    },
+                                )
+                            }
                             if (!archive) DropdownMenuItem(
                                 text = { Text(str(R.string.archive)) },
                                 leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) },
@@ -456,6 +471,27 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         }
     }
     }
+
+    if (pauseDialog) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { pauseDialog = false },
+        title = { Text(str(R.string.nearby_pause)) },
+        text = {
+            Column {
+                listOf(
+                    R.string.nearby_pause_1h to { now() + 3600_000L },
+                    R.string.nearby_pause_3h_long to { now() + 3 * 3600_000L },
+                    R.string.nearby_pause_day to { Nearby.endOfDay() },
+                    R.string.nearby_pause_forever to { Long.MAX_VALUE },
+                ).forEach { (res, until) ->
+                    TextButton(onClick = { Nearby.pause(ctx, until()); pauseDialog = false }, modifier = Modifier.fillMaxWidth()) {
+                        Text(str(res), modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { pauseDialog = false }) { Text(str(R.string.cancel)) } },
+    )
 
     if (nfcSheet) NfcSheet(onDismiss = { nfcSheet = false }, onTake = { taken ->
         nfcSheet = false

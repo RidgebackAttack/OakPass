@@ -1,0 +1,4 @@
+• Laden-Hinweise je Karte abschaltbar: Schalter im Formular oder „Für diese Karte aus“ in der Benachrichtigung
+• Umkreis einstellbar (30–200 m), Standard jetzt 50 m statt 150 m
+• Hinweise pausieren: „3 Std. Ruhe“ in der Benachrichtigung, ⋮ → „Hinweise pausieren“ oder Schnelleinstellung „Laden-Hinweise“
+• Öffnungszeiten aus OpenStreetMap: kein Hinweis, wenn der Laden geschlossen hat (auch sonntags und an Feiertagen)

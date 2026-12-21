@@ -1,0 +1,4 @@
+• Butikstip kan slås fra pr. kort: kontakt i formularen eller "Fra for dette kort" i notifikationen
+• Justerbar radius (30–200 m), standard nu 50 m i stedet for 150 m
+• Sæt tip på pause: "Ro i 3 t" i notifikationen, ⋮ → "Sæt butikstip på pause" eller hurtigindstillingen "Butikstip"
+• Åbningstider fra OpenStreetMap: intet tip, når butikken er lukket (også søndage og helligdage)

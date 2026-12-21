@@ -115,6 +115,7 @@ fun EditScreen(nav: NavHostController, id: String) {
     }
     val snackbar = remember { SnackbarHostState() }
     val hasNfc = remember { NfcRead.available(ctx) }
+    val nearbyOn = remember { Prefs(ctx).nearby }
     var nfcSheet by rememberSaveable { mutableStateOf(false) }
     val isPass = c.isPass
 
@@ -392,6 +393,7 @@ fun EditScreen(nav: NavHostController, id: String) {
                 )
             }
             LabeledSwitch(str(R.string.favorite), c.favorite) { c = c.copy(favorite = it) }
+            if (nearbyOn) LabeledSwitch(str(R.string.card_nearby), !c.nearbyOff, str(R.string.card_nearby_info)) { c = c.copy(nearbyOff = !it) }
             LabeledSwitch(str(R.string.card_locked), c.locked, str(R.string.card_locked_info)) { c = c.copy(locked = it) }
 
             SectionTitle(str(R.string.section_photos))

@@ -23,7 +23,6 @@ import java.util.Date
  */
 object LockTicket {
     private const val ACTION_HIDE = "io.github.ridgebackattack.oakpass.LOCK_HIDE"
-    const val ACTION_HIDE_NEARBY = "io.github.ridgebackattack.oakpass.NEARBY_HIDE"
     const val EXTRA_CARD = "card"
     const val EXTRA_KEY = "key"
 
@@ -75,7 +74,8 @@ object LockTicket {
             .setContentTitle(card.displayName)
             .setContentText(summary(ctx, card))
             .setContentIntent(PendingIntent.getActivity(ctx, id, open, flags))
-            .addAction(0, ctx.getString(R.string.lock_hide), PendingIntent.getBroadcast(ctx, id, hide, flags))
+            .addAction(0, ctx.getString(R.string.nearby_card_off), action(Nearby.ACTION_CARD_OFF))
+            .addAction(0, ctx.getString(R.string.nearby_pause_3h), action(Nearby.ACTION_PAUSE))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -104,7 +104,9 @@ object LockTicket {
         val open = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_CARD, card.id)
-        val hide = Intent(ctx, LockTicketReceiver::class.java).setAction(ACTION_HIDE_NEARBY).putExtra(EXTRA_CARD, card.id)
+        fun action(a: String) = PendingIntent.getBroadcast(
+            ctx, id, Intent(ctx, NearbyReceiver::class.java).setAction(a).putExtra(Nearby.EXTRA_CARD, card.id), flags,
+        )
         val openPi = PendingIntent.getActivity(ctx, id, open, flags)
         val b = NotificationCompat.Builder(ctx, Notifications.CH_NEARBY)
             .setSmallIcon(R.drawable.ic_notification)
@@ -171,10 +173,6 @@ object LockTicket {
 class LockTicketReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getStringExtra(LockTicket.EXTRA_CARD) ?: return
-        if (intent.action == LockTicket.ACTION_HIDE_NEARBY) {
-            LockTicket.hideNearby(ctx, id)
-            return
-        }
         val key = intent.getStringExtra(LockTicket.EXTRA_KEY) ?: ""
         if (key.startsWith("pin:")) LockTicket.unpin(ctx, id)
         else {

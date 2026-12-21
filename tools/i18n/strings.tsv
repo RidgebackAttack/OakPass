@@ -423,6 +423,23 @@ ticket_rename_hint	hold to name	halten zum Benennen	hold for at navngive
 ticket_adult	Adult	Erwachsener	Voksen
 ticket_child	Child	Kind	Barn
 ticket_reduced	Reduced	Ermäßigt	Rabat
+nearby_card_off	Off for this card	Für diese Karte aus	Fra for dette kort
+nearby_pause_3h	Quiet for 3 h	3 Std. Ruhe	Ro i 3 t
+nearby_tile	Store hints	Laden-Hinweise	Butikstip
+nearby_tile_on	Active	Aktiv	Aktiv
+nearby_tile_off	Off in settings	In den Einstellungen aus	Slået fra i indstillinger
+nearby_paused	Paused	Pausiert	Sat på pause
+nearby_paused_until	Paused until %1$s	Pausiert bis %1$s	På pause til %1$s
+nearby_pause	Pause store hints	Hinweise pausieren	Sæt butikstip på pause
+nearby_resume	Resume hints · %1$s	Hinweise wieder an · %1$s	Slå tip til igen · %1$s
+nearby_pause_1h	1 hour	1 Stunde	1 time
+nearby_pause_3h_long	3 hours	3 Stunden	3 timer
+nearby_pause_day	Rest of the day	Rest des Tages	Resten af dagen
+nearby_pause_forever	Until I turn them back on	Bis ich sie wieder einschalte	Indtil jeg slår dem til igen
+nearby_radius	Radius: %1$d m	Umkreis: %1$d m	Radius: %1$d m
+nearby_radius_info	Smaller means fewer hints. Indoors, location can be 20–50 m off.	Kleiner heißt weniger Hinweise. In Gebäuden ist die Ortung oft 20–50 m ungenau.	Mindre giver færre tip. Indendørs kan placeringen afvige 20–50 m.
+card_nearby	Hint nearby	Hinweis in der Nähe	Tip i nærheden
+card_nearby_info	Notify when a place or store for this card is near	Benachrichtigen, wenn ein Ort oder Laden dieser Karte in der Nähe ist	Giv besked, når et sted eller en butik for kortet er i nærheden
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

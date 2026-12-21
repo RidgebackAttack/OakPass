@@ -1,0 +1,4 @@
+• Store hints can be turned off per card: switch in the form or "Off for this card" in the notification
+• Adjustable radius (30–200 m), default now 50 m instead of 150 m
+• Pause hints: "Quiet for 3 h" in the notification, ⋮ → "Pause store hints" or the "Store hints" quick setting tile
+• Opening hours from OpenStreetMap: no hint while the store is closed (incl. Sundays and public holidays)

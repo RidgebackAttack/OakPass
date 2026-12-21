@@ -28,7 +28,7 @@ import kotlin.math.sqrt
 
 /** Ein Geschäft aus OpenStreetMap. */
 @Serializable
-data class OsmStore(val name: String, val lat: Double, val lon: Double, val brand: String = "", val operator: String = "")
+data class OsmStore(val name: String, val lat: Double, val lon: Double, val brand: String = "", val operator: String = "", val hours: String = "")
 
 /** Abgleich „Kartenname ↔ Geschäft“ – ohne Netz, damit testbar. */
 object StoreMatch {
@@ -128,7 +128,7 @@ object Overpass {
             val lon = ((o["lon"] ?: center?.get("lon")) as? JsonPrimitive)?.doubleOrNull ?: return@mapNotNull null
             val name = tag("name").ifBlank { tag("brand") }
             if (name.isBlank()) return@mapNotNull null
-            OsmStore(name, lat, lon, tag("brand"), tag("operator"))
+            OsmStore(name, lat, lon, tag("brand"), tag("operator"), tag("opening_hours"))
         }
     }
 
@@ -224,7 +224,7 @@ object StoresNow {
  */
 object StoreArea {
     @Serializable
-    data class Entry(val cardId: String, val name: String, val lat: Double, val lon: Double)
+    data class Entry(val cardId: String, val name: String, val lat: Double, val lon: Double, val hours: String = "")
 
     @Serializable
     data class Cache(val lat: Double = 0.0, val lon: Double = 0.0, val at: Long = 0, val keys: String = "", val entries: List<Entry> = emptyList())
@@ -257,7 +257,8 @@ object StoreArea {
         if (!prefs.storeLookup || !prefs.nearby) return
         val cards = CardStore.visible().filter { it.active }
         val keys = cards.associate { it.id to StoreMatch.cardKeys(it, PassCache.get(ctx, it.pass)?.organization) }
-        val keySig = keys.entries.sortedBy { it.key }.joinToString(";") { it.key + "=" + it.value.joinToString(",") { w -> w.joinToString(" ") } }
+        // „v2“: seit Öffnungszeiten mitgespeichert werden – ältere Zwischenspeicher einmal neu laden
+        val keySig = "v2|" + keys.entries.sortedBy { it.key }.joinToString(";") { it.key + "=" + it.value.joinToString(",") { w -> w.joinToString(" ") } }
             .hashCode().toString()
         // Auf ein Raster von 0,1° runden (ca. 11 km) – genauer erfährt der Server die Position nicht
         val cLat = floor(lat * 10) / 10 + 0.05
@@ -273,7 +274,7 @@ object StoreArea {
             stores.filter { StoreMatch.matches(k, StoreMatch.storeKeys(it)) }
                 .sortedBy { StoreMatch.distance(lat, lon, it.lat, it.lon) }
                 .take(PER_CARD)
-                .map { Entry(card.id, it.name, it.lat, it.lon) }
+                .map { Entry(card.id, it.name, it.lat, it.lon, it.hours) }
         }
         save(ctx, Cache(cLat, cLon, now(), keySig, entries))
         Nearby.register(ctx, force = false)

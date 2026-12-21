@@ -137,6 +137,18 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("nearbyCount", 0)
         set(v) = sp.edit().putInt("nearbyCount", v).apply()
 
+    /** Umkreis für „In der Nähe“-Hinweise in Metern. */
+    var nearbyRadius: Int
+        get() = sp.getInt("nearbyRadius", 50)
+        set(v) = sp.edit().putInt("nearbyRadius", v).apply()
+
+    /** Hinweise pausiert bis (Zeitstempel; Long.MAX_VALUE = bis zum Wiedereinschalten). */
+    var nearbyPauseUntil: Long
+        get() = sp.getLong("nearbyPauseUntil", 0L)
+        set(v) = sp.edit().putLong("nearbyPauseUntil", v).apply()
+
+    val nearbyPaused: Boolean get() = now() < nearbyPauseUntil
+
     /** Fingerabdruck der zuletzt angemeldeten Orte (siehe Nearby.register). */
     var nearbySignature: String
         get() = sp.getString("nearbySignature", "") ?: ""

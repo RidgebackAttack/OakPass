@@ -12,9 +12,16 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /**
@@ -29,6 +36,10 @@ object Nearby {
     const val EXTRA_HOURS = "hours"
     const val ACTION_CARD_OFF = "io.github.ridgebackattack.oakpass.NEARBY_CARD_OFF"
     const val ACTION_PAUSE = "io.github.ridgebackattack.oakpass.NEARBY_PAUSE"
+    const val EXTRA_LAT = "lat"
+    const val EXTRA_LON = "lon"
+    /** Raststätten sind groß; dafür kommt der Hinweis erst, wenn man dort bleibt. */
+    const val REST_RADIUS_M = 250
     private const val ACTION_ALERT = "io.github.ridgebackattack.oakpass.NEARBY."
 
     fun hasForeground(ctx: Context) =
@@ -38,20 +49,29 @@ object Nearby {
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Ein Ort, an dem eine Karte gebraucht wird; [hours] = Öffnungszeiten aus OpenStreetMap (falls bekannt). */
-    private data class Target(val card: Card, val lat: Double, val lon: Double, val text: String?, val hours: String)
+    private data class Target(val card: Card, val lat: Double, val lon: Double, val text: String?, val hours: String, val rest: Boolean = false) {
+        /** Kartenkennung; Bons gemeinsam, damit nach dem Einlösen nicht der nächste Bon erneut meldet. */
+        val key: String get() = keyOf(card)
+    }
+
+    fun keyOf(card: Card) = if (Sanifair.isBon(card)) Sanifair.STACK else card.id
+
+    /** Karte zu einer Kennung; bei Bons der zuerst ablaufende. */
+    fun cardOf(key: String): Card? = if (key == Sanifair.STACK) Sanifair.bons().firstOrNull() else CardStore.get(key)
 
     private val mutableFlag get() = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
 
     private fun intent(ctx: Context, i: Int, t: Target?): PendingIntent {
         val it = Intent(ctx, NearbyReceiver::class.java).setAction(ACTION_ALERT + i)
-        if (t != null) it.putExtra(EXTRA_CARD, t.card.id).putExtra(EXTRA_TEXT, t.text).putExtra(EXTRA_HOURS, t.hours)
+        if (t != null) it.putExtra(EXTRA_CARD, t.key).putExtra(EXTRA_TEXT, t.text).putExtra(EXTRA_HOURS, t.hours)
+        if (t != null && t.rest) it.putExtra(EXTRA_LAT, t.lat).putExtra(EXTRA_LON, t.lon)
         // Android trägt „betreten/verlassen“ in den Intent ein → muss veränderbar sein
         return PendingIntent.getBroadcast(ctx, 7000 + i, it, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
     }
 
-    /** Alle Orte für eingeschaltete Karten; eigene Orte und Ticket-Orte zuerst, dann Filialen (nächstgelegene zuerst). */
+    /** Alle Orte für eingeschaltete Karten; eigene Orte und Ticket-Orte zuerst, dann Raststätten für Bons und Filialen (nächstgelegene zuerst). */
     private fun targets(ctx: Context, prefs: Prefs): List<Target> {
-        val active = CardStore.visible().filter { it.active && !it.nearbyOff }
+        val active = Sanifair.onePerStack(CardStore.visible().filter { it.active && !it.nearbyOff })
         val own = active.flatMap { c ->
             c.places.map { Target(c, it.lat, it.lon, it.label.ifBlank { null }, "") } +
                 (PassCache.get(ctx, c.pass)?.locations ?: emptyList()).map { Target(c, it.lat, it.lon, it.text, "") }
@@ -60,7 +80,10 @@ object Nearby {
         val stores = if (prefs.storeLookup) StoreArea.entries(ctx).mapNotNull { e ->
             byId[e.cardId]?.let { Target(it, e.lat, e.lon, e.name, e.hours) }
         } else emptyList()
-        return (own + stores).take(MAX_ALERTS)
+        val bon = active.firstOrNull { Sanifair.isBon(it) }
+        val rest = if (prefs.storeLookup && bon != null) StoreArea.restStops(ctx).map { Target(bon, it.lat, it.lon, it.name, "", rest = true) }
+        else emptyList()
+        return (own + rest + stores).take(MAX_ALERTS)
     }
 
     /**
@@ -85,7 +108,7 @@ object Nearby {
         var n = 0
         for (t in list) {
             runCatching {
-                lm.addProximityAlert(t.lat, t.lon, prefs.nearbyRadius.toFloat(), -1, intent(ctx, n, t))
+                lm.addProximityAlert(t.lat, t.lon, (if (t.rest) REST_RADIUS_M else prefs.nearbyRadius).toFloat(), -1, intent(ctx, n, t))
                 n++
             }.onFailure { DebugLog.error("Ort nicht angemeldet", it) }
         }
@@ -103,7 +126,7 @@ object Nearby {
     private fun signature(on: Boolean, list: List<Target>, radius: Int): String {
         if (!on) return "off"
         val sb = StringBuilder().append(radius).append('|')
-        list.forEach { sb.append(it.card.id).append(it.lat).append(',').append(it.lon).append(it.text).append(it.hours).append(';') }
+        list.forEach { sb.append(it.key).append(it.lat).append(',').append(it.lon).append(it.text).append(it.hours).append(';') }
         return sb.toString().hashCode().toString() + ":" + sb.length
     }
 
@@ -160,37 +183,81 @@ object Nearby {
 /** Empfängt „Ort betreten“ und zeigt die passende Karte als Benachrichtigung. */
 class NearbyReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        val id = intent.getStringExtra(Nearby.EXTRA_CARD) ?: return
+        val key = intent.getStringExtra(Nearby.EXTRA_CARD) ?: return
         when (intent.action) {
             // Knöpfe in der Benachrichtigung
             Nearby.ACTION_CARD_OFF -> {
-                LockTicket.hideNearby(ctx, id)
-                CardStore.get(id)?.let { CardStore.save(it.copy(nearbyOff = true)) }
+                LockTicket.hideNearby(ctx, key)
+                val cards = if (key == Sanifair.STACK) Sanifair.bons() else listOfNotNull(CardStore.get(key))
+                CardStore.saveAll(cards.map { it.copy(nearbyOff = true) })
                 return
             }
             Nearby.ACTION_PAUSE -> {
-                LockTicket.hideNearby(ctx, id)
+                LockTicket.hideNearby(ctx, key)
                 Nearby.pause(ctx, now() + 3 * 3600_000L)
                 return
             }
         }
+        val rest = intent.hasExtra(Nearby.EXTRA_LAT)
         // Laden verlassen: Hinweis mit Code wieder wegnehmen
         if (!intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)) {
-            LockTicket.hideNearby(ctx, id)
+            if (rest) RestStopWorker.cancel(ctx, intent)
+            LockTicket.hideNearby(ctx, key)
             return
         }
-        val card = CardStore.get(id)?.takeIf { it.active && !it.nearbyOff } ?: return
-        val prefs = Prefs(ctx)
-        if (prefs.nearbyPaused) return
-        // Laden laut OpenStreetMap gerade geschlossen (z. B. sonntags) → kein Hinweis; unbekannt → Hinweis
-        if (OpeningHours.isOpen(intent.getStringExtra(Nearby.EXTRA_HOURS)) == false) return
-        // Höchstens alle 6 Stunden je Karte
-        val key = "near:$id:${now() / (6 * 60 * 60 * 1000L)}"
-        val done = prefs.notified
-        if (key in done) return
-        prefs.notified = done + key
-        val text = intent.getStringExtra(Nearby.EXTRA_TEXT) ?: str(R.string.notif_nearby_text)
-        LockTicket.showNearby(ctx, card, text)
+        if (rest) RestStopWorker.schedule(ctx, intent)
+        else hint(ctx, key, intent.getStringExtra(Nearby.EXTRA_TEXT), intent.getStringExtra(Nearby.EXTRA_HOURS))
+    }
+
+    companion object {
+        /** Hinweis zeigen, wenn nichts dagegen spricht (abgeschaltet, Pause, geschlossen, vor Kurzem schon gemeldet). */
+        fun hint(ctx: Context, key: String, place: String?, hours: String?) {
+            val card = Nearby.cardOf(key)?.takeIf { it.active && !it.nearbyOff } ?: return
+            val prefs = Prefs(ctx)
+            if (!prefs.nearby || prefs.nearbyPaused) return
+            // Laden laut OpenStreetMap gerade geschlossen (z. B. sonntags) → kein Hinweis; unbekannt → Hinweis
+            if (OpeningHours.isOpen(hours) == false) return
+            // Höchstens alle 6 Stunden je Karte
+            val mark = "near:$key:${now() / (6 * 60 * 60 * 1000L)}"
+            val done = prefs.notified
+            if (mark in done) return
+            prefs.notified = done + mark
+            val text = if (key == Sanifair.STACK) listOfNotNull(place, Sanifair.summary(Sanifair.bons()).subtitle).joinToString(" · ")
+            else place ?: str(R.string.notif_nearby_text)
+            LockTicket.showNearby(ctx, card, text)
+        }
+    }
+}
+
+/** Raststätte: erst nach zwei Minuten melden – wer auf der Autobahn nur vorbeifährt, ist dann längst weg. */
+class RestStopWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        val lat = inputData.getDouble(Nearby.EXTRA_LAT, 0.0)
+        val lon = inputData.getDouble(Nearby.EXTRA_LON, 0.0)
+        // Android meldet das Verlassen manchmal verspätet: frische Position gegenprüfen (ohne neue Ortung)
+        val loc = Nearby.lastKnown(ctx)?.takeIf { now() - it.time < 3 * 60_000L }
+        val left = loc != null && StoreMatch.distance(loc.latitude, loc.longitude, lat, lon) > 2 * Nearby.REST_RADIUS_M
+        if (!left) NearbyReceiver.hint(ctx, Sanifair.STACK, inputData.getString(Nearby.EXTRA_TEXT), null)
+        return Result.success()
+    }
+
+    companion object {
+        private fun name(i: Intent) = "rest:${i.getDoubleExtra(Nearby.EXTRA_LAT, 0.0)},${i.getDoubleExtra(Nearby.EXTRA_LON, 0.0)}"
+
+        fun schedule(ctx: Context, i: Intent) {
+            val data = Data.Builder()
+                .putDouble(Nearby.EXTRA_LAT, i.getDoubleExtra(Nearby.EXTRA_LAT, 0.0))
+                .putDouble(Nearby.EXTRA_LON, i.getDoubleExtra(Nearby.EXTRA_LON, 0.0))
+                .putString(Nearby.EXTRA_TEXT, i.getStringExtra(Nearby.EXTRA_TEXT))
+                .build()
+            val req = OneTimeWorkRequestBuilder<RestStopWorker>().setInitialDelay(2, TimeUnit.MINUTES).setInputData(data).build()
+            WorkManager.getInstance(ctx).enqueueUniqueWork(name(i), ExistingWorkPolicy.KEEP, req)
+        }
+
+        fun cancel(ctx: Context, i: Intent) {
+            WorkManager.getInstance(ctx).cancelUniqueWork(name(i))
+        }
     }
 }
 

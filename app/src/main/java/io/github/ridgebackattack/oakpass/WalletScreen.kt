@@ -206,6 +206,8 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
         sorted.filter { it.id !in skip }
     }
     fun count(c: Card) = counts[stackKey(c)] ?: 1
+    val bonSummary = remember(stacks, usageTick) { stacks[Sanifair.STACK]?.takeIf { !archive }?.let { Sanifair.summary(it) } }
+    fun bons(c: Card) = if (Sanifair.isBon(c)) bonSummary else null
     // Bereits eingeblendete Kacheln (Animation nur beim ersten Erscheinen)
     val seen = remember { mutableSetOf<String>() }
     // Lange drücken: Optionen für Karte bzw. ganzen Stapel
@@ -409,7 +411,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                                 str(R.string.nearby_label, n.label, n.meters), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size, onLongClick = { longPress(c) })
+                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = stackOf(c, base).size, onLongClick = { longPress(c) }, bons = bons(c))
                         }
                     }
                 }
@@ -449,7 +451,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                         }
                     } else itemsIndexed(favorites, key = { _, c -> "f" + c.id }) { i, c ->
                         Appear("f" + c.id, upcoming.size + i, seen, Modifier.animateItem()) {
-                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, favorites.size))
+                            CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, favorites.size), bons = bons(c))
                         }
                     }
                 }
@@ -458,7 +460,7 @@ fun WalletScreen(nav: NavHostController, archive: Boolean) {
                 }
                 itemsIndexed(rest, key = { _, c -> c.id }) { i, c ->
                     Appear(c.id, upcoming.size + favorites.size + i, seen, Modifier.animateItem()) {
-                        CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, rest.size))
+                        CardTile(c, compact, rowStyle = rowStyle, onClick = { nav.navigate("card/${c.id}") }, stackCount = count(c), onLongClick = { longPress(c) }, pos = pos(i, rest.size), bons = bons(c))
                     }
                 }
                 if (matches.isEmpty()) item(key = "none") {
@@ -605,8 +607,6 @@ private fun EmptyState(archive: Boolean, onAdd: () -> Unit) {
 }
 
 private fun stackKey(c: Card) = c.stack.ifBlank { "#" + c.id }
-
-private val stackOrder = compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }.thenBy { it.createdAt }.thenBy { it.id }
 
 /** Drei gefächerte Karten, die sanft schweben – für die leere Übersicht. */
 @Composable

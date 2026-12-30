@@ -351,10 +351,12 @@ fun CardTile(
     rowStyle: Char? = null,
     /** Lage in einer gruppierten Liste: Bit 1 = erste Zeile, Bit 2 = letzte Zeile. */
     pos: Int = 3,
+    /** Zusammenfassung eines Bon-Stapels (Anzahl, Gesamtwert, Ablauf-Warnung). */
+    bons: Sanifair.Summary? = null,
 ) {
     if (rowStyle != null) {
         if (hero) HeroRow(card, onClick, modifier, stackCount, onLongClick, badge)
-        else CardRow(card, rowStyle, onClick, modifier, stackCount, onLongClick, badge, pos)
+        else CardRow(card, rowStyle, onClick, modifier, stackCount, onLongClick, badge, pos, bons)
         return
     }
     val small = compact && !hero
@@ -373,12 +375,11 @@ fun CardTile(
                     .graphicsLayer { rotationZ = 1.4f }
                     .shadow(3.dp, shape).clip(shape).background(lerp(back, Color.Black, 0.14f)),
             )
-            CardTileBody(card, small, onClick, Modifier, stackCount, onLongClick, badge, hero)
+            CardTileBody(card, small, onClick, Modifier, stackCount, onLongClick, bons?.warning ?: badge, hero, bons)
         }
-    } else CardTileBody(card, small, onClick, modifier, 1, onLongClick, badge, hero)
+    } else CardTileBody(card, small, onClick, modifier, 1, onLongClick, bons?.warning ?: badge, hero, bons)
 }
 
-/** Countdown bis zu einem Termin: „Heute, 15:30“, „Morgen, 15:30“, „in 23 Tagen“, „Läuft“. */
 /** Kalendertage bis zu einem Termin (0 = heute). */
 fun daysUntil(at: Long, now: Long = now()): Int {
     fun day(t: Long) = java.util.Calendar.getInstance().apply {
@@ -388,12 +389,9 @@ fun daysUntil(at: Long, now: Long = now()): Int {
     return ((day(at) - day(now) + 12 * 3600_000L) / (24 * 3600_000L)).toInt()
 }
 
+/** Countdown bis zu einem Termin: „Heute, 15:30“, „Morgen, 15:30“, „in 23 Tagen“, „Läuft“. */
 fun countdown(at: Long, now: Long = now()): String {
     if (at <= now) return str(R.string.cd_running)
-    fun day(t: Long) = java.util.Calendar.getInstance().apply {
-        timeInMillis = t
-        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
-    }.timeInMillis
     val days = daysUntil(at, now)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, appLocale()).format(Date(at))
     return when (days) {
@@ -421,7 +419,7 @@ fun Appear(key: String, index: Int, seen: MutableSet<String>, modifier: Modifier
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun CardTileBody(
     card: Card, compact: Boolean, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?,
-    badge: String? = null, hero: Boolean = false,
+    badge: String? = null, hero: Boolean = false, bons: Sanifair.Summary? = null,
 ) {
     val ctx = LocalContext.current
     val pass = remember(card.pass) { PassCache.get(ctx, card.pass) }
@@ -494,7 +492,7 @@ private fun CardTileBody(
                             Text(primary.value, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else if (card.balance.isNotBlank()) {
                             Text(str(R.string.balance).uppercase(), color = sub, style = MaterialTheme.typography.labelSmall)
-                            Text(card.balance, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                            Text(bons?.total ?: card.balance, color = fg, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
                         } else if (card.stampGoal > 0) {
                             Text(str(R.string.stamps_count, card.stamps, card.stampGoal), color = fg, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                         } else if (!card.locked && card.number.isNotBlank() && Barcodes.printable(card.number) && card.number.length <= 28) {
@@ -787,9 +785,10 @@ fun FavoriteStrip(cards: List<Card>, onClick: (Card) -> Unit, onLongClick: (Card
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun CardRow(
     card: Card, style: Char, onClick: () -> Unit, modifier: Modifier, stackCount: Int, onLongClick: (() -> Unit)?, badge: String?, pos: Int,
+    bons: Sanifair.Summary?,
 ) {
     val color = Color(CardColors.of(card))
-    val subtitle = rowSubtitle(card, stackCount)
+    val subtitle = bons?.subtitle ?: rowSubtitle(card, stackCount)
     val r = 20.dp
     val shape = RoundedCornerShape(
         topStart = if (pos and 1 != 0) r else 0.dp, topEnd = if (pos and 1 != 0) r else 0.dp,
@@ -843,7 +842,13 @@ private fun CardRow(
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
-        if (style == 'B' && badge != null) {
+        if (bons?.warning != null) {
+            Text(
+                bons.warning, style = MaterialTheme.typography.labelMedium, maxLines = 1, color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.tertiaryContainer).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        } else if (style == 'B' && badge != null) {
             Text(
                 badge, style = MaterialTheme.typography.labelMedium, maxLines = 1,
                 modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50))

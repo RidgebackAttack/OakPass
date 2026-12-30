@@ -90,11 +90,31 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
 
     var linkLoading by remember { mutableStateOf(false) }
 
+    // Sanifair-Bons: gleich ablegen und weiterscannen
+    var bonCount by remember { mutableStateOf(0) }
+    val lastBon = remember { LastBon() }
+
+    /** Legt einen Bon ab; false, wenn es keiner ist. Derselbe Code im Bild zählt nur einmal. */
+    fun takeBon(s: Barcodes.Scan): Boolean {
+        if (fill || Sanifair.parse(s.text) == null) return false
+        val seenJustNow = s.text == lastBon.text && now() - lastBon.at < 4000
+        lastBon.text = s.text
+        lastBon.at = now()
+        if (seenJustNow) return true
+        val added = Sanifair.add(s) ?: return false
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (added.isNew) bonCount++
+        snackbar.currentSnackbarData?.dismiss()
+        scope.launch { snackbar.showSnackbar(added.message) }
+        return true
+    }
+
     fun finish(s: Barcodes.Scan) {
+        if (done.get() || takeBon(s)) return
         if (!done.compareAndSet(false, true)) return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         // QR-Code mit Link (z. B. „Mitgliedskarte zur Wallet hinzufügen“ am PC): erst als Wallet-Karte versuchen
-        if (!fill && WalletLinks.isLink(s.text)) {
+        if (!fill && WalletLinks.isLink(s.text) && !Sanifair.isLink(s.text)) {
             linkLoading = true
             scope.launch {
                 val r = WalletLinks.load(ctx, s.text.trim())
@@ -129,7 +149,8 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
                     Importer.decodeBitmap(bytes, 2400)?.let { Barcodes.decode(it) } ?: emptyList()
                 }.getOrDefault(emptyList())
             }
-            if (scans.isEmpty()) snackbar.showSnackbar(str(R.string.scan_none_in_image)) else finish(scans.first())
+            if (scans.isEmpty()) snackbar.showSnackbar(str(R.string.scan_none_in_image))
+            else if (scans.count { takeBon(it) } == 0) finish(scans.first())
         }
     }
 
@@ -207,14 +228,18 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(str(R.string.scan_hint), color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+            Text(str(if (bonCount > 0) R.string.bon_scan_next else R.string.scan_hint), color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(str(R.string.scan_from_image))
                 }
-                if (!fill) FilledTonalButton(onClick = {
+                if (bonCount > 0) Button(onClick = {
+                    nav.popBackStack()
+                    Sanifair.bons().firstOrNull()?.let { nav.navigate("card/${it.id}") }
+                }) { Text(plural(R.plurals.pl_bon_done, bonCount)) }
+                else if (!fill) FilledTonalButton(onClick = {
                     Drafts.pending = null
                     nav.popBackStack()
                     nav.navigate("edit/new")
@@ -234,6 +259,9 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
         }
     }
 }
+
+/** Zuletzt gelesener Bon (die Kamera liefert denselben Code viele Male). */
+private class LastBon(var text: String = "", var at: Long = 0L)
 
 /** Helligkeitswerte (Y-Ebene) eines Kamerabilds lesen und ggf. aufrecht drehen. */
 private fun decodeFrame(img: ImageProxy, upright: Boolean): Barcodes.Scan? {

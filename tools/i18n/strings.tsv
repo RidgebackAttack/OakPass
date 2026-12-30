@@ -440,6 +440,14 @@ nearby_radius	Radius: %1$d m	Umkreis: %1$d m	Radius: %1$d m
 nearby_radius_info	Smaller means fewer hints. Indoors, location can be 20–50 m off.	Kleiner heißt weniger Hinweise. In Gebäuden ist die Ortung oft 20–50 m ungenau.	Mindre giver færre tip. Indendørs kan placeringen afvige 20–50 m.
 card_nearby	Hint nearby	Hinweis in der Nähe	Tip i nærheden
 card_nearby_info	Notify when a place or store for this card is near	Benachrichtigen, wenn ein Ort oder Laden dieser Karte in der Nähe ist	Giv besked, når et sted eller en butik for kortet er i nærheden
+undo	Undo	Rückgängig	Fortryd
+bon_issued	Issued	Ausgestellt	Udstedt
+bon_until	until %1$s	bis %1$s	til %1$s
+bon_added	Voucher over %1$s added · valid until %2$s	Bon über %1$s gespeichert · gültig bis %2$s	Bon på %1$s gemt · gyldig til %2$s
+bon_duplicate	This voucher is already saved	Dieser Bon ist schon gespeichert	Denne bon er allerede gemt
+bon_already_redeemed	This voucher was already redeemed on %1$s	Dieser Bon wurde schon am %1$s eingelöst	Denne bon blev allerede indløst den %1$s
+bon_scan_next	Scan the next voucher or finish	Nächsten Bon scannen oder fertig	Scan næste bon eller afslut
+bon_redeem_next	Redeemed, next voucher	Eingelöst, nächster Bon	Indløst, næste bon
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil
@@ -460,3 +468,13 @@ pl_nfc_locked#one	%1$d area protected – readable only with the provider's read
 pl_nfc_locked#other	%1$d areas protected – readable only with the provider's reader	%1$d Bereiche geschützt – nur mit dem Lesegerät des Anbieters lesbar	%1$d områder beskyttet – kan kun læses med udbyderens læser
 pl_days_unit#one	day	Tag	dag
 pl_days_unit#other	days	Tage	dage
+pl_bons#one	%1$d voucher	%1$d Bon	%1$d bon
+pl_bons#other	%1$d vouchers	%1$d Bons	%1$d boner
+pl_bon_done#one	Done · %1$d voucher	Fertig · %1$d Bon	Færdig · %1$d bon
+pl_bon_done#other	Done · %1$d vouchers	Fertig · %1$d Bons	Færdig · %1$d boner
+pl_bon_today#one	%1$d expires today	%1$d läuft heute ab	%1$d udløber i dag
+pl_bon_today#other	%1$d expire today	%1$d laufen heute ab	%1$d udløber i dag
+pl_bon_tomorrow#one	%1$d expires tomorrow	%1$d läuft morgen ab	%1$d udløber i morgen
+pl_bon_tomorrow#other	%1$d expire tomorrow	%1$d laufen morgen ab	%1$d udløber i morgen
+pl_bon_days#one	%1$d expires in %2$d days	%1$d läuft in %2$d Tagen ab	%1$d udløber om %2$d dage
+pl_bon_days#other	%1$d expire in %2$d days	%1$d laufen in %2$d Tagen ab	%1$d udløber om %2$d dage

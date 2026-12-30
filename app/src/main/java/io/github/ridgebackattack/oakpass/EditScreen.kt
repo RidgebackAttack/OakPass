@@ -193,6 +193,8 @@ fun EditScreen(nav: NavHostController, id: String) {
             )
         }
         val saved = if (isNew) Importer.saveWithExtras(out, draft?.extras ?: emptyList()) else CardStore.save(out)
+        // Raststätten-Hinweis gilt für alle Bons gemeinsam
+        if (Sanifair.isBon(saved)) CardStore.saveAll(Sanifair.bons().filter { it.nearbyOff != saved.nearbyOff }.map { it.copy(nearbyOff = saved.nearbyOff) })
         if (isNew) {
             nav.popBackStack()
             nav.navigate("card/${saved.id}")

@@ -1,0 +1,3 @@
+• Sanifair-boner: scan QR-koden, værdi og udløb læses uden internet, flere efter hinanden
+• Alle boner i én stak med samlet værdi, først udløbende forrest; "Indløst, næste bon"
+• Påmindelse 30 dage før udløb og tip ved motorvejsrastepladser

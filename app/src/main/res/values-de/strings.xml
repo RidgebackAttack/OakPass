@@ -442,6 +442,14 @@
     <string name="nearby_radius_info">Kleiner heißt weniger Hinweise. In Gebäuden ist die Ortung oft 20–50 m ungenau.</string>
     <string name="card_nearby">Hinweis in der Nähe</string>
     <string name="card_nearby_info">Benachrichtigen, wenn ein Ort oder Laden dieser Karte in der Nähe ist</string>
+    <string name="undo">Rückgängig</string>
+    <string name="bon_issued">Ausgestellt</string>
+    <string name="bon_until">bis %1$s</string>
+    <string name="bon_added">Bon über %1$s gespeichert · gültig bis %2$s</string>
+    <string name="bon_duplicate">Dieser Bon ist schon gespeichert</string>
+    <string name="bon_already_redeemed">Dieser Bon wurde schon am %1$s eingelöst</string>
+    <string name="bon_scan_next">Nächsten Bon scannen oder fertig</string>
+    <string name="bon_redeem_next">Eingelöst, nächster Bon</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
@@ -481,5 +489,25 @@
     <plurals name="pl_days_unit">
         <item quantity="one">Tag</item>
         <item quantity="other">Tage</item>
+    </plurals>
+    <plurals name="pl_bons">
+        <item quantity="one">%1$d Bon</item>
+        <item quantity="other">%1$d Bons</item>
+    </plurals>
+    <plurals name="pl_bon_done">
+        <item quantity="one">Fertig · %1$d Bon</item>
+        <item quantity="other">Fertig · %1$d Bons</item>
+    </plurals>
+    <plurals name="pl_bon_today">
+        <item quantity="one">%1$d läuft heute ab</item>
+        <item quantity="other">%1$d laufen heute ab</item>
+    </plurals>
+    <plurals name="pl_bon_tomorrow">
+        <item quantity="one">%1$d läuft morgen ab</item>
+        <item quantity="other">%1$d laufen morgen ab</item>
+    </plurals>
+    <plurals name="pl_bon_days">
+        <item quantity="one">%1$d läuft in %2$d Tagen ab</item>
+        <item quantity="other">%1$d laufen in %2$d Tagen ab</item>
     </plurals>
 </resources>

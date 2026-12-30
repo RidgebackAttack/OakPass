@@ -98,13 +98,14 @@ object LockTicket {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        val id = nearbyId(card.id)
+        val key = Nearby.keyOf(card)
+        val id = nearbyId(key)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val open = Intent(ctx, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_CARD, card.id)
         fun action(a: String) = PendingIntent.getBroadcast(
-            ctx, id, Intent(ctx, NearbyReceiver::class.java).setAction(a).putExtra(Nearby.EXTRA_CARD, card.id), flags,
+            ctx, id, Intent(ctx, NearbyReceiver::class.java).setAction(a).putExtra(Nearby.EXTRA_CARD, key), flags,
         )
         val openPi = PendingIntent.getActivity(ctx, id, open, flags)
         val b = NotificationCompat.Builder(ctx, Notifications.CH_NEARBY)

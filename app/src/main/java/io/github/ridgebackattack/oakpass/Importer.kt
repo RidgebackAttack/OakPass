@@ -61,7 +61,7 @@ object Importer {
 
     sealed class Outcome {
         /** Tickets direkt gespeichert (neu bzw. aktualisiert). */
-        data class Saved(val ids: List<String>, val updated: Int) : Outcome()
+        data class Saved(val ids: List<String>, val updated: Int, val message: String? = null) : Outcome()
         /** Code erkannt bzw. Datei übernommen – Formular zum Ergänzen öffnen. */
         data class NeedsForm(val draft: Draft) : Outcome()
         data class Failed(val message: String) : Outcome()
@@ -186,6 +186,7 @@ object Importer {
             val name = FileStore.save(ctx, jpeg(bmp), "jpg")
             return Outcome.NeedsForm(Draft(front = name, category = Categories.OTHER, note = str(R.string.import_no_code_image)))
         }
+        Sanifair.addAll(scans.flatMap { listOf(it.main) + it.alts })?.let { return it }
         val t = scans.first()
         return Outcome.NeedsForm(
             Draft(

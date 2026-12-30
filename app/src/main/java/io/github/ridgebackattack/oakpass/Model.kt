@@ -145,7 +145,12 @@ fun collapseStacks(cards: List<Card>): List<Pair<Card, Int>> {
 fun stackOf(card: Card, all: List<Card>): List<Card> =
     if (card.stack.isBlank()) listOf(card)
     else all.filter { !it.deleted && it.stack == card.stack && it.archived == card.archived }
-        .sortedWith(compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }.thenBy { it.createdAt }.thenBy { it.id })
+        .sortedWith(stackOrder)
+
+/** Reihenfolge im Stapel: nach Termin, Bons nach Ablauf, sonst in der Reihenfolge des Hinzufügens. */
+val stackOrder: Comparator<Card> = compareBy<Card> { it.eventAt ?: Long.MAX_VALUE }
+    .thenBy { if (Sanifair.isBon(it)) it.expiresAt ?: Long.MAX_VALUE else 0L }
+    .thenBy { it.createdAt }.thenBy { it.id }
 
 object Categories {
     const val LOYALTY = "loyalty"

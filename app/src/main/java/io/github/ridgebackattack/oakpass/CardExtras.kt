@@ -155,7 +155,7 @@ fun LockedCard(card: Card, modifier: Modifier, onUnlock: () -> Unit) {
 
 /** „Ticket 2“ bzw. „Karte 2“ für eine Karte im Stapel. */
 fun memberName(members: List<Card>, index: Int): String =
-    members.getOrNull(index)?.ticketName?.trim()?.takeIf { it.isNotEmpty() }
+    members.getOrNull(index)?.let { if (Sanifair.isBon(it)) it.balance else it.ticketName }?.trim()?.takeIf { it.isNotEmpty() }
         ?: str(if (members.all { Categories.isTicket(it.category) }) R.string.stack_ticket_n else R.string.stack_card_n, index + 1)
 
 /** „Ticket 2 von 5“ (mit Sitzplatz, falls bekannt). */
@@ -178,7 +178,11 @@ fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit, onR
     val scroll = rememberScrollState()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            (if (tickets) plural(R.plurals.pl_tickets, members.size) else str(R.string.stack_count, members.size)) +
+            when {
+                members.all { Sanifair.isBon(it) } -> Sanifair.summary(members).subtitle
+                tickets -> plural(R.plurals.pl_tickets, members.size)
+                else -> str(R.string.stack_count, members.size)
+            } +
                 (if (onRename != null) " · " + str(R.string.ticket_rename_hint) else ""),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -200,8 +204,9 @@ fun StackBar(members: List<Card>, current: String, onSelect: (Card) -> Unit, onR
                         ).padding(horizontal = 14.dp, vertical = 8.dp),
                     ) {
                         Text(memberName(members, i), style = MaterialTheme.typography.labelLarge)
-                        if (m.seat.isNotBlank()) Text(
-                            m.seat, style = MaterialTheme.typography.bodySmall,
+                        val detail = if (Sanifair.isBon(m)) m.expiresAt?.let { str(R.string.bon_until, formatDate(it)) }.orEmpty() else m.seat
+                        if (detail.isNotBlank()) Text(
+                            detail, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                         )
                     }

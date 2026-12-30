@@ -84,6 +84,12 @@ object WalletLinks {
 
     /** Link abrufen und die Karte übernehmen (oder ein PDF-Ticket ins Formular geben). */
     suspend fun load(ctx: Context, url: String): Importer.Outcome = withContext(Dispatchers.IO) {
+        // Sanifair-Bon: steckt ganz im Link; ein Abruf könnte den Papierbon ungültig machen
+        if (Sanifair.isLink(url)) {
+            val scan = Barcodes.Scan(url.trim(), "QR_CODE", "")
+            return@withContext Sanifair.addAll(listOf(scan))
+                ?: Importer.Outcome.NeedsForm(Draft(number = scan.text, format = scan.format, category = Categories.COUPON))
+        }
         val start = url.trim().toHttpUrlOrNull()
         if (start == null || start.scheme != "https") return@withContext Importer.Outcome.Failed(str(R.string.logo_bad_address))
         Jar.clear()
@@ -93,7 +99,7 @@ object WalletLinks {
         var lastError: String? = null
         while (queue.isNotEmpty() && steps < MAX_STEPS) {
             val u = queue.removeFirst()
-            if (!seen.add(u.toString())) continue
+            if (!seen.add(u.toString()) || Sanifair.isLink(u.toString())) continue
             steps++
             val page = try {
                 fetch(u)

@@ -76,21 +76,25 @@ object Checks {
                     notified += key
                 }
             }
-            // Ablauf: eine Woche vorher und am letzten Tag
+            // Ablauf: eine Woche vorher und am letzten Tag, bei Sanifair-Bons zusätzlich 30 Tage vorher
             val exp = c.expiresAt
             if (prefs.expiryReminder && exp != null && exp > t) {
-                val week = "exp7:${c.id}:$exp"
-                val last = "exp1:${c.id}:$exp"
-                when {
-                    exp - t <= DAY && last !in notified -> {
-                        Notifications.show(ctx, Notifications.CH_EXPIRY, last.hashCode(), c.displayName, str(R.string.notif_expires_today, dOnly.format(Date(exp))), c.id)
-                        notified += last
-                        notified += week
-                    }
-                    exp - t <= 7 * DAY && week !in notified -> {
-                        Notifications.show(ctx, Notifications.CH_EXPIRY, week.hashCode(), c.displayName, str(R.string.notif_expires_soon, dOnly.format(Date(exp))), c.id)
-                        notified += week
-                    }
+                val bon = Sanifair.isBon(c)
+                // Bons laufen immer zum Jahresende ab: gleiche Fristen in einer Meldung zusammenfassen
+                val group = if (bon) Sanifair.bons().filter { it.expiresAt == exp } else listOf(c)
+                val stage = when {
+                    exp - t <= DAY -> 0
+                    exp - t <= 7 * DAY -> 1
+                    bon && exp - t <= Sanifair.WARN_DAYS * DAY -> 2
+                    else -> null
+                }
+                val keys = listOf("exp1", "exp7", "exp30")
+                if (stage != null && "${keys[stage]}:${c.id}:$exp" !in notified) {
+                    val title = if (bon) c.displayName + " · " + Sanifair.summary(group).subtitle else c.displayName
+                    val text = str(if (stage == 0) R.string.notif_expires_today else R.string.notif_expires_soon, dOnly.format(Date(exp)))
+                    Notifications.show(ctx, Notifications.CH_EXPIRY, "${keys[stage]}:${c.id}:$exp".hashCode(), title, text, c.id)
+                    // Frühere Stufen gelten damit als erledigt
+                    group.forEach { g -> for (i in stage until keys.size) notified += "${keys[i]}:${g.id}:$exp" }
                 }
             }
         }
@@ -102,7 +106,7 @@ object Checks {
         val bucket = t / (6 * HOUR)
         notified.retainAll { k ->
             val p = k.split(":")
-            (p.getOrNull(1)?.let { it in ids } ?: false) && !(p[0] == "near" && (p.getOrNull(2)?.toLongOrNull() ?: 0) < bucket - 1)
+            (p.getOrNull(1)?.let { it in ids || it == Sanifair.STACK } ?: false) && !(p[0] == "near" && (p.getOrNull(2)?.toLongOrNull() ?: 0) < bucket - 1)
         }
         if (notified != before) prefs.notified = notified
         FileStore.removeUnused(ctx)

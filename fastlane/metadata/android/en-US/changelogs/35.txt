@@ -1,0 +1,3 @@
+• Sanifair vouchers: scan the QR code, value and expiry are read offline, several in a row
+• All vouchers in one stack with total value, earliest expiry first; "Redeemed, next voucher"
+• Reminder 30 days before expiry and a hint at motorway service areas

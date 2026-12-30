@@ -70,8 +70,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -144,6 +147,7 @@ fun CardScreen(nav: NavHostController, routeId: String) {
     var balanceDialog by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val members = stackOf(card, all)
+    val rename: ((Card, String) -> Unit)? = if (Sanifair.isBon(card)) null else { m, name -> CardStore.save(m.copy(ticketName = name)) }
 
     // Geschützte Karte: erst nach Fingerabdruck bzw. Bildschirmsperre zeigen
     var unlocked by remember(id) { mutableStateOf(!card.locked || CardLock.isOpen(id)) }
@@ -333,7 +337,7 @@ fun CardScreen(nav: NavHostController, routeId: String) {
                     settle(t, true)
                 }
 
-                StackBar(members, card.id, onSelect = { other -> turnTo(other.id) }, onRename = { m, name -> CardStore.save(m.copy(ticketName = name)) })
+                StackBar(members, card.id, onSelect = { other -> turnTo(other.id) }, onRename = rename)
 
                 val gesture = Modifier.pointerInput(card.id, members.size) {
                     var dx = 0f
@@ -381,7 +385,7 @@ fun CardScreen(nav: NavHostController, routeId: String) {
             if (members.size > 1) StackBar(members, card.id, onSelect = { other ->
                 forward = members.indexOfFirst { it.id == other.id } > members.indexOfFirst { it.id == card.id }
                 id = other.id
-            }, onRename = { m, name -> CardStore.save(m.copy(ticketName = name)) })
+            }, onRename = rename)
             fun go(step: Int) {
                 val target = members.getOrNull(index + step) ?: return
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
@@ -446,6 +450,31 @@ fun CardScreen(nav: NavHostController, routeId: String) {
             if (card.stampGoal > 0) StampControls(card) { msg -> scope.launch { snackbar.showSnackbar(msg) } }
             if (card.redeemedAt != null) {
                 Text(str(R.string.redeemed_at, formatDateTime(card.redeemedAt)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
+            } else if (!card.archived && Sanifair.isBon(card)) {
+                // Bon an der Kasse: einlösen und gleich den nächsten zeigen, versehentliches Tippen lässt sich zurücknehmen
+                val next = members.firstOrNull { it.id != card.id }
+                Button(
+                    onClick = {
+                        LockTicket.hideNearby(ctx, Sanifair.STACK)
+                        if (next != null) id = next.id
+                        CardStore.save(card.copy(redeemedAt = now(), archived = true))
+                        if (next == null) {
+                            MainActivity.messages.value = str(R.string.redeemed_done)
+                            nav.popBackStack()
+                        } else scope.launch {
+                            val r = snackbar.showSnackbar(str(R.string.redeemed_done), str(R.string.undo), duration = SnackbarDuration.Short)
+                            if (r == SnackbarResult.ActionPerformed) {
+                                CardStore.save(card)
+                                id = card.id
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.TaskAlt, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(if (next != null) R.string.bon_redeem_next else R.string.redeem))
+                }
             } else if (!card.archived && (card.category == Categories.COUPON || card.category == Categories.GIFTCARD)) {
                 OutlinedButton(
                     onClick = {

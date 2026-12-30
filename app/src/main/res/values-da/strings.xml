@@ -442,6 +442,14 @@
     <string name="nearby_radius_info">Mindre giver færre tip. Indendørs kan placeringen afvige 20–50 m.</string>
     <string name="card_nearby">Tip i nærheden</string>
     <string name="card_nearby_info">Giv besked, når et sted eller en butik for kortet er i nærheden</string>
+    <string name="undo">Fortryd</string>
+    <string name="bon_issued">Udstedt</string>
+    <string name="bon_until">til %1$s</string>
+    <string name="bon_added">Bon på %1$s gemt · gyldig til %2$s</string>
+    <string name="bon_duplicate">Denne bon er allerede gemt</string>
+    <string name="bon_already_redeemed">Denne bon blev allerede indløst den %1$s</string>
+    <string name="bon_scan_next">Scan næste bon eller afslut</string>
+    <string name="bon_redeem_next">Indløst, næste bon</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>
@@ -481,5 +489,25 @@
     <plurals name="pl_days_unit">
         <item quantity="one">dag</item>
         <item quantity="other">dage</item>
+    </plurals>
+    <plurals name="pl_bons">
+        <item quantity="one">%1$d bon</item>
+        <item quantity="other">%1$d boner</item>
+    </plurals>
+    <plurals name="pl_bon_done">
+        <item quantity="one">Færdig · %1$d bon</item>
+        <item quantity="other">Færdig · %1$d boner</item>
+    </plurals>
+    <plurals name="pl_bon_today">
+        <item quantity="one">%1$d udløber i dag</item>
+        <item quantity="other">%1$d udløber i dag</item>
+    </plurals>
+    <plurals name="pl_bon_tomorrow">
+        <item quantity="one">%1$d udløber i morgen</item>
+        <item quantity="other">%1$d udløber i morgen</item>
+    </plurals>
+    <plurals name="pl_bon_days">
+        <item quantity="one">%1$d udløber om %2$d dage</item>
+        <item quantity="other">%1$d udløber om %2$d dage</item>
     </plurals>
 </resources>

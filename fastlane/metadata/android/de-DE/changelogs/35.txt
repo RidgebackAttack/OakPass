@@ -1,0 +1,3 @@
+• Sanifair-Bons: QR-Code scannen, Wert und Ablauf werden ohne Internet gelesen, mehrere nacheinander möglich
+• Alle Bons in einem Stapel mit Gesamtwert, der zuerst ablaufende vorn; „Eingelöst, nächster Bon“
+• Erinnerung 30 Tage vor Ablauf und Hinweis an Autobahn-Raststätten

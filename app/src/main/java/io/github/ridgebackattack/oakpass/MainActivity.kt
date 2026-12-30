@@ -263,10 +263,11 @@ suspend fun handleImport(ctx: android.content.Context, nav: NavHostController, u
     var openForm: Draft? = null
     val saved = mutableListOf<String>()
     var updated = 0
+    var message: String? = null
     var error: String? = null
     for (u in uris) {
         when (val r = Importer.fromUri(ctx, u, mime)) {
-            is Importer.Outcome.Saved -> { saved += r.ids; updated += r.updated }
+            is Importer.Outcome.Saved -> { saved += r.ids; updated += r.updated; message = r.message }
             is Importer.Outcome.NeedsForm -> if (openForm == null) openForm = r.draft
             is Importer.Outcome.Failed -> error = r.message
         }
@@ -274,7 +275,7 @@ suspend fun handleImport(ctx: android.content.Context, nav: NavHostController, u
     withContext(Dispatchers.Main) {
         when {
             saved.size == 1 -> {
-                MainActivity.messages.value = str(if (updated > 0) R.string.import_updated else R.string.import_saved)
+                MainActivity.messages.value = message ?: str(if (updated > 0) R.string.import_updated else R.string.import_saved)
                 nav.navigate("card/${saved.first()}")
             }
             saved.size > 1 -> MainActivity.messages.value = plural(R.plurals.pl_imported, saved.size)
@@ -304,7 +305,7 @@ fun showOutcome(nav: NavHostController, r: Importer.Outcome) {
     when (r) {
         is Importer.Outcome.Saved -> {
             MainActivity.messages.value = if (r.ids.size > 1) plural(R.plurals.pl_imported, r.ids.size)
-            else str(if (r.updated > 0) R.string.import_updated else R.string.import_saved)
+            else r.message ?: str(if (r.updated > 0) R.string.import_updated else R.string.import_saved)
             if (r.ids.size == 1) nav.navigate("card/${r.ids.first()}")
         }
         is Importer.Outcome.NeedsForm -> {

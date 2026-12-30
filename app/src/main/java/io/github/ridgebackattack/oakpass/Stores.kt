@@ -28,7 +28,7 @@ import kotlin.math.sqrt
 
 /** Ein Geschäft aus OpenStreetMap. */
 @Serializable
-data class OsmStore(val name: String, val lat: Double, val lon: Double, val brand: String = "", val operator: String = "", val hours: String = "")
+data class OsmStore(val name: String, val lat: Double, val lon: Double, val brand: String = "", val operator: String = "", val hours: String = "", val services: Boolean = false)
 
 /** Abgleich „Kartenname ↔ Geschäft“ – ohne Netz, damit testbar. */
 object StoreMatch {
@@ -128,7 +128,7 @@ object Overpass {
             val lon = ((o["lon"] ?: center?.get("lon")) as? JsonPrimitive)?.doubleOrNull ?: return@mapNotNull null
             val name = tag("name").ifBlank { tag("brand") }
             if (name.isBlank()) return@mapNotNull null
-            OsmStore(name, lat, lon, tag("brand"), tag("operator"), tag("opening_hours"))
+            OsmStore(name, lat, lon, tag("brand"), tag("operator"), tag("opening_hours"), tag("highway") == "services")
         }
     }
 
@@ -140,6 +140,12 @@ object Overpass {
             out tags center 400;
         """.trimIndent()
         run(q)
+    }
+
+    /** Raststätten in einem Gebiet (Süd, West, Nord, Ost). */
+    suspend fun services(s: Double, w: Double, n: Double, e: Double): List<OsmStore> = withContext(Dispatchers.IO) {
+        val bbox = listOf(s, w, n, e).joinToString(",") { "%.4f".format(Locale.ROOT, it) }
+        run("[out:json][timeout:60][bbox:$bbox];\nnwr[\"highway\"=\"services\"];\nout tags center 500;")
     }
 
     /** Filialen bestimmter Marken in einem Gebiet (Süd, West, Nord, Ost). */
@@ -189,7 +195,7 @@ object StoresNow {
         if (!force && now() - lastAt < 120_000L && moved < 100) return
         lastAt = now(); lastLat = loc.latitude; lastLon = loc.longitude
 
-        val cards = CardStore.visible().filter { it.active }
+        val cards = Sanifair.onePerStack(CardStore.visible().filter { it.active })
         val result = mutableListOf<Suggestion>()
         // 1. Eigene Orte und Orte aus Tickets – ohne Netz
         for (c in cards) {
@@ -199,13 +205,19 @@ object StoresNow {
                 .filter { it.second <= RADIUS_M }.minByOrNull { it.second }
                 ?.let { (l, d) -> result += Suggestion(c, l.ifBlank { c.displayName }, d.toInt()) }
         }
+        // Sanifair-Bons an der Raststätte (aus dem gespeicherten Gebiet, ohne Netz)
+        cards.firstOrNull { Sanifair.isBon(it) }?.let { bon ->
+            StoreArea.restStops(ctx).map { it to StoreMatch.distance(loc.latitude, loc.longitude, it.lat, it.lon).toInt() }
+                .filter { it.second <= Nearby.REST_RADIUS_M }.minByOrNull { it.second }
+                ?.let { (stop, d) -> result += Suggestion(bon, stop.name, d) }
+        }
         suggestions.value = result.sortedBy { it.meters }
         // 2. Geschäfte aus OpenStreetMap
         val stores = runCatching { Overpass.around(loc.latitude, loc.longitude, RADIUS_M + 100) }
             .onFailure { DebugLog.error("Filialsuche", it) }.getOrNull() ?: return
         val keys = cards.associateWith { StoreMatch.cardKeys(it, PassCache.get(ctx, it.pass)?.organization) }
         for (c in cards) {
-            if (result.any { it.card.id == c.id }) continue
+            if (Sanifair.isBon(c) || result.any { it.card.id == c.id }) continue
             val best = stores.filter { StoreMatch.matches(keys[c] ?: emptyList(), StoreMatch.storeKeys(it)) }
                 .map { it to StoreMatch.distance(loc.latitude, loc.longitude, it.lat, it.lon) }
                 .filter { it.second <= RADIUS_M }
@@ -231,6 +243,9 @@ object StoreArea {
 
     private const val HALF_DEG = 0.22 // ca. 25 km
     private const val PER_CARD = 12
+    /** Raststätten weiträumiger (ca. 100 km), damit sie auf langen Fahrten rechtzeitig bekannt sind. */
+    private const val REST_HALF_DEG = 0.9
+    private const val MAX_REST = 30
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private fun file(ctx: Context) = File(ctx.filesDir, "stores.json")
@@ -252,14 +267,20 @@ object StoreArea {
         return c.entries.filter { it.cardId in active }.sortedBy { StoreMatch.distance(c.lat, c.lon, it.lat, it.lon) }
     }
 
+    /** Raststätten für Sanifair-Bons, nächstgelegene zuerst. */
+    fun restStops(ctx: Context): List<Entry> {
+        val c = load(ctx)
+        return c.entries.filter { it.cardId == Sanifair.STACK }.sortedBy { StoreMatch.distance(c.lat, c.lon, it.lat, it.lon) }
+    }
+
     suspend fun refreshIfNeeded(ctx: Context, lat: Double, lon: Double) {
         val prefs = Prefs(ctx)
         if (!prefs.storeLookup || !prefs.nearby) return
-        val cards = CardStore.visible().filter { it.active }
+        val (bons, cards) = CardStore.visible().filter { it.active }.partition { Sanifair.isBon(it) }
         val keys = cards.associate { it.id to StoreMatch.cardKeys(it, PassCache.get(ctx, it.pass)?.organization) }
         // „v2“: seit Öffnungszeiten mitgespeichert werden – ältere Zwischenspeicher einmal neu laden
         val keySig = "v2|" + keys.entries.sortedBy { it.key }.joinToString(";") { it.key + "=" + it.value.joinToString(",") { w -> w.joinToString(" ") } }
-            .hashCode().toString()
+            .hashCode().toString() + if (bons.isNotEmpty()) "|bons" else ""
         // Auf ein Raster von 0,1° runden (ca. 11 km) – genauer erfährt der Server die Position nicht
         val cLat = floor(lat * 10) / 10 + 0.05
         val cLon = floor(lon * 10) / 10 + 0.05
@@ -276,7 +297,15 @@ object StoreArea {
                 .take(PER_CARD)
                 .map { Entry(card.id, it.name, it.lat, it.lon, it.hours) }
         }
-        save(ctx, Cache(cLat, cLon, now(), keySig, entries))
+        val rest = if (bons.isEmpty()) emptyList() else {
+            val restLon = REST_HALF_DEG / cos(Math.toRadians(cLat)).coerceAtLeast(0.2)
+            Overpass.services(cLat - REST_HALF_DEG, cLon - restLon, cLat + REST_HALF_DEG, cLon + restLon)
+                .filter { Sanifair.isRestStop(it) }
+                .sortedBy { StoreMatch.distance(lat, lon, it.lat, it.lon) }
+                .take(MAX_REST)
+                .map { Entry(Sanifair.STACK, it.name, it.lat, it.lon) }
+        }
+        save(ctx, Cache(cLat, cLon, now(), keySig, entries + rest))
         Nearby.register(ctx, force = false)
     }
 

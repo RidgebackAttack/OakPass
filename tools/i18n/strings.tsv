@@ -243,9 +243,7 @@ widget_pick	Choose card	Karte wählen	Vælg kort
 logo	Logo	Logo	Logo
 logo_from_web	Search online	Im Netz suchen	Søg online
 logo_from_image	From image	Aus Bild	Fra billede
-logo_website	Website of the issuer	Website des Anbieters	Udstederens hjemmeside
 logo_load	Load	Laden	Hent
-logo_info	OakPass loads the icon directly from this website – no third-party services. Without a logo, the category symbol is shown.	OakPass lädt das Icon direkt von dieser Website – ohne Dienste Dritter. Ohne Logo wird das Symbol der Kategorie gezeigt.	OakPass henter ikonet direkte fra denne hjemmeside – uden tredjepartstjenester. Uden logo vises kategoriens symbol.
 logo_not_found	No suitable logo found on this website	Auf dieser Website wurde kein passendes Logo gefunden	Der blev ikke fundet et passende logo på denne hjemmeside
 logo_bad_address	Invalid address	Ungültige Adresse	Ugyldig adresse
 section_nearby	Nearby	Hier in der Nähe	Her i nærheden
@@ -448,6 +446,12 @@ bon_duplicate	This voucher is already saved	Dieser Bon ist schon gespeichert	Den
 bon_already_redeemed	This voucher was already redeemed on %1$s	Dieser Bon wurde schon am %1$s eingelöst	Denne bon blev allerede indløst den %1$s
 bon_scan_next	Scan the next voucher or finish	Nächsten Bon scannen oder fertig	Scan næste bon eller afslut
 bon_redeem_next	Redeemed, next voucher	Eingelöst, nächster Bon	Indløst, næste bon
+auto_logo	Find logos automatically	Logos automatisch suchen	Find logoer automatisk
+auto_logo_info	For new cards without a logo, only unambiguous matches. The issuer's name is sent to Wikimedia or the issuer's website.	Für neue Karten ohne Logo, nur eindeutige Treffer. Der Name des Anbieters geht dabei an Wikimedia bzw. an dessen Website.	For nye kort uden logo, kun entydige match. Udstederens navn sendes til Wikimedia eller udstederens hjemmeside.
+link_question	This code contains a link	Dieser Code enthält einen Link	Denne kode indeholder et link
+link_question_info	Opening it can trigger something, e.g. activate a voucher.	Das Abrufen kann etwas auslösen, z. B. einen Gutschein umwandeln.	At åbne det kan udløse noget, f.eks. aktivere et gavekort.
+link_load_pass	Get wallet card	Wallet-Karte abrufen	Hent Wallet-kort
+link_save_only	Save code only	Nur Code speichern	Gem kun koden
 pl_cards#one	%1$d card	%1$d Karte	%1$d kort
 pl_cards#other	%1$d cards	%1$d Karten	%1$d kort
 pl_files#one	%1$d file	%1$d Datei	%1$d fil

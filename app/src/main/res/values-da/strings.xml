@@ -245,9 +245,7 @@
     <string name="logo">Logo</string>
     <string name="logo_from_web">Søg online</string>
     <string name="logo_from_image">Fra billede</string>
-    <string name="logo_website">Udstederens hjemmeside</string>
     <string name="logo_load">Hent</string>
-    <string name="logo_info">OakPass henter ikonet direkte fra denne hjemmeside – uden tredjepartstjenester. Uden logo vises kategoriens symbol.</string>
     <string name="logo_not_found">Der blev ikke fundet et passende logo på denne hjemmeside</string>
     <string name="logo_bad_address">Ugyldig adresse</string>
     <string name="section_nearby">Her i nærheden</string>
@@ -450,6 +448,12 @@
     <string name="bon_already_redeemed">Denne bon blev allerede indløst den %1$s</string>
     <string name="bon_scan_next">Scan næste bon eller afslut</string>
     <string name="bon_redeem_next">Indløst, næste bon</string>
+    <string name="auto_logo">Find logoer automatisk</string>
+    <string name="auto_logo_info">For nye kort uden logo, kun entydige match. Udstederens navn sendes til Wikimedia eller udstederens hjemmeside.</string>
+    <string name="link_question">Denne kode indeholder et link</string>
+    <string name="link_question_info">At åbne det kan udløse noget, f.eks. aktivere et gavekort.</string>
+    <string name="link_load_pass">Hent Wallet-kort</string>
+    <string name="link_save_only">Gem kun koden</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d kort</item>
         <item quantity="other">%1$d kort</item>

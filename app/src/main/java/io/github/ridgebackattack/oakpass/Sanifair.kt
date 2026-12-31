@@ -1,5 +1,6 @@
 package io.github.ridgebackattack.oakpass
 
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -16,6 +17,8 @@ object Sanifair {
     /** [Card.stack] aller Bons; dient auch als Schlüssel für Raststätten-Hinweise (gilt für den ganzen Stapel). */
     const val STACK = "sanifair"
     private const val NAME = "Sanifair"
+    /** Startseite für das Logo (nicht der Link im Bon). */
+    const val SITE = "www.sanifair.de"
     private const val COLOR = 0xFFA8A32A.toInt()
     /** Ab so vielen Tagen vor Ablauf warnen. */
     const val WARN_DAYS = 30
@@ -82,6 +85,7 @@ object Sanifair {
                 favorite = like?.favorite ?: false, nearbyOff = like?.nearbyOff ?: false,
             )
         )
+        if (card.logo == null) App.instance.scope.launch { Logos.ensureBonLogo(App.instance) }
         return Added(card, true, str(R.string.bon_added, card.balance, formatDate(bon.expiresAt)))
     }
 

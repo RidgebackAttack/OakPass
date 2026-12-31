@@ -132,6 +132,9 @@ private fun AppearanceSection() {
         cfg.palette,
     ) { ThemeSettings.update(ctx, cfg.copy(palette = it)) }
     LabeledSwitch(str(R.string.amoled), cfg.amoled, str(R.string.amoled_info)) { ThemeSettings.update(ctx, cfg.copy(amoled = it)) }
+    val prefs = remember { Prefs(ctx) }
+    var autoLogo by remember { mutableStateOf(prefs.autoLogo) }
+    LabeledSwitch(str(R.string.auto_logo), autoLogo, str(R.string.auto_logo_info)) { autoLogo = it; prefs.autoLogo = it }
     if (Build.VERSION.SDK_INT >= 33) {
         OutlinedButton(
             onClick = {

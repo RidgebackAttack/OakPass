@@ -193,8 +193,12 @@ fun EditScreen(nav: NavHostController, id: String) {
             )
         }
         val saved = if (isNew) Importer.saveWithExtras(out, draft?.extras ?: emptyList()) else CardStore.save(out)
-        // Raststätten-Hinweis gilt für alle Bons gemeinsam
-        if (Sanifair.isBon(saved)) CardStore.saveAll(Sanifair.bons().filter { it.nearbyOff != saved.nearbyOff }.map { it.copy(nearbyOff = saved.nearbyOff) })
+        // Logo, Farbe und Raststätten-Hinweis gelten für alle Bons gemeinsam
+        if (Sanifair.isBon(saved)) CardStore.saveAll(
+            Sanifair.bons().filter { it.logo != saved.logo || it.color != saved.color || it.nearbyOff != saved.nearbyOff }
+                .map { it.copy(logo = saved.logo, color = saved.color, nearbyOff = saved.nearbyOff) },
+        )
+        if (isNew && saved.logo == null) App.instance.scope.launch { Logos.autoFor(App.instance, saved.id) }
         if (isNew) {
             nav.popBackStack()
             nav.navigate("card/${saved.id}")

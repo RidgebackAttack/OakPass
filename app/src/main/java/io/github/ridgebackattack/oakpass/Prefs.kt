@@ -124,6 +124,14 @@ class Prefs(ctx: Context) {
     var nearbyBarcode: Boolean
         get() = b("nearbyBarcode", true)
         set(v) = put("nearbyBarcode", v)
+    /** Neuen Karten ohne Logo automatisch eins geben (nur eindeutige Treffer). */
+    var autoLogo: Boolean
+        get() = b("autoLogo", true)
+        set(v) = put("autoLogo", v)
+    /** Die Sanifair-Bons haben ihr gemeinsames Logo schon einmal bekommen. */
+    var bonLogoDone: Boolean
+        get() = b("bonLogoDone", false)
+        set(v) = put("bonLogoDone", v)
     /** Beim Öffnen der App direkt die Karte des Ladens zeigen, in dem man steht. */
     var openNearby: Boolean
         get() = b("openNearby", true)

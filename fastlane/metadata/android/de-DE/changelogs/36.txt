@@ -1,0 +1,3 @@
+• Neue Karten ohne Logo bekommen automatisch eins, wenn der Treffer eindeutig ist (abschaltbar unter Darstellung)
+• Gemeinsames Logo für alle Sanifair-Bons
+• QR-Codes mit Link: OakPass fragt, bevor der Link abgerufen wird

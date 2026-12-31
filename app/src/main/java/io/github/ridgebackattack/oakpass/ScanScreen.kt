@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -45,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +91,7 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
     val done = remember { AtomicBoolean(false) }
 
     var linkLoading by remember { mutableStateOf(false) }
+    var linkScan by remember { mutableStateOf<Barcodes.Scan?>(null) }
 
     // Sanifair-Bons: gleich ablegen und weiterscannen
     var bonCount by remember { mutableStateOf(0) }
@@ -109,36 +112,40 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
         return true
     }
 
+    /** Link aus einem QR-Code abrufen (z. B. „Mitgliedskarte zur Wallet hinzufügen“ am PC) und als Wallet-Karte übernehmen. */
+    fun loadLink(s: Barcodes.Scan) {
+        linkLoading = true
+        scope.launch {
+            val r = WalletLinks.load(ctx, s.text.trim())
+            linkLoading = false
+            nav.popBackStack()
+            if (r is Importer.Outcome.Failed) {
+                // Seite braucht Zustimmung, Anmeldung oder JavaScript: im eingebauten Browser öffnen
+                Drafts.linkFallback = s
+                nav.navigate("browser?url=" + android.net.Uri.encode(s.text.trim()))
+            } else showOutcome(nav, r)
+        }
+    }
+
+    fun openForm(s: Barcodes.Scan) {
+        Drafts.pending = Draft(number = s.text, format = s.format, encoding = s.encoding, category = guessCategory(s))
+        nav.popBackStack()
+        nav.navigate("edit/new")
+    }
+
     fun finish(s: Barcodes.Scan) {
         if (done.get() || takeBon(s)) return
         if (!done.compareAndSet(false, true)) return
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        // QR-Code mit Link (z. B. „Mitgliedskarte zur Wallet hinzufügen“ am PC): erst als Wallet-Karte versuchen
+        // Links nie ungefragt abrufen: das kann z. B. einen Gutschein auslösen
         if (!fill && WalletLinks.isLink(s.text) && !Sanifair.isLink(s.text)) {
-            linkLoading = true
-            scope.launch {
-                val r = WalletLinks.load(ctx, s.text.trim())
-                linkLoading = false
-                if (r is Importer.Outcome.Failed) {
-                    // Seite braucht Zustimmung, Anmeldung oder JavaScript: im eingebauten Browser öffnen
-                    Drafts.linkFallback = s
-                    nav.popBackStack()
-                    nav.navigate("browser?url=" + android.net.Uri.encode(s.text.trim()))
-                } else {
-                    nav.popBackStack()
-                    showOutcome(nav, r)
-                }
-            }
+            linkScan = s
             return
         }
         if (fill) {
             Drafts.scanned = s
             nav.popBackStack()
-        } else {
-            Drafts.pending = Draft(number = s.text, format = s.format, encoding = s.encoding, category = guessCategory(s))
-            nav.popBackStack()
-            nav.navigate("edit/new")
-        }
+        } else openForm(s)
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -250,6 +257,14 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
                 }
             }
         }
+        linkScan?.let { s ->
+            LinkQuestion(
+                s.text.trim(),
+                onLoad = { linkScan = null; loadLink(s) },
+                onSaveOnly = { linkScan = null; openForm(s) },
+                onDismiss = { linkScan = null; done.set(false) },
+            )
+        }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp))
         if (linkLoading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -258,6 +273,25 @@ fun ScanScreen(nav: NavHostController, fill: Boolean) {
             }
         }
     }
+}
+
+/** Rückfrage bei einem Code mit Link: abrufen oder nur den Code speichern. */
+@Composable
+private fun LinkQuestion(url: String, onLoad: () -> Unit, onSaveOnly: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.link_question)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(android.net.Uri.parse(url).host ?: url, style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.link_question_info))
+                Button(onClick = onLoad, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.link_load_pass)) }
+                FilledTonalButton(onClick = onSaveOnly, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.link_save_only)) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+    )
 }
 
 /** Zuletzt gelesener Bon (die Kamera liefert denselben Code viele Male). */

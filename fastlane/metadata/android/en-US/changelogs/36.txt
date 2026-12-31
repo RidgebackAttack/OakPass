@@ -1,0 +1,3 @@
+• New cards without a logo get one automatically if the match is unambiguous (can be turned off under Appearance)
+• Shared logo for all Sanifair vouchers
+• QR codes with a link: OakPass asks before opening the link

@@ -245,9 +245,7 @@
     <string name="logo">Logo</string>
     <string name="logo_from_web">Search online</string>
     <string name="logo_from_image">From image</string>
-    <string name="logo_website">Website of the issuer</string>
     <string name="logo_load">Load</string>
-    <string name="logo_info">OakPass loads the icon directly from this website – no third-party services. Without a logo, the category symbol is shown.</string>
     <string name="logo_not_found">No suitable logo found on this website</string>
     <string name="logo_bad_address">Invalid address</string>
     <string name="section_nearby">Nearby</string>
@@ -450,6 +448,12 @@
     <string name="bon_already_redeemed">This voucher was already redeemed on %1$s</string>
     <string name="bon_scan_next">Scan the next voucher or finish</string>
     <string name="bon_redeem_next">Redeemed, next voucher</string>
+    <string name="auto_logo">Find logos automatically</string>
+    <string name="auto_logo_info">For new cards without a logo, only unambiguous matches. The issuer\'s name is sent to Wikimedia or the issuer\'s website.</string>
+    <string name="link_question">This code contains a link</string>
+    <string name="link_question_info">Opening it can trigger something, e.g. activate a voucher.</string>
+    <string name="link_load_pass">Get wallet card</string>
+    <string name="link_save_only">Save code only</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>

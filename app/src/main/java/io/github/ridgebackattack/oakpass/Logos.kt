@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -18,13 +20,12 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
  * Logos für eigene Karten. Geladen wird direkt von der Website des Anbieters (App-Icon der Seite,
- * Web-App-Manifest oder Favicon) – ohne Dienste Dritter und nur, wenn man es selbst antippt.
+ * Web-App-Manifest oder Favicon) oder von Wikimedia – auf Antippen und, wenn eingeschaltet, einmal für neue Karten ohne Logo.
  */
 object Logos {
     private const val MAX_HTML = 2 * 1024 * 1024
@@ -64,25 +65,6 @@ object Logos {
 
     internal class Candidate(val url: HttpUrl, val size: Int)
 
-    /** Logo suchen und speichern; liefert den Dateinamen. */
-    suspend fun fetch(ctx: Context, input: String): String = withContext(Dispatchers.IO) {
-        val start = normalize(input) ?: throw IOException(str(R.string.logo_bad_address))
-        val (page, html) = loadPage(start)
-        val candidates = mutableListOf<Candidate>()
-        if (html != null) candidates += fromHtml(page, html)
-        val origin = page.newBuilder().encodedPath("/").query(null).fragment(null).build()
-        listOf("apple-touch-icon.png" to 180, "apple-touch-icon-precomposed.png" to 180, "favicon.ico" to 32)
-            .forEach { (p, s) -> origin.resolve(p)?.let { candidates += Candidate(it, s) } }
-        val seen = HashSet<String>()
-        for (c in candidates.sortedByDescending { it.size }) {
-            if (!seen.add(c.url.toString())) continue
-            val bmp = runCatching { downloadImage(c.url) }.getOrNull() ?: continue
-            if (bmp.width < 32 || bmp.height < 32) continue
-            return@withContext store(ctx, bmp)
-        }
-        throw IOException(str(R.string.logo_not_found))
-    }
-
     // --- Suche nach Logos ------------------------------------------------------------------------
 
     /** Ein Treffer der Logo-Suche: Vorschau und Quelle zum späteren Speichern. */
@@ -114,11 +96,11 @@ object Logos {
         results
     }
 
-    private fun wikiJson(url: HttpUrl): kotlinx.serialization.json.JsonObject? {
+    private fun wikiJson(url: HttpUrl): JsonObject? {
         val req = Request.Builder().url(url).header("User-Agent", WIKI_UA).build()
         http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return null
-            return kotlinx.serialization.json.Json.parseToJsonElement(r.body.string()) as? kotlinx.serialization.json.JsonObject
+            return Json.parseToJsonElement(r.body.string()) as? JsonObject
         }
     }
 
@@ -128,49 +110,119 @@ object Logos {
             .addQueryParameter("width", width.toString())
             .build()
 
-    /** Wikidata: Einträge zum Begriff suchen, deren Logo (P154) bzw. Symbol (P2910) bei Commons holen. */
-    private suspend fun wikidata(term: String): List<Found> = kotlinx.coroutines.coroutineScope {
+    /** Ein Logo aus Wikidata: Eintrag, Name, Beschreibung und Datei bei Commons. */
+    internal data class WikiLogo(val id: String, val label: String, val description: String, val file: String)
+
+    /** Wikidata: Einträge zum Begriff suchen und deren Logo (P154) bzw. Symbol (P2910, P8972) nennen. */
+    private fun wikiLogos(term: String): List<WikiLogo> {
         val lang = appLocale().language
         val search = "https://www.wikidata.org/w/api.php".toHttpUrlOrNull()!!.newBuilder()
             .addQueryParameter("action", "wbsearchentities").addQueryParameter("search", term)
             .addQueryParameter("language", lang).addQueryParameter("uselang", lang)
             .addQueryParameter("type", "item").addQueryParameter("limit", "10").addQueryParameter("format", "json").build()
-        val hits = (wikiJson(search)?.get("search") as? kotlinx.serialization.json.JsonArray).orEmpty()
-            .mapNotNull { it as? kotlinx.serialization.json.JsonObject }
-        val ids = hits.mapNotNull { (it["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
-        if (ids.isEmpty()) return@coroutineScope emptyList()
+        val ids = (wikiJson(search)?.get("search") as? JsonArray).orEmpty()
+            .mapNotNull { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.content }
+        if (ids.isEmpty()) return emptyList()
         val get = "https://www.wikidata.org/w/api.php".toHttpUrlOrNull()!!.newBuilder()
             .addQueryParameter("action", "wbgetentities").addQueryParameter("ids", ids.joinToString("|"))
             .addQueryParameter("props", "claims|labels|descriptions").addQueryParameter("languages", "$lang|en")
             .addQueryParameter("format", "json").build()
-        val entities = wikiJson(get)?.get("entities") as? kotlinx.serialization.json.JsonObject ?: return@coroutineScope emptyList()
-        val files = ids.flatMap { id ->
-            val e = entities[id] as? kotlinx.serialization.json.JsonObject ?: return@flatMap emptyList()
-            fun text(field: String) = ((e[field] as? kotlinx.serialization.json.JsonObject)?.let { it[lang] ?: it["en"] } as? kotlinx.serialization.json.JsonObject)
-                ?.get("value")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
-            val title = listOfNotNull(text("labels"), text("descriptions")).joinToString(" · ")
-            val claims = e["claims"] as? kotlinx.serialization.json.JsonObject ?: return@flatMap emptyList()
+        val entities = wikiJson(get)?.get("entities") as? JsonObject ?: return emptyList()
+        return ids.flatMap { id ->
+            val e = entities[id] as? JsonObject ?: return@flatMap emptyList()
+            fun text(field: String) = (((e[field] as? JsonObject)?.let { it[lang] ?: it["en"] } as? JsonObject)?.get("value") as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val claims = e["claims"] as? JsonObject ?: return@flatMap emptyList()
             listOf("P154", "P2910", "P8972").flatMap { prop ->
-                (claims[prop] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { c ->
-                    val v = ((c as? kotlinx.serialization.json.JsonObject)?.get("mainsnak") as? kotlinx.serialization.json.JsonObject)
-                        ?.get("datavalue") as? kotlinx.serialization.json.JsonObject
-                    (v?.get("value") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                (claims[prop] as? JsonArray).orEmpty().mapNotNull { c ->
+                    val v = ((c as? JsonObject)?.get("mainsnak") as? JsonObject)?.get("datavalue") as? JsonObject
+                    (v?.get("value") as? JsonPrimitive)?.content
                 }
-            }.take(2).map { title to it }
+            }.take(2).map { WikiLogo(id, text("labels"), text("descriptions"), it) }
         }.take(12)
-        files.map { (title, file) ->
+    }
+
+    /** Treffer aus Wikidata mit Vorschaubild. */
+    private suspend fun wikidata(term: String): List<Found> = kotlinx.coroutines.coroutineScope {
+        wikiLogos(term).map { w ->
             async {
                 runCatching {
-                    downloadImage(commonsFile(file, 200), WIKI_UA)?.let { Found(title, "Wikimedia", it, commonsFile(file, 512)) }
+                    val title = listOf(w.label, w.description).filter { it.isNotEmpty() }.joinToString(" · ")
+                    downloadImage(commonsFile(w.file, 200), WIKI_UA)?.let { Found(title, "Wikimedia", it, commonsFile(w.file, 512)) }
                 }.getOrNull()
             }
         }.mapNotNull { it.await() }
     }
 
-    /** Symbol der Website als Bild (ohne zu speichern). */
-    private fun siteIcon(input: String): Bitmap? {
+    // --- Automatisch für neue Karten -------------------------------------------------------------
+
+    /** Name ohne Füllwörter wie „Karte“ oder „Bonus“, in der ursprünglichen Schreibweise. */
+    internal fun brandTerm(name: String): String =
+        name.trim().split(Regex("\\s+")).filter { StoreMatch.words(it).isNotEmpty() }.joinToString(" ")
+
+    /** Nur wenn genau ein Eintrag wie der Anbieter heißt, sonst null. */
+    internal fun unique(name: String, found: List<WikiLogo>): WikiLogo? {
+        val words = StoreMatch.words(name)
+        val same = found.filter { words.isNotEmpty() && StoreMatch.words(it.label) == words }
+        return same.firstOrNull()?.takeIf { same.map { w -> w.id }.distinct().size == 1 }
+    }
+
+    /** Eindeutiges Logo zu einem Anbieter laden; null, wenn es keins oder mehrere mögliche gibt. */
+    private fun findUnique(name: String): Bitmap? {
+        val raw = name.trim()
+        // Webadresse als Anbieter: eindeutig
+        if (raw.contains('.') && !raw.contains(' ') && normalize(raw)?.host?.contains('.') == true) return siteIcon(raw)
+        val term = brandTerm(raw)
+        if (term.length < 2) return null
+        runCatching { unique(term, wikiLogos(term)) }.getOrNull()
+            ?.let { w -> runCatching { downloadImage(commonsFile(w.file, 512), WIKI_UA) }.getOrNull() }
+            ?.let { return it }
+        // Website nur bei einem Wort und nur, wenn die Seite sich auch so nennt
+        val words = StoreMatch.words(term)
+        return if (words.size == 1) siteIcon(guessDomain(term), mustMention = words[0]) else null
+    }
+
+    /** Neuer Karte ohne Logo (samt Stapel) im Hintergrund ein eindeutiges Logo geben. */
+    suspend fun autoFor(ctx: Context, cardId: String) = withContext(Dispatchers.IO) {
+        val card = CardStore.get(cardId) ?: return@withContext
+        if (!Prefs(ctx).autoLogo || card.logo != null || card.isPass || card.locked) return@withContext
+        // Bei Tickets ist der Name die Veranstaltung, kein Anbieter
+        val names = listOfNotNull(card.issuer, card.name.takeUnless { Categories.isTicket(card.category) }).filter { it.isNotBlank() }.distinct()
+        val bmp = names.firstNotNullOfOrNull { n -> runCatching { findUnique(n) }.getOrNull() } ?: return@withContext
+        val logo = store(ctx, bmp)
+        // Inzwischen von Hand gesetzte Logos und gewählte Farben bleiben
+        val now = CardStore.get(cardId) ?: return@withContext
+        CardStore.saveAll(
+            CardStore.stackMembers(now).filter { it.logo == null }.map { it.copy(logo = logo, color = it.color ?: dominantColor(ctx, logo)) }
+        )
+    }
+
+    private val bonLock = Mutex()
+
+    /** Gemeinsames Logo aller Sanifair-Bons: vorhandenes übernehmen, sonst einmal von der Startseite laden. */
+    suspend fun ensureBonLogo(ctx: Context) = withContext(Dispatchers.IO) {
+        bonLock.withLock {
+            val prefs = Prefs(ctx)
+            val bare = Sanifair.bons().filter { it.logo == null }
+            if (bare.isEmpty() || prefs.bonLogoDone) return@withLock
+            val logo = Sanifair.bons().firstNotNullOfOrNull { it.logo }
+                ?: (if (prefs.autoLogo) runCatching { siteIcon(Sanifair.SITE) }.getOrNull() else null)?.let { store(ctx, it) }
+                ?: return@withLock
+            CardStore.saveAll(Sanifair.bons().filter { it.logo == null }.map { it.copy(logo = logo) })
+            // Danach nicht wieder: wer das Logo entfernt, will keins
+            prefs.bonLogoDone = true
+        }
+    }
+
+    private val pageTitle = Regex("""<title[^>]*>([^<]*)</title>""", RegexOption.IGNORE_CASE)
+
+    /** Symbol der Website als Bild (ohne zu speichern); [mustMention]: nur, wenn der Seitentitel dieses Wort enthält. */
+    private fun siteIcon(input: String, mustMention: String? = null): Bitmap? {
         val start = normalize(input) ?: return null
         val (page, html) = runCatching { loadPage(start) }.getOrNull() ?: return null
+        if (mustMention != null) {
+            val title = html?.let { pageTitle.find(it)?.groupValues?.get(1) }.orEmpty()
+            if (mustMention !in StoreMatch.normalize(title).split(' ')) return null
+        }
         val candidates = mutableListOf<Candidate>()
         if (html != null) candidates += fromHtml(page, html)
         val origin = page.newBuilder().encodedPath("/").query(null).fragment(null).build()

@@ -12,7 +12,7 @@ Kundenkarten, Mitgliedsausweise, Gutscheine und Tickets an einem Ort – offline
 - **Hier in der Nähe**: Beim Öffnen in einem Geschäft steht die passende Karte oben – Filialen kommen live aus OpenStreetMap (optional)
 - **Sanifair-Bons**: mehrere Bons nacheinander scannen, ein Stapel mit Gesamtwert und Ablauf-Erinnerung, Hinweis an Autobahn-Raststätten
 - **In der Nähe**: Hinweis, wenn man an einen Ort oder in eine Filiale einer Karte kommt (Android-Ortung ohne Google)
-- **Logos** direkt von der Website des Anbieters, Kartenfarbe passend zum Logo
+- **Logos** von Wikimedia oder der Website des Anbieters, für neue Karten auf Wunsch automatisch, Kartenfarbe passend zum Logo
 - **Vorzeigen**: volle Helligkeit, Bildschirm bleibt an, kontaktloses Bezahlen wird gesperrt, Barcode im Vollbild
 - Favoriten, Sammlungen, Suche, Sortierung, Fotos von Vorder- und Rückseite, Guthaben, PIN, Notizen
 - **Widget**, Verknüpfungen am App-Icon, Karte auf den Startbildschirm legen, Kachel in den Schnelleinstellungen

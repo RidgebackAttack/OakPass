@@ -1,0 +1,3 @@
+• Nye kort uden logo får automatisk et, hvis matchet er entydigt (kan slås fra under Udseende)
+• Fælles logo for alle Sanifair-boner
+• QR-koder med link: OakPass spørger, før linket hentes

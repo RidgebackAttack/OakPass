@@ -245,9 +245,7 @@
     <string name="logo">Logo</string>
     <string name="logo_from_web">Im Netz suchen</string>
     <string name="logo_from_image">Aus Bild</string>
-    <string name="logo_website">Website des Anbieters</string>
     <string name="logo_load">Laden</string>
-    <string name="logo_info">OakPass lädt das Icon direkt von dieser Website – ohne Dienste Dritter. Ohne Logo wird das Symbol der Kategorie gezeigt.</string>
     <string name="logo_not_found">Auf dieser Website wurde kein passendes Logo gefunden</string>
     <string name="logo_bad_address">Ungültige Adresse</string>
     <string name="section_nearby">Hier in der Nähe</string>
@@ -450,6 +448,12 @@
     <string name="bon_already_redeemed">Dieser Bon wurde schon am %1$s eingelöst</string>
     <string name="bon_scan_next">Nächsten Bon scannen oder fertig</string>
     <string name="bon_redeem_next">Eingelöst, nächster Bon</string>
+    <string name="auto_logo">Logos automatisch suchen</string>
+    <string name="auto_logo_info">Für neue Karten ohne Logo, nur eindeutige Treffer. Der Name des Anbieters geht dabei an Wikimedia bzw. an dessen Website.</string>
+    <string name="link_question">Dieser Code enthält einen Link</string>
+    <string name="link_question_info">Das Abrufen kann etwas auslösen, z. B. einen Gutschein umwandeln.</string>
+    <string name="link_load_pass">Wallet-Karte abrufen</string>
+    <string name="link_save_only">Nur Code speichern</string>
     <plurals name="pl_cards">
         <item quantity="one">%1$d Karte</item>
         <item quantity="other">%1$d Karten</item>
